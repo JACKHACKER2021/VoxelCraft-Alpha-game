@@ -37,3 +37,15 @@ Ve hře je zatím lze vyzkoušet tak, že se zkopírují do složky hry `music/`
 
     python3 tools/dimension_soundtracks.py                 # všechny čtyři
     python3 tools/dimension_soundtracks.py caves           # jen jednu
+
+# Podzemní vrstvy
+
+Tři skladby pro cestu dolů, každá temnější (skript `tools/dimension_soundtracks.py`):
+
+| Vrstva | Soubor | Skladba | Hudba |
+|---|---|---|---|
+| 1. klasický kámen | `stone.mp3` | **Kamenné chodby** (3:02) | dórská D, 66 BPM; marimba „kráčí“ v osminách jako kroky v chodbě, piano, teplý pad, občas kapka |
+| 2. deepstone | `deepstone.mp3` | **Hlubinný kámen** (2:46) | h moll, 56 BPM; lesní roh, dunivé údery, hluboký bzučivý tón, pomalý puls piana |
+| 3. jeskyně | `caves.mp3` | **Hlubiny** | fis moll, 50 BPM; řídké piano, hrací strojek, kapky, ozvěna |
+
+    python3 tools/dimension_soundtracks.py stone deepstone

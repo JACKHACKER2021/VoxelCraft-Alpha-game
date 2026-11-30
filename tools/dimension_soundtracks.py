@@ -427,8 +427,109 @@ def caves():
     return s, "Hlubiny", 3.8, 0.5
 
 
+# --------------------------------------------- underground layer 1: stone ---
+
+def stone():
+    """'Kamenné chodby': D Dorian, 66 BPM, still warm - the first layer below the grass."""
+    CH = {"Dm9": (38, (53, 57, 60, 64)), "G/D": (38, (55, 59, 62, 64)), "Fmaj7": (41, (57, 60, 64, 65)),
+          "C": (36, (55, 60, 64, 67)), "Am7": (45, (55, 60, 64, 67)), "Bbmaj7": (34, (53, 57, 62, 65))}
+    A = ["Dm9", "G/D", "Dm9", "G/D", "Fmaj7", "C", "Am7", "Dm9"]
+    B = ["Bbmaj7", "C", "Am7", "Dm9", "Bbmaj7", "C", "G/D", "G/D"]
+    form = [("intro", ["Dm9", "G/D", "Dm9", "G/D"]), ("A", A), ("B", B), ("A2", A), ("B", B), ("A2", A),
+            ("outro", ["Dm9", "G/D", "Dm9", "Dm9"])]
+    melA = notes("A4:1 D5:1 E5:1.5 F5:.5 | E5:2 D5:1 B4:1 | A4:1 D5:1 F5:1 A5:1 | G5:3 E5:1 | "
+                 "F5:1.5 E5:.5 C5:2 | E5:1 G5:1 C6:2 | B5:1 A5:1 G5:1 E5:1 | D5:4")
+    melB = notes("F5:2 D5:2 | E5:2 G5:2 | A5:1 G5:1 E5:1 C5:1 | D5:4 | "
+                 "F5:1 G5:1 A5:2 | C6:2 G5:2 | B5:1.5 A5:.5 G5:1 E5:1 | F#5:4")
+    s = Song(66, 4, sum(len(c) for _, c in form))
+    s.add(noise_wind(s.seconds - 8, 0.6, 250), 0)
+    bar = 0
+    for sec, chords in form:
+        for i, c in enumerate(chords):
+            b, v = CH[c]
+            t0 = s.t(bar)
+            last = sec == "outro" and i == len(chords) - 1
+            hold = s.bar * (2 if last else 1)
+            fade = 1 - 0.16 * i if sec == "outro" else 1
+            for k, m in enumerate(v[:3]):
+                s.add(pad(m - 12, hold, 0.55 * fade), t0, pan=-0.5 + 0.5 * k)
+            if sec != "intro" and not last:
+                s.add(bass(b, s.bar * 0.9, 0.8 * fade), t0)
+            if not last:  # walking marimba in eighths, like steps in a stone corridor
+                pat = [b + 12, v[0], v[1], v[2], v[3], v[2], v[1], v[0]]
+                for st in range(8):
+                    if sec == "intro" and st % 2:
+                        continue
+                    s.add(marimba(pat[st], s.beat / 2, h(0.7 if st % 4 == 0 else 0.45, 0.06) * fade),
+                          h(t0 + st * s.beat / 2, 0.006), pan=-0.4 + 0.1 * st)
+            else:
+                for k, m in enumerate(v):
+                    s.add(piano(m, s.bar * 2, 0.45), t0 + k * 0.15, pan=-0.3 + 0.2 * k)
+            if rng.random() < 0.5:
+                s.add(drip(rng.uniform(0.3, 0.7)), t0 + rng.uniform(0, s.bar), pan=rng.uniform(-0.8, 0.8))
+            bar += 1
+    s.melody(4, melA, piano, 0.85, pan=0.1)
+    s.melody(12, melB, marimba, 0.9, shift=12, pan=0.3)
+    s.melody(12, melB, piano, 0.5, pan=-0.1)
+    s.melody(20, melA, piano, 0.85, pan=0.1)
+    s.melody(20, melA, music_box, 0.35, shift=12, pan=-0.3)
+    s.melody(28, melB, piano, 0.8, pan=0.1)
+    s.melody(36, melA, piano, 0.7, pan=0.1)
+    return s, "Kamenné chodby", 2.6, 0.4
+
+
+# ----------------------------------------- underground layer 2: deepstone ---
+
+def deepstone():
+    """'Hlubinný kámen': B minor, 56 BPM, heavy and dark - the layer above the caves."""
+    CH = {"Bm": (35, (50, 54, 59, 61)), "Gmaj7": (31, (50, 54, 59, 62)), "Em9": (40, (50, 55, 59, 66)),
+          "F#sus": (42, (49, 54, 59, 61)), "Cmaj7#11": (36, (52, 55, 59, 66))}
+    A = ["Bm", "Gmaj7", "Bm", "Cmaj7#11", "Em9", "Gmaj7", "F#sus", "F#sus"]
+    B = ["Em9", "Cmaj7#11", "Bm", "Gmaj7", "Em9", "Cmaj7#11", "F#sus", "Bm"]
+    form = [("intro", ["Bm", "Bm", "Gmaj7", "F#sus"]), ("A", A), ("B", B), ("break", ["Bm", "Cmaj7#11", "Bm", "F#sus"]),
+            ("A2", A), ("outro", ["Bm", "Gmaj7", "F#sus", "Bm"])]
+    mel = notes("F#4:2 B4:1 C#5:1 | D5:3 r:1 | C#5:1 B4:1 A4:1 G4:1 | F#4:2 G4:2 | "
+                "B4:1.5 C#5:.5 D5:2 | E5:2 D5:1 B4:1 | C#5:4 | A#4:4")
+    melB = notes("G5:3 F#5:1 | E5:4 | F#5:2 D5:2 | B4:4 | G5:2 A5:2 | B5:3 A5:1 | F#5:4 | r:4")
+    s = Song(56, 4, sum(len(c) for _, c in form))
+    s.add(drone(23, s.seconds - 8, 1.0), 0)          # low B
+    s.add(noise_wind(s.seconds - 8, 0.8, 120), 0)
+    bar = 0
+    for sec, chords in form:
+        for i, c in enumerate(chords):
+            b, v = CH[c]
+            t0 = s.t(bar)
+            last = sec == "outro" and i == len(chords) - 1
+            hold = s.bar * (2.5 if last else 1)
+            fade = 1 - 0.18 * i if sec == "outro" else 1
+            for k, m in enumerate(v):
+                s.add(pad(m - 12, hold, 0.6 * fade), t0, pan=-0.6 + 0.4 * k)
+            if sec in ("A", "B", "A2"):
+                s.add(bass(b, s.bar * 0.95, 1.0), t0)
+                s.add(thud(0.7), t0)
+                s.add(thud(0.4), t0 + 2.5 * s.beat)
+                for st in (1, 3, 5, 7):   # slow pulse of piano low notes
+                    s.add(piano(v[st % 4] - 12, s.beat * 0.8, h(0.3, 0.05)), h(t0 + st * s.beat / 2), pan=-0.2 + 0.1 * st)
+            if sec in ("intro", "break"):
+                s.add(thud(0.5), t0)
+                if i % 2:
+                    s.add(swell(v[3], s.bar, 0.5), t0, pan=0.4)
+            if last:
+                s.add(horn(47, s.bar * 2, 0.8), t0 + s.beat)
+            if rng.random() < 0.35:
+                s.add(drip(rng.uniform(0.2, 0.5)), t0 + rng.uniform(0, s.bar), pan=rng.uniform(-0.9, 0.9))
+            bar += 1
+    s.melody(4, mel, horn, 1.0, pan=0.1)
+    s.melody(12, melB, horn, 0.9, shift=-12, pan=0.0)
+    s.melody(12, melB, piano, 0.55, pan=0.3)
+    s.melody(24, mel, horn, 1.0, pan=0.1)
+    s.melody(24, mel, piano, 0.4, shift=12, pan=-0.3)
+    return s, "Hlubinný kámen", 4.0, 0.5
+
+
 SONGS = {"cornerstone": cornerstone, "crimson_void": crimson_void,
-         "celestial_reach": celestial_reach, "caves": caves}
+         "celestial_reach": celestial_reach, "caves": caves,
+         "stone": stone, "deepstone": deepstone}
 
 
 def render(name):
