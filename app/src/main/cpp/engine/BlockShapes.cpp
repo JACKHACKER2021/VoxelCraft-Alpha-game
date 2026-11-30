@@ -145,6 +145,21 @@ int blockBoxes(const World& world, int x, int y, int z, ItemId id, bool collisio
         return 1;
     }
     if (isChest(id)) {
+        if (kFeatures310) {
+            // 3.1.0: the body and the lid; a large chest reaches across to its other half (one piece of
+            // furniture); while it stands open the session draws the lid, moving.
+            float x0 = 1 / 16.0f, x1 = 15 / 16.0f, z0 = 1 / 16.0f, z1 = 15 / 16.0f;
+            int dx = 0, dz = 0;
+            chestPartner(world, x, y, z, dx, dz);
+            if (dx > 0) x1 = 1;
+            if (dx < 0) x0 = 0;
+            if (dz > 0) z1 = 1;
+            if (dz < 0) z0 = 0;
+            out[0] = {x0, 0, z0, x1, kChestBody, z1};
+            if (!collision && world.openChests.count({x, y, z})) return 1;
+            out[1] = {x0, kChestBody, z0, x1, kChestTop, z1};
+            return 2;
+        }
         out[0] = {1 / 16.0f, 0, 1 / 16.0f, 15 / 16.0f, 14 / 16.0f, 15 / 16.0f};
         return 1;
     }
@@ -442,6 +457,25 @@ int blockBoxes(const World& world, int x, int y, int z, ItemId id, bool collisio
         return count;
     }
     return 0;
+}
+
+int chestFront(const World& world, int x, int y, int z) {
+    const int f = world.facingAt(x, y, z);
+    return f < F_NORTH ? (int)F_SOUTH : f;
+}
+
+void chestPartner(const World& world, int x, int y, int z, int& dx, int& dz) {
+    dx = dz = 0;
+    if (world.getBlock(x, y, z) != CHEST) return;
+    const int front = chestFront(world, x, y, z);
+    const bool alongX = front == F_NORTH || front == F_SOUTH;  // the width runs across the front
+    for (int s : {-1, 1}) {
+        const int nx = x + (alongX ? s : 0), nz = z + (alongX ? 0 : s);
+        if (world.getBlock(nx, y, nz) == CHEST && chestFront(world, nx, y, nz) == front) {
+            dx = alongX ? s : 0, dz = alongX ? 0 : s;
+            return;
+        }
+    }
 }
 
 }  // namespace vc

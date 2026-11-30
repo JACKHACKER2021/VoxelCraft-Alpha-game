@@ -829,6 +829,7 @@ enum Tile : uint16_t {
     T_STEEL_RUST1, T_STEEL_RUST2,
     T_TICKET_MACHINE, T_TICKET_MACHINE_SIDE, T_TURNSTILE, T_METRO_TICKET, T_DAY_TICKET,  // 2.8.0
     T_TRAIN_TEX2, T_TRAIN_TEX2_LAST = T_TRAIN_TEX2 + 15,  // 2.3.0 preview build 7: more train colours (the subway)
+    T_CHEST_FRONT_L, T_CHEST_FRONT_R,  // 3.1.0: the two halves of a large chest's front, the latch at the seam
     T_COUNT
 };
 static_assert(T_COUNT <= kAtlasCols * kAtlasCols, "the atlas has room for every tile");

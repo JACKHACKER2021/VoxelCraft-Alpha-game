@@ -385,6 +385,22 @@ void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out) {
                             float block = isEmissive(id) ? 1.0f
                                                          : fd.shade * (onEdge ? glow.at(x + fd.dx, y + fd.dy, z + fd.dz) : glow.at(x, y, z));
                             int tile = tileFor(id, (Face)f);
+                            if (kFeatures310 && isChest(id)) {
+                                // 3.1.0: the front where the chest looks; a large chest's halves meet at one latch.
+                                const int front = chestFront(world, wx, y, wz);
+                                if (f == F_TOP || f == F_BOTTOM) tile = T_CHEST_TOP;
+                                else if (f != front) tile = T_CHEST_SIDE;
+                                else {
+                                    int pdx, pdz;
+                                    chestPartner(world, wx, y, wz, pdx, pdz);
+                                    tile = T_CHEST_FRONT;
+                                    if (pdx || pdz) {
+                                        // Seen from in front, "right" is (nz, -nx) for the front's normal (nx, nz).
+                                        const int rx = kFaces[front].dz, rz = -kFaces[front].dx;
+                                        tile = pdx * rx + pdz * rz > 0 ? T_CHEST_FRONT_L : T_CHEST_FRONT_R;
+                                    }
+                                }
+                            }
                             if (kFeatures270 && isBufferStop(id)) {
                                 // 2.7.0: each part of the buffer stop its own material.
                                 static const int kPart[7] = {T_BUFFER_STOP, T_CONCRETE + 8, T_HAZARD, T_BUFFER_STOP, T_BUFFER_STOP, T_STEEL_BLOCK, T_STEEL_BLOCK};

@@ -4028,7 +4028,76 @@ void Session::travelThroughPortal() {
 
 // ---------------------------------------------------------------- frame
 
+void Session::updateLids(float dt) {
+    // The chests open now: the one on screen and the other half of a large chest (real chests in a world).
+    std::vector<std::array<int, 4>> open;
+    if (chestShown_ && openChest.dim >= 0 && openChest.dim <= 3) {
+        open.push_back({openChest.dim, openChest.x, openChest.y, openChest.z});
+        if (hasChest2) open.push_back({openChest2.dim, openChest2.x, openChest2.y, openChest2.z});
+    }
+    for (const auto& k : open) lids_.emplace(k, 0.0f);
+    for (auto it = lids_.begin(); it != lids_.end();) {
+        const bool want = std::find(open.begin(), open.end(), it->first) != open.end();
+        float& a = it->second;
+        const float before = a;
+        a = want ? std::min(1.0f, a + dt * 4) : std::max(0.0f, a - dt * 4);  // a quarter of a second
+        World& w = worldAt(it->first[0]);
+        const std::array<int, 3> cell{it->first[1], it->first[2], it->first[3]};
+        if (a > 0 && !w.openChests.count(cell)) {
+            w.openChests.insert(cell);
+            w.remeshAt(cell[0], cell[2]);
+        }
+        if (a <= 0 && !want) {
+            w.openChests.erase(cell);
+            w.remeshAt(cell[0], cell[2]);
+            it = lids_.erase(it);
+            continue;
+        }
+        if (before == 0 && a > 0) sound(Sound::Door);
+        ++it;
+    }
+}
+
+void Session::buildLidVertices(std::vector<Vertex>& out) {
+    for (const auto& [k, a] : lids_) {
+        if (k[0] != dimIndex() || a <= 0) continue;
+        const World& w = *world_;
+        const int x = k[1], y = k[2], z = k[3];
+        const int front = chestFront(w, x, y, z);
+        int dx, dz;
+        chestPartner(w, x, y, z, dx, dz);
+        float x0 = 1 / 16.0f, x1 = 15 / 16.0f, z0 = 1 / 16.0f, z1 = 15 / 16.0f;
+        if (dx > 0) x1 = 1;
+        if (dx < 0) x0 = 0;
+        if (dz > 0) z1 = 1;
+        if (dz < 0) z0 = 0;
+        // The hinge runs along the back top edge of the body; the lid turns up about it.
+        const float nx = front == F_EAST ? 1.0f : front == F_WEST ? -1.0f : 0.0f, nz = front == F_SOUTH ? 1.0f : front == F_NORTH ? -1.0f : 0.0f;
+        const float hx = nx > 0 ? x0 : nx < 0 ? x1 : 0, hz = nz > 0 ? z0 : nz < 0 ? z1 : 0;  // the back edge
+        const float ang = a * 1.25f, ca = std::cos(ang), sa = std::sin(ang);
+        auto turn = [&](float px, float py, float pz) {
+            const float d = nx != 0 ? (px - hx) * nx : (pz - hz) * nz, hgt = py - kChestBody;
+            const float d2 = d * ca - hgt * sa, h2 = d * sa + hgt * ca;
+            return Vec3(nx != 0 ? x + hx + d2 * nx : x + px, y + kChestBody + h2, nz != 0 ? z + hz + d2 * nz : z + pz);
+        };
+        const float X[2] = {x0, x1}, Y[2] = {kChestBody, kChestTop}, Z[2] = {z0, z1};
+        static const int kQuads[6][4] = {{2, 3, 7, 6}, {0, 4, 5, 1}, {0, 1, 3, 2}, {4, 6, 7, 5}, {1, 5, 7, 3}, {0, 2, 6, 4}};  // corners: bit0 x, bit1 y, bit2 z
+        Vec3 c[8];
+        for (int i = 0; i < 8; ++i) c[i] = turn(X[i & 1], Y[(i >> 1) & 1], Z[(i >> 2) & 1]);
+        for (int f = 0; f < 6; ++f) {
+            const int tile = f == 0 || f == 1 ? T_CHEST_TOP : T_CHEST_SIDE;
+            const float u0 = (tile % kAtlasCols) * kTileUv, v0 = (tile / kAtlasCols) * kTileUv, u1 = u0 + kTileUv, v1 = v0 + kTileUv * 0.3f;
+            const float shade = f == 0 ? 1.0f : f == 1 ? 0.5f : 0.75f;
+            const int* q = kQuads[f];
+            const Vertex v[4] = {{c[q[0]].x, c[q[0]].y, c[q[0]].z, u0, v1, shade}, {c[q[1]].x, c[q[1]].y, c[q[1]].z, u1, v1, shade},
+                                 {c[q[2]].x, c[q[2]].y, c[q[2]].z, u1, v0, shade}, {c[q[3]].x, c[q[3]].y, c[q[3]].z, u0, v0, shade}};
+            out.insert(out.end(), {v[0], v[1], v[2], v[0], v[2], v[3]});
+        }
+    }
+}
+
 void Session::update(float dt, double time, float guiW, float guiH, const Settings& settings) {
+    if (kFeatures310) updateLids(dt);
     if (kFeatures290) {
         // 2.9.0: iron is gone: what the player carries and what the open chest holds turns into steel.
         for (ItemStack& st : state_.inventory.slots) st.id = withoutIron(st.id);
@@ -4658,6 +4727,7 @@ void Session::render(Renderer& renderer, Ui& ui, const Settings& settings, bool 
     if (!mobVerts_.empty()) renderer.drawParticles(mobVerts_);
     boats_.buildVertices(dimIndex(), boatVerts_);
     trains_.buildVertices(dimIndex(), boatVerts_);  // 2.1.0 preview: the trains go with the boats
+    if (kFeatures310) buildLidVertices(boatVerts_);  // 3.1.0: chest lids opening
     if (!boatVerts_.empty()) renderer.drawParticles(boatVerts_);
     drops_.buildVertices(dimIndex(), clock_, dropVerts_);
     if (!dropVerts_.empty()) renderer.drawParticles(dropVerts_);

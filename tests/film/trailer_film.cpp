@@ -7624,3 +7624,59 @@ SHOT(t31_lineup) {
         d.lookNow(Vec3(x + 1.0f, 4.7f, 0.5f));
     });
 }
+
+// 3.1.0: the turning furnaces, the large chest as one piece and its lid opening.
+SHOT(t32_chest) {
+    Director d(out, "t32");
+    d.openWorld("Chests", 1, GameMode::Creative, [](GenConfig& g) { g.flat = true; });
+    Session& s = d.s();
+    World& w = s.currentWorld();
+    Player& p = s.player();
+    d.settings().hideGui = true;
+    s.setTimeOfDay(6000);
+    s.mobs().mobs().clear();
+    const int y = feetY(w, 0, 0);
+    flatten(w, -6, -6, 6, 6, y);
+    auto put = [&](int x, int z, ItemId id, int face) { w.setBlock(x, y, z, id); w.setFacing(x, y, z, face); };
+    put(-1, 0, CHEST, F_SOUTH), put(0, 0, CHEST, F_SOUTH);      // a large chest
+    put(3, 0, CHEST, F_SOUTH);                                 // a small one
+    put(-4, 0, FURNACE, F_SOUTH), put(-4, 2, POWERSTONE_FURNACE_ON, F_EAST), put(-3, -1, LIT_FURNACE, F_WEST);
+    p.flying = true;
+    p.pos = Vec3(0.0f, y + 2.0f, 4.5f);
+    d.idle(10);
+    d.lookNow(Vec3(-0.5f, y + 0.4f, 0.5f));
+    d.shot("t32_chest");
+    d.seconds(1.0f, [&](float) { d.lookNow(Vec3(-0.5f, y + 0.4f, 0.5f)); });
+    s.openChest = {0, -1, y, 0}, s.openChest2 = {0, 0, y, 0}, s.hasChest2 = true;
+    d.game->filmChestOpen_ = true;
+    d.seconds(1.5f, [&](float) { d.lookNow(Vec3(-0.5f, y + 0.4f, 0.5f)); });
+    d.game->filmChestOpen_ = false;
+    d.seconds(1.0f, [&](float) { d.lookNow(Vec3(-0.5f, y + 0.4f, 0.5f)); });
+}
+
+// 3.1.0: every side of a furnace and a powerstone furnace (the front only on the side they look to).
+SHOT(t32_furnace_sides) {
+    Director d(out, "t32f");
+    d.openWorld("Furnaces", 1, GameMode::Creative, [](GenConfig& g) { g.flat = true; });
+    Session& s = d.s();
+    World& w = s.currentWorld();
+    Player& p = s.player();
+    d.settings().hideGui = true;
+    s.setTimeOfDay(6000);
+    s.mobs().mobs().clear();
+    const int y = feetY(w, 0, 0);
+    flatten(w, -6, -6, 6, 6, y);
+    w.setBlock(-1, y, 0, LIT_FURNACE), w.setFacing(-1, y, 0, F_SOUTH);
+    w.setBlock(1, y, 0, POWERSTONE_FURNACE_ON), w.setFacing(1, y, 0, F_SOUTH);
+    p.flying = true;
+    const Vec3 at(0.5f, y + 0.5f, 0.5f);
+    const char* names[4] = {"south", "east", "north", "west"};
+    for (int k = 0; k < 4; ++k) {
+        const float a = k * 1.5707963f;
+        p.pos = Vec3(at.x + std::sin(a) * 4.0f, y + 1.2f, at.z + std::cos(a) * 4.0f);
+        d.idle(8);
+        d.lookNow(at);
+        d.shot(std::string("t32_side_") + names[k]);
+        d.frames(1, [&](int) { d.lookNow(at); });
+    }
+}

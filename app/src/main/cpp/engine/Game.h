@@ -82,6 +82,7 @@ public:
     void toolCreatorBoxes(const std::vector<std::array<int, 6>>& b) { creatorBoxes_ = b, creatorBox_ = 0; }
     void toolCreatorModelPaint(bool on) { creatorModelPaint_ = on; }
     void toolCreatorBody(int mob) { creatorBase_ = mob; }
+    bool filmChestOpen_ = false;  // 3.1.0: films show a chest's lid up without its screen
     void toolHowToCraft(int cat, int pick) { howBack_ = Screen::Playing, howCat_ = cat, howPick_ = pick, setScreen(Screen::HowToCraft); }
     void toolCreateWorld(bool experiments) { setScreen(Screen::CreateWorld), newWorldExpOpen_ = experiments; }
     void toolCreateWorldType(int type, int option) {  // 0 endless + preset, 1 flat + look

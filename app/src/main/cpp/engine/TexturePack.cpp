@@ -728,6 +728,8 @@ const TileSource kSources[] = {
     /* train_tex_27     */ {-1, "entity", {"vc_train_tex_27"}, 0},
     /* train_tex_28     */ {-1, "entity", {"vc_train_tex_28"}, 0},
     /* train_tex_29     */ {-1, "entity", {"vc_train_tex_29"}, 0},
+    /* chest_front_l    */ {-1, "blocks", {"vc_large_chest_front_left"}, 0},
+    /* chest_front_r    */ {-1, "blocks", {"vc_large_chest_front_right"}, 0},
 };
 static_assert(sizeof(kSources) / sizeof(kSources[0]) == T_COUNT, "a texture source for every tile");
 

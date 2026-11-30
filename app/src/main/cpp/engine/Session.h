@@ -156,6 +156,8 @@ public:
     void readDocument(int page);
     FurnaceKey openChest;
     FurnaceKey openChest2;   // 2.7.0: the other half of a double chest
+    // 3.1.0: the game says whether the chest screen is up (the lid opens while it is, and closes after).
+    void setChestShown(bool shown) { chestShown_ = shown; }
     bool hasChest2 = false;
     ChestContents* chest(const FurnaceKey& key);
     // Multiplayer: the chest's contents (structure loot is decided now if it was never opened),
@@ -414,7 +416,11 @@ private:
     void updateBronzeAndGrass(float dt);  // 2.2.0 preview
     float bronzeTimer_ = 1;
     float thinIceTimer_ = 0;  // 2.2.0: how long the player has stood on thin ice
-    float iceTimer_ = 0;  // 3.1.0: how long the player has stood on ice that will crack
+    float iceTimer_ = 0;
+    bool chestShown_ = false;
+    std::map<std::array<int, 4>, float> lids_;  // 3.1.0: (dim, x, y, z) of a chest -> how far its lid is up (0..1)
+    void updateLids(float dt);
+    void buildLidVertices(std::vector<Vertex>& out);  // 3.1.0: how long the player has stood on ice that will crack
     float stormTimer_ = 8, starTimer_ = 4, lightningFlash_ = 0;
     // 1.9.5 weather 2.0
     float wind_ = 0.1f, thunderIn_ = -1;

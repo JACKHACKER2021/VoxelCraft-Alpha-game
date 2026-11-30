@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <array>
@@ -115,6 +116,9 @@ public:
     bool setBlock(int x, int y, int z, ItemId id);
     // 3.1.0: the way a turning block's front looks (a Face), -1 when it has none (the old default).
     int facingAt(int x, int y, int z) const;
+    // 3.1.0: chests whose lid is up (drawn moving by the session, not in the chunk's mesh).
+    std::set<std::array<int, 3>> openChests;
+    void remeshAt(int x, int z);  // 3.1.0: the chunk holding (x, z) builds its mesh again
     void setFacing(int x, int y, int z, int face);
     // Like setBlock, but loads (or generates) the chunk first.
     bool setBlockLoading(int x, int y, int z, ItemId id);

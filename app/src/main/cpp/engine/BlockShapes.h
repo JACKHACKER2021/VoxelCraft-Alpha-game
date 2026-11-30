@@ -31,6 +31,12 @@ int blockBoxes(const World& world, int x, int y, int z, ItemId id, bool collisio
 constexpr int kItemBoxes = 4;
 int itemBoxes(ItemId id, Box out[kItemBoxes]);
 
+// 3.1.0: a chest's front (a Face; south when it never turned) and the other half of a large chest
+// (dx, dz towards it; 0, 0 when alone): two plain chests side by side along the front.
+int chestFront(const World& world, int x, int y, int z);
+void chestPartner(const World& world, int x, int y, int z, int& dx, int& dz);
+constexpr float kChestBody = 10 / 16.0f, kChestTop = 14 / 16.0f;  // the body ends, the lid ends
+
 // Whether a fence connects towards a neighbour block.
 bool fenceConnects(ItemId neighbour);
 // Whether a power cable runs towards a neighbour block (cables and powerstone parts).

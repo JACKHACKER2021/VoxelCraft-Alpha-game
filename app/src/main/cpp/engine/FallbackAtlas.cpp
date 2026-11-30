@@ -2959,6 +2959,25 @@ std::vector<uint8_t> buildFallbackAtlas(int& sizeOut) {
         }
         a.put(T_HARDIUM_ORE, 3, 4, Hl), a.put(T_HARDIUM_ORE, 10, 3, Hl), a.put(T_HARDIUM_ORE, 7, 11, Hl), a.put(T_HARDIUM_ORE, 12, 9, Hl);
     }
+    {
+        // 3.1.0: the large chest's front in two halves: no rim at the seam, the latch across it.
+        std::vector<uint8_t>& img = a.image();
+        auto px = [&](int tile, int x, int y) { return &img[((size_t)((tile / kAtlasCols) * 16 + y) * size + (tile % kAtlasCols) * 16 + x) * 4]; };
+        for (int half = 0; half < 2; ++half) {
+            const int t = half == 0 ? T_CHEST_FRONT_L : T_CHEST_FRONT_R, seam = half == 0 ? 15 : 0, inner = half == 0 ? 14 : 1;
+            for (int y = 0; y < 16; ++y)
+                for (int x = 0; x < 16; ++x) {
+                    int sx = x;
+                    if (sx >= 7 && sx <= 8 && y >= 4 && y <= 7) sx = 5;  // no latch in the middle
+                    if (x == seam && y > 0 && y < 15) sx = inner;          // no rim at the seam
+                    std::copy_n(px(T_CHEST_FRONT, sx, y), 4, px(t, x, y));
+                    if ((x == seam || x == inner) && y >= 4 && y <= 7) {
+                        uint8_t* q = px(t, x, y);
+                        q[0] = 196, q[1] = 196, q[2] = 204, q[3] = 255;   // the latch, half on each side
+                    }
+                }
+        }
+    }
     if (kFeatures310) {
         // 3.1.0: cracked ice ("praskne 2") and the powerstone furnace front with a grate instead of a black hole.
         static const int kTiles[3] = {T_THIN_ICE, T_PS_FURNACE_FRONT, T_PS_FURNACE_FRONT_ON};

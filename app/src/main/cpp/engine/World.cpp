@@ -55,6 +55,8 @@ void World::markDirty(int cx, int cz) {
     if (Chunk* c = getChunk(cx, cz)) c->dirty = true;
 }
 
+void World::remeshAt(int x, int z) { markDirty(floorDiv(x, kChunkSize), floorDiv(z, kChunkSize)); }
+
 int World::facingAt(int x, int y, int z) const {
     if (y < 0 || y >= kChunkHeight) return -1;
     const Chunk* c = getChunk(floorDiv(x, kChunkSize), floorDiv(z, kChunkSize));
