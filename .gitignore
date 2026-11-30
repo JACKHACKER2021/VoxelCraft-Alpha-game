@@ -10,3 +10,4 @@ tools/legacy-apk/work/
 tools/legacy-apk/apktool_*.jar
 *.idsig
 screenshots/
+tools/__pycache__/
