@@ -527,9 +527,170 @@ def deepstone():
     return s, "Hlubinný kámen", 4.0, 0.5
 
 
+# -------------------------------------------------------- more instruments ---
+
+def guitar(m, dur, vel, bright=0.5):
+    """Plucked string (Karplus-Strong): an acoustic guitar or, brighter, an oud."""
+    f = hz(m)
+    n = int((dur + 1.2) * SR)
+    p = max(2, int(round(SR / f)))
+    buf = rng.uniform(-1, 1, p)
+    k = max(1, int(6 - 5 * bright))
+    buf = np.convolve(buf, np.ones(k) / k, mode="same")
+    reps = n // p + 2
+    out = np.empty(reps * p)
+    for r in range(reps):  # one whole period at a time (fast), averaging = string damping
+        out[r * p:(r + 1) * p] = buf
+        buf = 0.497 * (buf + np.roll(buf, -1)) * (1 + 0.002 * bright)
+    out = out[:n]
+    return out / (np.abs(out).max() + 1e-9) * env(n, 0.002, 0.3) * vel * 0.2
+
+
+def flute(m, dur, vel):
+    f = hz(m)
+    n = int((dur + 0.3) * SR)
+    t = np.arange(n) / SR
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t / 0.4)
+    ph = 2 * np.pi * f * np.cumsum(vib) / SR
+    tone_ = np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.06 * np.sin(3 * ph)
+    breath = np.convolve(rng.standard_normal(n), np.ones(8) / 8, mode="same") * 0.12
+    return (tone_ + breath) * env(n, 0.06, 0.25) * vel * 0.13
+
+
+def reed(m, dur, vel):
+    """A nasal reed (like a shawm/ney mix): odd harmonics, wide slow vibrato."""
+    f = hz(m)
+    n = int((dur + 0.3) * SR)
+    t = np.arange(n) / SR
+    vib = 1 + 0.009 * np.sin(2 * np.pi * 5.8 * t) * np.minimum(1, t / 0.3)
+    ph = 2 * np.pi * f * np.cumsum(vib) / SR
+    out = sum(a * np.sin(k * ph) for k, a in ((1, 1.0), (2, 0.3), (3, 0.6), (4, 0.15), (5, 0.35), (7, 0.2), (9, 0.1)))
+    return out * env(n, 0.04, 0.2) * vel * 0.09
+
+
+def hand_drum(kind, vel):
+    """'doum' (deep centre hit), 'tek' (sharp rim), 'ka' (soft rim)."""
+    if kind == "doum":
+        n = int(0.5 * SR)
+        t = np.arange(n) / SR
+        f = 80 + 50 * np.exp(-t / 0.02)
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.15) * vel * 0.5
+    n = int(0.12 * SR)
+    t = np.arange(n) / SR
+    x = rng.standard_normal(n)
+    x = x - np.convolve(x, np.ones(6) / 6, mode="same")  # crisp
+    ring = np.sin(2 * np.pi * (650 if kind == "tek" else 480) * t)
+    return (x * 0.6 + ring) * np.exp(-t / (0.02 if kind == "tek" else 0.03)) * vel * (0.3 if kind == "tek" else 0.18)
+
+
+# --------------------------------------------------------- Dappled forest ---
+
+def dappled_forest():
+    """'Podzimní listí': A major / F# minor, 3/4 at 84 BPM, guitar, flute, falling leaves."""
+    CH = {"A": (45, (57, 61, 64, 69)), "E/G#": (44, (56, 59, 64, 68)), "F#m7": (42, (57, 61, 64, 66)),
+          "Dmaj7": (38, (57, 61, 62, 66)), "Bm7": (35, (57, 62, 64, 66)), "Esus": (40, (57, 59, 64, 69)),
+          "C#m7": (37, (56, 59, 64, 68))}
+    A = ["A", "E/G#", "F#m7", "Dmaj7", "A", "C#m7", "Bm7", "Esus"]
+    B = ["F#m7", "C#m7", "Dmaj7", "A", "Bm7", "C#m7", "Dmaj7", "Esus"]
+    form = [("intro", ["A", "Dmaj7", "A", "Esus"]), ("A", A), ("B", B), ("A2", A), ("break", ["F#m7", "Dmaj7", "Bm7", "Esus"]),
+            ("B", B), ("A2", A), ("outro", ["Dmaj7", "Esus", "A", "A"])]
+    melA = notes("E5:1 A5:1 B5:1 | C#6:2 B5:1 | A5:1 F#5:1 E5:1 | F#5:3 | E5:1 A5:1 C#6:1 | E6:2 D6:1 | C#6:1 B5:1 A5:1 | B5:3")
+    melB = notes("A5:2 C#6:1 | B5:2 G#5:1 | F#5:1 A5:1 D6:1 | C#6:3 | D6:1.5 C#6:.5 B5:1 | G#5:1 A5:1 B5:1 | A5:1 F#5:1 D5:1 | E5:3")
+    s = Song(84, 3, sum(len(c) for _, c in form))
+    s.add(noise_wind(s.seconds - 8, 0.8, 700), 0, pan=0.3)  # wind in the leaves
+    bar = 0
+    for sec, chords in form:
+        for i, c in enumerate(chords):
+            b, v = CH[c]
+            t0 = s.t(bar)
+            last = sec == "outro" and i == len(chords) - 1
+            hold = s.bar * (3 if last else 1)
+            fade = 1 - 0.15 * i if sec == "outro" else 1
+            for k, m in enumerate(v[:3]):
+                s.add(pad(m - 12, hold, 0.4 * fade), t0, pan=-0.5 + 0.5 * k)
+            if not last:  # fingerpicked guitar: bass, then the chord tones up and down
+                pick = [b, v[0], v[1], v[2], v[3], v[2]]
+                for st in range(6):
+                    s.add(guitar(pick[st] + (12 if st else 0), s.beat * 0.9, h(0.75 if st == 0 else 0.5, 0.06) * fade, 0.45),
+                          h(t0 + st * s.beat / 2, 0.008), pan=-0.35 + 0.12 * st)
+                if sec in ("A", "B", "A2"):
+                    s.add(bass(b, s.bar * 0.9, 0.6 * fade), t0)
+            else:
+                for k, m in enumerate([b] + list(v)):
+                    s.add(guitar(m + 12, s.bar * 2, 0.6, 0.45), t0 + k * 0.06, pan=-0.4 + 0.2 * k)
+            for _ in range(int(rng.integers(0, 3))):  # a leaf falls: a tiny high sparkle
+                s.add(shimmer(int(rng.choice(v)) + 24, 0.3, 0.35), t0 + rng.uniform(0, s.bar), pan=rng.uniform(-0.9, 0.9))
+            bar += 1
+    s.melody(4, melA, flute, 1.0, pan=0.15)
+    s.melody(12, melB, flute, 1.0, pan=0.15)
+    s.melody(12, melB, guitar, 0.5, shift=-12, pan=-0.3)
+    s.melody(20, melA, flute, 1.0, pan=0.15)
+    s.melody(20, melA, bell, 0.35, shift=12, pan=-0.3)
+    s.melody(32, melB, flute, 1.0, pan=0.15)
+    s.melody(40, melA, flute, 0.9, pan=0.15)
+    s.melody(40, melA, guitar, 0.5, pan=-0.3)
+    return s, "Podzimní listí", 2.8, 0.38
+
+
+# ------------------------------------------------------------------ Desert ---
+
+def desert():
+    """'Písečné duny': D Phrygian dominant, 92 BPM, hand drums, oud, reed, drone."""
+    CH = {"D": (38, (54, 57, 62)), "Eb": (39, (55, 58, 63)), "Cm": (36, (55, 60, 63)), "Gm": (43, (55, 58, 62)),
+          "Bb": (34, (53, 58, 62))}
+    A = ["D", "D", "Eb", "D", "Cm", "Bb", "Eb", "D"]
+    B = ["Gm", "Gm", "Cm", "D", "Gm", "Bb", "Eb", "D"]
+    form = [("intro", ["D", "D", "Eb", "D"]), ("A", A), ("B", B), ("A2", A), ("break", ["D", "Eb", "D", "D"]),
+            ("B", B), ("A2", A), ("outro", ["D", "Eb", "D", "D"])]
+    melA = notes("D5:1 Eb5:1 F#5:1 G5:1 | A5:3 G5:1 | F#5:1 G5:.5 F#5:.5 Eb5:2 | D5:4 | "
+                 "G5:1 F#5:1 Eb5:1 D5:1 | C5:1 D5:1 Eb5:2 | F#5:1 G5:1 F#5:1 Eb5:1 | D5:4")
+    melB = notes("Bb5:2 A5:1 G5:1 | A5:2 Bb5:1 A5:1 | G5:1 F#5:1 Eb5:1 D5:1 | F#5:4 | "
+                 "Bb5:1 C6:1 D6:2 | C6:1 Bb5:1 A5:2 | G5:1 F#5:1 Eb5:1 F#5:1 | D5:4")
+    groove = [(0, "doum"), (1, "tek"), (1.5, "ka"), (2, "doum"), (2.5, "doum"), (3, "tek"), (3.5, "ka")]
+    s = Song(92, 4, sum(len(c) for _, c in form))
+    s.add(drone(26, s.seconds - 8, 0.8), 0)        # low D
+    s.add(noise_wind(s.seconds - 8, 1.0, 1500), 0, pan=-0.2)  # sand in the wind
+    bar = 0
+    for sec, chords in form:
+        for i, c in enumerate(chords):
+            b, v = CH[c]
+            t0 = s.t(bar)
+            last = sec == "outro" and i == len(chords) - 1
+            fade = 1 - 0.18 * i if sec == "outro" else 1
+            hold = s.bar * (2 if last else 1)
+            for k, m in enumerate(v):
+                s.add(pad(m - 12, hold, 0.35 * fade), t0, pan=-0.5 + 0.5 * k)
+            if sec in ("A", "B", "A2") or (sec == "intro" and i >= 2):
+                for bt, kind in groove:
+                    s.add(hand_drum(kind, h(1.0 if kind == "doum" else 0.8, 0.08) * fade), h(t0 + bt * s.beat, 0.006),
+                          pan={"doum": 0.0, "tek": 0.3, "ka": -0.3}[kind])
+            if sec == "break" or sec == "outro":
+                s.add(hand_drum("doum", 0.7 * fade), t0)
+            if sec in ("A", "B", "A2") and not last:  # oud ostinato
+                riff = [b + 12, b + 13, b + 16, b + 12, b + 19, b + 16, b + 13, b + 12]
+                for st in range(8):
+                    if st in (3, 6):
+                        continue
+                    s.add(guitar(riff[st], s.beat / 2, h(0.55, 0.06), 0.9), h(t0 + st * s.beat / 2, 0.006), pan=-0.35)
+            if last:
+                s.add(guitar(50, s.bar * 2, 0.7, 0.9), t0 + s.beat)
+                s.add(reed(62, s.bar * 1.5, 0.7), t0 + s.beat)
+            bar += 1
+    s.melody(4, melA, reed, 1.0, pan=0.2)
+    s.melody(12, melB, reed, 1.0, pan=0.2)
+    s.melody(12, melB, guitar, 0.5, shift=-12, pan=-0.4)
+    s.melody(20, melA, reed, 1.0, pan=0.2)
+    s.melody(20, melA, flute, 0.5, shift=12, pan=-0.3)
+    s.melody(32, melB, flute, 0.9, pan=0.2)
+    s.melody(32, melB, reed, 0.6, shift=-12, pan=-0.2)
+    s.melody(40, melA, reed, 1.0, pan=0.2)
+    return s, "Písečné duny", 2.4, 0.35
+
+
 SONGS = {"cornerstone": cornerstone, "crimson_void": crimson_void,
          "celestial_reach": celestial_reach, "caves": caves,
-         "stone": stone, "deepstone": deepstone}
+         "stone": stone, "deepstone": deepstone,
+         "dappled_forest": dappled_forest, "desert": desert}
 
 
 def render(name):

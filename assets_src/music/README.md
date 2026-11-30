@@ -49,3 +49,14 @@ Tři skladby pro cestu dolů, každá temnější (skript `tools/dimension_sound
 | 3. jeskyně | `caves.mp3` | **Hlubiny** | fis moll, 50 BPM; řídké piano, hrací strojek, kapky, ozvěna |
 
     python3 tools/dimension_soundtracks.py stone deepstone
+
+# Biomy
+
+| Biom | Soubor | Skladba | Hudba |
+|---|---|---|---|
+| Dappled forest | `dappled_forest.mp3` | **Podzimní listí** (2:00) | A dur / fis moll, 3/4, 84 BPM; prstová drnkací kytara, flétna, třpyt padajícího listí, vítr v korunách |
+| poušť | `desert.mp3` | **Písečné duny** (2:22) | frygická dominantní v D, 92 BPM; ruční bubínky (doum–tek–ka), loutna s ostinatem, nosový hoboj, bzučivý tón, písek ve větru |
+
+Ve hře se dají vyzkoušet jako `desert.mp3` ve složce hry `music/`.
+
+    python3 tools/dimension_soundtracks.py dappled_forest desert
