@@ -44,7 +44,7 @@ namespace vc {
 namespace vc {
 
 namespace {
-const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 4" : "VoxelCraft 3.0.1";
+const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 5" : "VoxelCraft 3.0.1";
 
 // Splash texts under the logo; a different one every time the title screen opens.
 const char* const kSplashes[] = {
@@ -561,6 +561,13 @@ void Game::updateMusic(float dt) {
             if (deep > stone && deep >= 6) context = "deepstone";
             else if (stone >= 6) context = "stone";
         }
+        if (kFeatures310 && context == "overworld") {
+            // 3.1.0: biomes with songs of their own: the Dappled Forest and the desert.
+            if (const BiomeDef* bio = w.biomeAt(px, pz)) {
+                if (bio->id == "dappled_forest") context = "dappled_forest";
+                else if (bio->id == "desert") context = "desert";
+            }
+        }
     }
     // 2.6.0: /music off silences the world's songs.
     if (session_ && screen_ != Screen::Title && session_->musicOff) context = "off";
@@ -645,7 +652,7 @@ void Game::updateMusic(float dt) {
         return;
     }
     // 3.1.0: the stone and the deep rock have songs of their own (a player's own "stone" / "deepstone" tracks win).
-    if (context == "stone" || context == "deepstone") {
+    if (context == "stone" || context == "deepstone" || context == "dappled_forest" || context == "desert") {
         std::string own = findMusic(context);
         play(own.empty() ? "asset:music/" + context + ".mp3" : own, true);
         return;
