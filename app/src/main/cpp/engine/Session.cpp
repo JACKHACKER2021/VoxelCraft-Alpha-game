@@ -3829,6 +3829,18 @@ void Session::updateSurvival(float dt, bool jumped) {
     {
         // 2.2.0: thin ice holds a moment, then gives way under whoever stands on it.
         const int ix = (int)std::floor(player_.pos.x), iy = (int)std::floor(player_.pos.y - 0.05f), iz = (int)std::floor(player_.pos.z);
+        if (kFeatures310 && player_.onGround && world_->getBlock(ix, iy, iz) == ICE) {
+            // 3.1.0: ice gives way too: a hard landing cracks it at once, standing on it a while cracks it slowly.
+            iceTimer_ += dt;
+            if (player_.landedFall >= 2 || iceTimer_ > 6.0f) {
+                iceTimer_ = 0;
+                world_->setBlock(ix, iy, iz, THIN_ICE);
+                particles_.spawnBurst(*world_, ix, iy, iz, ICE);
+                sound(Sound::Dig);
+            }
+        } else if (!player_.onGround || world_->getBlock(ix, iy, iz) != THIN_ICE) {
+            iceTimer_ = 0;
+        }
         if (player_.onGround && world_->getBlock(ix, iy, iz) == THIN_ICE) {
             if ((thinIceTimer_ += dt) > 1.1f) {
                 thinIceTimer_ = 0;

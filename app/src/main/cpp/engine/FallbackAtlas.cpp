@@ -13,6 +13,7 @@
 namespace vc {
 namespace {
 #include "ForgottenTiles280.inc"
+#include "Tiles310.inc"
 }
 }  // namespace vc
 
@@ -2957,6 +2958,14 @@ std::vector<uint8_t> buildFallbackAtlas(int& sizeOut) {
             if (v[1] < 15) a.put(T_HARDIUM_ORE, v[0], v[1] + 1, Hd.scaled(0.7f));
         }
         a.put(T_HARDIUM_ORE, 3, 4, Hl), a.put(T_HARDIUM_ORE, 10, 3, Hl), a.put(T_HARDIUM_ORE, 7, 11, Hl), a.put(T_HARDIUM_ORE, 12, 9, Hl);
+    }
+    if (kFeatures310) {
+        // 3.1.0: cracked ice ("praskne 2") and the powerstone furnace front with a grate instead of a black hole.
+        static const int kTiles[3] = {T_THIN_ICE, T_PS_FURNACE_FRONT, T_PS_FURNACE_FRONT_ON};
+        std::vector<uint8_t>& img = a.image();
+        for (int k = 0; k < 3; ++k)
+            for (int y = 0; y < 16; ++y)
+                std::copy_n(&kTiles310[k][y * 16 * 4], 16 * 4, &img[((size_t)((kTiles[k] / kAtlasCols) * 16 + y) * size + (kTiles[k] % kAtlasCols) * 16) * 4]);
     }
     if (kFeatures280) {
         // 2.8.0: the Forgotten man's improved skin: matted hair, sunken glowing eyes, a stitched mouth,

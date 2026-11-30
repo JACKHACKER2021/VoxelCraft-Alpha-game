@@ -414,6 +414,7 @@ private:
     void updateBronzeAndGrass(float dt);  // 2.2.0 preview
     float bronzeTimer_ = 1;
     float thinIceTimer_ = 0;  // 2.2.0: how long the player has stood on thin ice
+    float iceTimer_ = 0;  // 3.1.0: how long the player has stood on ice that will crack
     float stormTimer_ = 8, starTimer_ = 4, lightningFlash_ = 0;
     // 1.9.5 weather 2.0
     float wind_ = 0.1f, thunderIn_ = -1;
