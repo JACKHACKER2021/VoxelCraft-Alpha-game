@@ -44,7 +44,7 @@ namespace vc {
 namespace vc {
 
 namespace {
-const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 3" : "VoxelCraft 3.0.1";
+const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 4" : "VoxelCraft 3.0.1";
 
 // Splash texts under the logo; a different one every time the title screen opens.
 const char* const kSplashes[] = {
@@ -578,10 +578,20 @@ void Game::updateMusic(float dt) {
         if (onMusicVolume) onMusicVolume(settings_.musicVolume * musicMul_);
     };
     const bool worldSong = [](const std::string& c) { return !c.empty() && c != "menu" && c != "old" && c != "off"; }(musicContext_);
+    const float fadeTime = kFeatures310 ? 3.0f : 1.5f;  // 3.1.0: slower, smoother changes
+    if (kFeatures310 && worldSong && context != musicContext_ &&
+        [](const std::string& c) { return c != "menu" && c != "old" && c != "off"; }(context)) {
+        // 3.1.0: a new place of the world counts once the player has been there 2.5 s (no flicker at a cave's mouth).
+        if (context != placeCandidate_) placeCandidate_ = context, placeTimer_ = 0;
+        placeTimer_ += dt;
+        if (placeTimer_ < 2.5f && musicMul_ >= 1) context = musicContext_;
+    } else {
+        placeCandidate_.clear(), placeTimer_ = 0;
+    }
     if (context != musicContext_ && worldSong && !musicSource_.empty() &&
         [](const std::string& c) { return c != "menu" && c != "old" && c != "off"; }(context)) {
         if (musicMul_ > 0.01f) {
-            setMul(musicMul_ - dt / 1.5f);  // fading out; the switch comes once it is silent
+            setMul(musicMul_ - dt / fadeTime);  // fading out; the switch comes once it is silent
             return;
         }
         musicContext_ = context;
@@ -589,7 +599,7 @@ void Game::updateMusic(float dt) {
         play("", false);
         return;
     }
-    if (context == musicContext_ && musicMul_ < 1 && (!musicSource_.empty() || context == "menu")) setMul(musicMul_ + dt / 1.5f);  // fading in (or back)
+    if (context == musicContext_ && musicMul_ < 1 && (!musicSource_.empty() || context == "menu")) setMul(musicMul_ + dt / fadeTime);  // fading in (or back)
     if (context != musicContext_) {
         if (musicMul_ < 1) setMul(1);  // a hard change (menus, a dimension, /music): full volume again
         musicContext_ = context;

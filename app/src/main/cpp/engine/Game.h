@@ -250,7 +250,9 @@ private:
     void textureEditor(float x, float y, float w, float h);
     std::string texEditPack_, texEditFile_;
     bool editorFromAddons_ = false;
-    bool welcomeChecked_ = false;  // 3.0.0: the welcome was looked for  // 2.8.0: the JSON editor was opened from the add-on manager
+    bool welcomeChecked_ = false;
+    std::string placeCandidate_;  // 3.1.0: the place whose song is about to take over
+    float placeTimer_ = 0;  // 3.0.0: the welcome was looked for  // 2.8.0: the JSON editor was opened from the add-on manager
     std::vector<uint32_t> texEditPix_;
     int texEditW_ = 0, texEditH_ = 0;
     void saveCreation();
