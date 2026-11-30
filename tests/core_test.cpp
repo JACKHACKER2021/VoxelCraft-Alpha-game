@@ -4402,6 +4402,18 @@ static int testWorld159() {
               itemFromKey("gray_slab") == slabId(19, 0) && itemFromKey("dusty_concrete") == DUSTY_CONCRETE);
     }
     {
+        // 3.1.0: a turning block keeps its way when it lights up and in the saved chunk; other blocks lose it.
+        Chunk c(0, 0);
+        c.set(1, 70, 2, FURNACE);
+        c.facing[Chunk::index(1, 70, 2)] = F_EAST;
+        c.set(1, 70, 2, LIT_FURNACE);
+        CHECK(c.facing.count(Chunk::index(1, 70, 2)) == 1);
+        Chunk back(0, 0);
+        CHECK(decodeChunkData(encodeChunkData(c), back) && back.get(1, 70, 2) == LIT_FURNACE && back.facing[Chunk::index(1, 70, 2)] == F_EAST);
+        c.set(1, 70, 2, STONE);
+        CHECK(c.facing.empty());
+    }
+    {
         // 3.0.1: the VoxelSoftworks seat (developer map 7) is kept: it was cut to 6, the trailer studio.
         GenConfig g = GenConfig::defaults();
         g.devMap = kDevMaps;

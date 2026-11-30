@@ -500,6 +500,11 @@ void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out) {
                     // 1.5.5: leaves sway; the open surface of water and lava ripples.
                     const int wave = isLeaves(id) ? 1 : isLiquid(id) && f == F_TOP && n.get(x, y + 1, z) != id ? 2 : 0;
                     int tile = id == GRASS ? grassTile(x, z, tileFor(id, (Face)f)) : tileFor(id, (Face)f);
+                    if (kFeatures310 && turnsToPlayer(id) && f >= F_NORTH) {
+                        // 3.1.0: the front on the side the block looks to (south when it never turned), sides elsewhere.
+                        const int front = world.facingAt(wx, y, wz);
+                        tile = tileFor(id, f == (front < 0 ? (int)F_SOUTH : front) ? F_SOUTH : F_EAST);
+                    }
                     float u0 = (tile % kAtlasCols) * kTile, v0 = (tile / kAtlasCols) * kTile;
                     const float uv[4][2] = {{u0, v0 + kTile}, {u0 + kTile, v0 + kTile}, {u0 + kTile, v0}, {u0, v0}};
 

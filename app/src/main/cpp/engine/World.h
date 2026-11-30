@@ -43,6 +43,9 @@ struct Chunk {
     bool dirty = true;                                // mesh needs rebuilding
     bool modified = false;                            // differs from the generator, must be saved
     mutable int8_t lights = -1;                       // holds glowing blocks? -1: not known yet (Mesher)
+    // 3.1.0: which way a block's front looks (Face), for the few blocks that turn (furnaces, the crafting
+    // table, chests); kept only for those, by the cell index. Saved after the blocks in the chunk's data.
+    std::unordered_map<int, uint8_t> facing;
 
     Chunk(int cx, int cz) : cx(cx), cz(cz) {}
 
@@ -50,7 +53,9 @@ struct Chunk {
     static int index(int x, int y, int z) { return ((x << 4) | z) * kChunkHeight + y; }
     ItemId get(int x, int y, int z) const { return blocks[index(x, y, z)]; }
     void set(int x, int y, int z, ItemId id) {
-        blocks[index(x, y, z)] = id;
+        const int i = index(x, y, z);
+        if (!facing.empty() && !sameFacingFamily(blocks[i], id)) facing.erase(i);  // a furnace lighting up keeps its way
+        blocks[i] = id;
         lights = -1;
     }
     void recalcHeight(int x, int z);
@@ -108,6 +113,9 @@ public:
     ItemId getBlock(int x, int y, int z) const;
     // Returns false if the target chunk is not loaded.
     bool setBlock(int x, int y, int z, ItemId id);
+    // 3.1.0: the way a turning block's front looks (a Face), -1 when it has none (the old default).
+    int facingAt(int x, int y, int z) const;
+    void setFacing(int x, int y, int z, int face);
     // Like setBlock, but loads (or generates) the chunk first.
     bool setBlockLoading(int x, int y, int z, ItemId id);
     // When set, every setBlock that changes a block is appended here (LAN games).

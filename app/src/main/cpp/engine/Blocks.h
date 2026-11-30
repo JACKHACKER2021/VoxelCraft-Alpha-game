@@ -980,6 +980,10 @@ inline int backpackSlots(ItemId id) { return isBackpack(id) ? 9 * (backpackTier(
 inline bool christmasItem(ItemId id) { return id == XMAS_TREE || id == STRING_LIGHTS || id == STOCKING || id == GINGERBREAD || id == SLED; }
 inline bool isFurnace(ItemId id) { return id == FURNACE || id == LIT_FURNACE || id == POWERSTONE_FURNACE || id == POWERSTONE_FURNACE_ON; }
 inline bool isPowerstoneFurnace(ItemId id) { return id == POWERSTONE_FURNACE || id == POWERSTONE_FURNACE_ON; }
+// 3.1.0: blocks whose front turns to the player who places them.
+inline bool turnsToPlayer(ItemId id) { return isFurnace(id) || id == CRAFTING_TABLE || isChest(id); }
+// Lighting a furnace (or opening a chest) changes the id but not the way it looks.
+inline bool sameFacingFamily(ItemId a, ItemId b) { return a == b || (isFurnace(a) && isFurnace(b)) || (isChest(a) && isChest(b)); }
 // How far a block lights up its surroundings (0..15), day and night.
 inline int lightLevel(ItemId id) {
     switch (id) {

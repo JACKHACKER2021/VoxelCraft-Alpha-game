@@ -55,6 +55,24 @@ void World::markDirty(int cx, int cz) {
     if (Chunk* c = getChunk(cx, cz)) c->dirty = true;
 }
 
+int World::facingAt(int x, int y, int z) const {
+    if (y < 0 || y >= kChunkHeight) return -1;
+    const Chunk* c = getChunk(floorDiv(x, kChunkSize), floorDiv(z, kChunkSize));
+    if (!c || c->facing.empty()) return -1;
+    auto it = c->facing.find(Chunk::index(floorMod(x, kChunkSize), y, floorMod(z, kChunkSize)));
+    return it == c->facing.end() ? -1 : it->second;
+}
+
+void World::setFacing(int x, int y, int z, int face) {
+    if (y < 0 || y >= kChunkHeight) return;
+    Chunk* c = getChunk(floorDiv(x, kChunkSize), floorDiv(z, kChunkSize));
+    if (!c) return;
+    const int i = Chunk::index(floorMod(x, kChunkSize), y, floorMod(z, kChunkSize));
+    if (face < 0) c->facing.erase(i);
+    else c->facing[i] = (uint8_t)face;
+    c->dirty = c->modified = true;
+}
+
 bool World::setBlock(int x, int y, int z, ItemId id) {
     if (y < 0 || y >= kChunkHeight) return false;
     int cx = floorDiv(x, kChunkSize), cz = floorDiv(z, kChunkSize);
@@ -2687,6 +2705,16 @@ std::vector<uint8_t> encodeChunk(const Chunk& c) {
         runs.push_back((uint8_t)(c.blocks[i] >> 8));
         i += run;
     }
+    if (!c.facing.empty()) {
+        // 3.1.0: "FACE", the count, then (cell index, face) pairs; older versions stop reading before this.
+        runs.insert(runs.end(), {'F', 'A', 'C', 'E'});
+        const uint32_t count = (uint32_t)c.facing.size();
+        for (int k = 0; k < 4; ++k) runs.push_back((uint8_t)(count >> (8 * k)));
+        for (const auto& [idx, f] : c.facing) {
+            for (int k = 0; k < 4; ++k) runs.push_back((uint8_t)((uint32_t)idx >> (8 * k)));
+            runs.push_back(f);
+        }
+    }
     uLongf packedSize = compressBound((uLong)runs.size());
     std::vector<uint8_t> out(8 + packedSize);
     out[0] = 'V', out[1] = 'C', out[2] = 'C', out[3] = '5';  // 2.2.0: VCC5, chunks 192 blocks high
@@ -2718,8 +2746,8 @@ bool decodeChunk(const std::vector<uint8_t>& data, Chunk& c, bool* legacyHeight 
     const size_t recSize = version >= 3 ? 3 : 2;
     std::vector<ItemId> flat(tall ? 0 : total);
     ItemId* dst = tall ? c.blocks : flat.data();
-    size_t pos = 0;
-    for (size_t at = 0; pos < total && at + recSize <= n; at += recSize) {
+    size_t pos = 0, at = 0;
+    for (; pos < total && at + recSize <= n; at += recSize) {
         const size_t count = std::min<size_t>(p[at] + 1, total - pos);
         ItemId id = version >= 3 ? (ItemId)(p[at + 1] | p[at + 2] << 8) : p[at + 1];
         if (version == 1) id = upgradeLegacyBlock(id);  // 1.3.0 reused the ids of removed Nether blocks
@@ -2727,6 +2755,16 @@ bool decodeChunk(const std::vector<uint8_t>& data, Chunk& c, bool* legacyHeight 
         pos += count;
     }
     if (pos != total) return false;
+    c.facing.clear();
+    if (tall && at + 8 <= n && p[at] == 'F' && p[at + 1] == 'A' && p[at + 2] == 'C' && p[at + 3] == 'E') {
+        // 3.1.0: which way the turning blocks look.
+        const uint32_t count = p[at + 4] | p[at + 5] << 8 | p[at + 6] << 16 | (uint32_t)p[at + 7] << 24;
+        size_t q = at + 8;
+        for (uint32_t k = 0; k < count && q + 5 <= n; ++k, q += 5) {
+            const uint32_t idx = p[q] | p[q + 1] << 8 | p[q + 2] << 16 | (uint32_t)p[q + 3] << 24;
+            if (idx < total) c.facing[(int)idx] = p[q + 4] % 6;
+        }
+    }
     if (!tall) {
         std::fill(c.blocks, c.blocks + sizeof c.blocks / sizeof c.blocks[0], (ItemId)AIR);
         for (int x = 0; x < kChunkSize; ++x)

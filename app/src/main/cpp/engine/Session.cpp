@@ -601,6 +601,11 @@ void Session::placeShape(const RayHit& hit, ItemStack& held, int x, int y, int z
     if (!merging && existing != AIR && existing != TALL_GRASS && !isLiquid(existing)) return;
     if (player_.intersectsBlock(x, y, z)) return;
     if (!w.setBlock(x, y, z, place)) return;
+    if (kFeatures310 && turnsToPlayer(place)) {
+        // 3.1.0: a furnace, crafting table or chest turns its front to the player who puts it down.
+        const Vec3 f = player_.forward();
+        w.setFacing(x, y, z, std::fabs(f.x) > std::fabs(f.z) ? (f.x > 0 ? F_WEST : F_EAST) : (f.z > 0 ? F_NORTH : F_SOUTH));
+    }
     if (survival()) state_.inventory.removeOne(state_.selectedSlot);
     hand_.place();
     styledSound(soundMaterial(place) == SoundMat::Stone ? Sound::PlaceStone : Sound::Place, place);  // 2.0.0: by the block
