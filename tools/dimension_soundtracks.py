@@ -687,10 +687,194 @@ def desert():
     return s, "Písečné duny", 2.4, 0.35
 
 
+# ------------------------------------------------ Taiga, mountains, ice, ocean ---
+
+def waves(seconds, period=7.0, vel=1.0):
+    """Surf: noise that swells and breaks every few seconds."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    spec = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1 / SR)
+    spec *= 1 / (1 + (f / 1200) ** 2)
+    x = np.fft.irfft(spec, n)
+    ph = (t / period + 0.15 * np.sin(2 * np.pi * t / (period * 3.3))) % 1.0
+    swell = np.where(ph < 0.7, (ph / 0.7) ** 2, np.exp(-(ph - 0.7) / 0.08))
+    return x / (np.abs(x).max() + 1e-9) * (0.15 + swell) * env(n, 3.0, 3.0) * vel * 0.07
+
+
+def layered(s, form, CH, chord_fn, mels):
+    """Walks the form, calls chord_fn(s, t0, bar, sec, i, b, v, last, fade) per bar, then lays the melodies."""
+    bar = 0
+    for sec, chords in form:
+        for i, c in enumerate(chords):
+            b, v = CH[c]
+            last = sec == "outro" and i == len(chords) - 1
+            fade = 1 - 0.16 * i if sec == "outro" else 1
+            chord_fn(s, s.t(bar), bar, sec, i, b, v, last, fade)
+            bar += 1
+    for args in mels:
+        s.melody(*args[:3], **args[3]) if len(args) > 3 else s.melody(*args)
+
+
+def taiga():
+    """'Jehličí': E minor, 72 BPM, cold pine forest: guitar, low flute, snow."""
+    CH = {"Em": (40, (55, 59, 62, 64)), "Cmaj7": (36, (55, 59, 60, 64)), "G": (43, (55, 59, 62, 67)),
+          "D": (38, (54, 57, 62, 66)), "Am7": (45, (55, 60, 64, 67)), "Bsus": (47, (54, 59, 64, 66))}
+    A = ["Em", "Cmaj7", "G", "D", "Em", "Cmaj7", "Am7", "Bsus"]
+    B = ["Am7", "Em", "Cmaj7", "G", "Am7", "Em", "Cmaj7", "Bsus"]
+    form = [("intro", ["Em", "Cmaj7", "Em", "Bsus"]), ("A", A), ("B", B), ("A", A), ("break", ["Em", "Cmaj7", "Am7", "Bsus"]),
+            ("B", B), ("A", A), ("outro", ["Em", "Cmaj7", "Em", "Em"])]
+    melA = notes("B4:2 E5:1 F#5:1 | G5:3 E5:1 | D5:2 B4:1 A4:1 | B4:4 | B4:1 E5:1 G5:1 B5:1 | A5:2 G5:1 E5:1 | C5:1 D5:1 E5:1 G5:1 | F#5:4")
+    melB = notes("E5:2 A5:2 | G5:3 E5:1 | G5:1 F#5:1 E5:1 C5:1 | D5:4 | E5:1 G5:1 A5:2 | B5:3 G5:1 | E5:1 D5:1 C5:1 E5:1 | D#5:4")
+    s = Song(72, 4, sum(len(c) for _, c in form))
+    s.add(noise_wind(s.seconds - 8, 1.0, 400), 0)
+
+    def bar_fn(s, t0, bar, sec, i, b, v, last, fade):
+        hold = s.bar * (2 if last else 1)
+        for k, m in enumerate(v[:3]):
+            s.add(pad(m - 12, hold, 0.55 * fade), t0, pan=-0.5 + 0.5 * k)
+        if last:
+            for k, m in enumerate([b] + list(v)):
+                s.add(guitar(m + 12, s.bar * 2, 0.6, 0.35), t0 + k * 0.08, pan=-0.4 + 0.2 * k)
+            return
+        for st, idx in enumerate((0, 2, 3, 1, 2, 3, 1, 2)):
+            m = b + 12 if st == 0 else v[idx] + 12
+            s.add(guitar(m, s.beat * 0.9, h(0.7 if st % 4 == 0 else 0.45, 0.06) * fade, 0.35), h(t0 + st * s.beat / 2, 0.008),
+                  pan=-0.3 + 0.08 * st)
+        if sec in ("A", "B"):
+            s.add(bass(b, s.bar * 0.9, 0.7 * fade), t0)
+        for _ in range(int(rng.integers(1, 4))):  # snowflakes
+            s.add(shimmer(int(rng.choice(v)) + 24, 0.25, 0.25), t0 + rng.uniform(0, s.bar), pan=rng.uniform(-0.9, 0.9))
+
+    layered(s, form, CH, bar_fn, [(4, melA, flute, {"vel": 1.0, "shift": -12, "pan": 0.15}),
+                                  (12, melB, flute, {"vel": 1.0, "shift": -12, "pan": 0.15}),
+                                  (12, melB, choir, {"vel": 0.5, "shift": -12}),
+                                  (20, melA, flute, {"vel": 1.0, "pan": 0.15}),
+                                  (32, melB, guitar, {"vel": 0.8, "pan": 0.2}),
+                                  (40, melA, flute, {"vel": 1.0, "shift": -12, "pan": 0.15}),
+                                  (40, melA, choir, {"vel": 0.5, "shift": -12})])
+    return s, "Jehličí", 3.2, 0.42
+
+
+def mountains():
+    """'Nad údolím': D Mixolydian, 74 BPM, wide and noble: horn, choir, timpani."""
+    CH = {"D": (38, (54, 57, 62, 66)), "C/D": (38, (55, 60, 64, 67)), "G": (43, (55, 59, 62, 67)),
+          "Bm7": (47, (54, 57, 62, 64)), "Em7": (40, (55, 59, 62, 64)), "A": (45, (57, 61, 64, 69))}
+    A = ["D", "C/D", "G", "D", "Bm7", "Em7", "C/D", "A"]
+    B = ["G", "D", "Em7", "Bm7", "G", "D", "C/D", "A"]
+    form = [("intro", ["D", "C/D", "D", "C/D"]), ("A", A), ("B", B), ("A", A), ("break", ["G", "D", "C/D", "A"]),
+            ("B", B), ("A", A), ("outro", ["G", "C/D", "D", "D"])]
+    melA = notes("A4:2 D5:1 E5:1 | F#5:3 D5:1 | G5:2 B5:2 | A5:4 | F#5:1 E5:1 D5:1 F#5:1 | E5:2 B4:2 | C5:1 E5:1 G5:1 C6:1 | A5:4")
+    melB = notes("B5:2 D6:2 | A5:3 F#5:1 | G5:2 E5:1 G5:1 | F#5:4 | B5:1 A5:1 G5:1 B5:1 | A5:2 F#5:2 | G5:1 E5:1 C5:1 E5:1 | E5:4")
+    s = Song(74, 4, sum(len(c) for _, c in form))
+    s.add(noise_wind(s.seconds - 8, 1.2, 600), 0, pan=-0.3)
+
+    def bar_fn(s, t0, bar, sec, i, b, v, last, fade):
+        hold = s.bar * (2.5 if last else 1)
+        for k, m in enumerate(v):
+            s.add(choir(m - 12, hold, 0.55 * fade), t0, pan=-0.6 + 0.4 * k)
+        s.add(bass(b, s.bar * 0.95 if not last else hold, 0.8 * fade), t0)
+        if sec in ("A", "B") or last:
+            s.add(thud(0.8 * fade), t0)
+            if sec == "B":
+                s.add(thud(0.45), t0 + 2 * s.beat)
+        if not last:
+            for st in range(4):  # broad piano quarter notes
+                s.add(piano(v[st] + 12 * (st == 3), s.beat, h(0.35, 0.05) * fade), h(t0 + st * s.beat), pan=-0.3 + 0.2 * st)
+
+    layered(s, form, CH, bar_fn, [(4, melA, horn, {"vel": 1.0, "pan": 0.1}),
+                                  (12, melB, horn, {"vel": 0.9, "pan": 0.1}),
+                                  (12, melB, choir, {"vel": 0.7}),
+                                  (20, melA, flute, {"vel": 0.9, "shift": 12, "pan": 0.2}),
+                                  (20, melA, horn, {"vel": 0.6, "pan": -0.1}),
+                                  (32, melB, horn, {"vel": 1.0, "pan": 0.1}),
+                                  (40, melA, horn, {"vel": 1.0, "pan": 0.1}),
+                                  (40, melA, choir, {"vel": 0.7})])
+    return s, "Nad údolím", 4.5, 0.5
+
+
+def ice():
+    """'Ledová tišina': E major with Lydian A#, 58 BPM, fragile: music box, glass, choir, no bass."""
+    CH = {"Emaj9": (40, (56, 59, 63, 66)), "C#m9": (37, (56, 59, 63, 64)), "Amaj7#11": (45, (56, 61, 63, 64)),
+          "B6": (47, (54, 59, 63, 68)), "G#m7": (44, (54, 59, 63, 66))}
+    A = ["Emaj9", "Amaj7#11", "C#m9", "B6", "Emaj9", "G#m7", "Amaj7#11", "B6"]
+    form = [("intro", ["Emaj9", "Amaj7#11", "Emaj9", "B6"]), ("A", A), ("B", ["C#m9", "G#m7", "Amaj7#11", "Emaj9", "C#m9", "G#m7", "Amaj7#11", "B6"]),
+            ("A", A), ("outro", ["Amaj7#11", "Emaj9", "Emaj9", "Emaj9"])]
+    melA = notes("B5:1 E6:1 D#6:2 | C#6:3 A#5:1 | B5:2 G#5:2 | F#5:4 | G#5:1 B5:1 E6:2 | D#6:2 B5:2 | C#6:1 B5:1 A#5:2 | B5:4")
+    melB = notes("E6:3 D#6:1 | B5:4 | C#6:2 A#5:2 | G#5:4 | E6:2 F#6:2 | D#6:4 | C#6:2 A#5:1 C#6:1 | B5:4")
+    s = Song(58, 4, sum(len(c) for _, c in form))
+    s.add(noise_wind(s.seconds - 8, 1.1, 2500), 0, pan=0.2)
+
+    def bar_fn(s, t0, bar, sec, i, b, v, last, fade):
+        hold = s.bar * (2.5 if last else 1)
+        for k, m in enumerate(v):
+            s.add(choir(m, hold, 0.4 * fade), t0, pan=-0.6 + 0.4 * k)
+        if not last:
+            for st in range(8):
+                if rng.random() < 0.6:
+                    s.add(glass(v[st % 4] + 24, s.beat / 2, h(0.3, 0.08) * fade), h(t0 + st * s.beat / 2, 0.03),
+                          pan=rng.uniform(-0.8, 0.8))
+        for _ in range(int(rng.integers(2, 5))):
+            s.add(shimmer(int(rng.choice(v)) + 36, 0.2, 0.25), t0 + rng.uniform(0, s.bar), pan=rng.uniform(-0.9, 0.9))
+        if last:
+            s.add(bell(76, s.bar * 2, 0.5), t0 + s.beat, pan=0.3)
+
+    layered(s, form, CH, bar_fn, [(4, melA, music_box, {"vel": 1.0, "pan": 0.2}),
+                                  (4, melA, piano, {"vel": 0.35, "shift": -12, "pan": -0.2}),
+                                  (12, melB, glass, {"vel": 1.0, "pan": 0.1}),
+                                  (12, melB, choir, {"vel": 0.6, "shift": -12}),
+                                  (20, melA, music_box, {"vel": 1.0, "pan": 0.2}),
+                                  (20, melA, bell, {"vel": 0.35, "shift": -12, "pan": -0.3})])
+    return s, "Ledová tišina", 5.0, 0.55
+
+
+def ocean():
+    """'Vlny': G major, rocking 6/8 (3/4 at 108), harp, flute, surf."""
+    CH = {"G": (43, (55, 59, 62, 67)), "Em7": (40, (55, 59, 62, 64)), "Cmaj7": (36, (55, 59, 64, 67)),
+          "D": (38, (54, 57, 62, 66)), "Am7": (45, (55, 60, 64, 67)), "Bm7": (47, (54, 57, 62, 66))}
+    A = ["G", "Em7", "Cmaj7", "D", "G", "Bm7", "Am7", "D"]
+    B = ["Cmaj7", "G", "Am7", "Em7", "Cmaj7", "G", "Am7", "D"]
+    form = [("intro", ["G", "Cmaj7", "G", "D"]), ("A", A), ("B", B), ("A", A), ("break", ["Em7", "Cmaj7", "Em7", "D"]),
+            ("B", B), ("A", A), ("B", B), ("A", A), ("outro", ["Cmaj7", "D", "G", "G"])]
+    melA = notes("D5:1 G5:1 A5:1 | B5:2 A5:1 | G5:1 E5:1 G5:1 | A5:3 | B5:1 D6:1 B5:1 | A5:2 F#5:1 | E5:1 G5:1 E5:1 | D5:3")
+    melB = notes("E5:2 G5:1 | B5:2 D6:1 | C6:1 B5:1 A5:1 | B5:3 | E6:2 D6:1 | B5:2 G5:1 | A5:1 G5:1 E5:1 | F#5:3")
+    s = Song(108, 3, sum(len(c) for _, c in form))
+    s.add(waves(s.seconds - 8, 7.0, 1.0), 0, pan=-0.2)
+    s.add(waves(s.seconds - 8, 9.3, 0.8), 0, pan=0.4)
+
+    def bar_fn(s, t0, bar, sec, i, b, v, last, fade):
+        hold = s.bar * (4 if last else 1)
+        for k, m in enumerate(v[:3]):
+            s.add(pad(m - 12, hold, 0.45 * fade), t0, pan=-0.5 + 0.5 * k)
+        if sec != "intro":
+            s.add(bass(b, s.bar * 0.95 if not last else hold, 0.55 * fade), t0)
+        if not last:  # harp: rising arpeggio, two octaves
+            arp = [b + 12, v[0], v[1], v[2], v[3], v[1] + 12]
+            for st in range(6):
+                s.add(guitar(arp[st] + 12, s.beat, h(0.55, 0.05) * fade, 0.15), t0 + st * s.beat / 2, pan=-0.5 + 0.2 * st)
+        else:
+            for k, m in enumerate([b] + list(v) + [v[0] + 12]):
+                s.add(guitar(m + 12, s.bar * 2, 0.5, 0.15), t0 + k * 0.1, pan=-0.5 + 0.2 * k)
+
+    layered(s, form, CH, bar_fn, [(4, melA, flute, {"vel": 1.0, "pan": 0.15}),
+                                  (12, melB, flute, {"vel": 1.0, "pan": 0.15}),
+                                  (12, melB, choir, {"vel": 0.45, "shift": -12}),
+                                  (20, melA, bell, {"vel": 0.6, "pan": 0.25}),
+                                  (20, melA, flute, {"vel": 0.8, "shift": -12, "pan": -0.1}),
+                                  (32, melB, flute, {"vel": 1.0, "pan": 0.15}),
+                                  (40, melA, flute, {"vel": 1.0, "pan": 0.15}),
+                                  (40, melA, guitar, {"vel": 0.5, "shift": -12, "pan": -0.3}),
+                                  (48, melB, bell, {"vel": 0.7, "pan": 0.25}),
+                                  (48, melB, choir, {"vel": 0.5, "shift": -12}),
+                                  (56, melA, flute, {"vel": 1.0, "pan": 0.15})])
+    return s, "Vlny", 3.0, 0.42
+
+
 SONGS = {"cornerstone": cornerstone, "crimson_void": crimson_void,
          "celestial_reach": celestial_reach, "caves": caves,
          "stone": stone, "deepstone": deepstone,
-         "dappled_forest": dappled_forest, "desert": desert}
+         "dappled_forest": dappled_forest, "desert": desert,
+         "taiga": taiga, "mountains": mountains, "ice": ice, "ocean": ocean}
 
 
 def render(name):

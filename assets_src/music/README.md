@@ -60,3 +60,14 @@ Tři skladby pro cestu dolů, každá temnější (skript `tools/dimension_sound
 Ve hře se dají vyzkoušet jako `desert.mp3` ve složce hry `music/`.
 
     python3 tools/dimension_soundtracks.py dappled_forest desert
+
+| Biom | Soubor | Skladba | Hudba |
+|---|---|---|---|
+| tajga | `taiga.mp3` | **Jehličí** (3:01) | e moll, 72 BPM; drnkací kytara, nízká flétna, tichý sbor, vítr a padající sníh |
+| hory | `mountains.mp3` | **Nad údolím** (3:00) | mixolydická D, 74 BPM; lesní roh, sbor, tympány, široké piano, velký prostor |
+| led | `ice.mp3` | **Ledová tišina** (2:24) | E dur s lydickým A#, 58 BPM; hrací strojek, sklo, třpyt, sbor, bez basy |
+| oceán | `ocean.mp3` | **Vlny** | G dur, houpavá 6/8, harfa, flétna, zvonky, šumění příboje |
+
+Do hry se dají zkusit jako `mountains.mp3` a `ocean.mp3` ve složce hry `music/` (tajga a led zatím vlastní slot nemají).
+
+    python3 tools/dimension_soundtracks.py taiga mountains ice ocean
