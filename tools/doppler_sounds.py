@@ -114,17 +114,17 @@ def speak(k=0):
 # --------------------------------------------------------- spoken sentences ---
 
 LINES = {  # Doppler copies the player and wants to take its place
-    "doppler_line_1": "Ahoj... to jsem já.",
-    "doppler_line_2": "Proč utíkáš? Jsem přece ty.",
-    "doppler_line_3": "Postavím to znovu. Líp.",
-    "doppler_line_4": "Neotáčej se.",
-    "doppler_line_5": "Tvůj dům... teď je můj.",
-    "doppler_line_6": "Hraj si se mnou.",
+    "doppler_line_1": "Hello... it's me.",
+    "doppler_line_2": "Why are you running? I am you.",
+    "doppler_line_3": "I will build it again. Better.",
+    "doppler_line_4": "Don't turn around.",
+    "doppler_line_5": "Your house... is mine now.",
+    "doppler_line_6": "Play with me.",
 }
 
 
-def tts(text, pitch=35, speed=120, voice_name="cs"):
-    """Czech speech from espeak-ng (needs the espeak-ng program)."""
+def tts(text, pitch=35, speed=120, voice_name="en-us"):
+    """English speech from espeak-ng (needs the espeak-ng program)."""
     raw = subprocess.run(["espeak-ng", "-v", voice_name, "-p", str(pitch), "-s", str(speed), "--stdout", text],
                          capture_output=True, check=True).stdout
     wav = os.path.join(OUT, "_tts.wav")
@@ -168,7 +168,7 @@ def jumpscare(k=0):
     build = reverse_swell(norm(highpass(rng.standard_normal(n_of(0.45)), 2000)))
     items = [(0, build, 0.35), (0.45, screech, 0.9), (0.45, burst, 0.6), (0.45, boom, 1.0)]
     if k == 1:
-        shout = distorted_line("Mám tě!", 3)
+        shout = distorted_line("Found you!", 3)
         items.append((0.47, np.tanh(norm(shout) * 3), 0.8))
     return at(*items)
 
@@ -180,9 +180,9 @@ SOUNDS = {
     "doppler_place_1": lambda: place_block(0),
     "doppler_place_2": lambda: place_block(1),
     "doppler_vanish": vanish,
-    "doppler_speak_1": lambda: distorted_line("Ahoj.", 0),
-    "doppler_speak_2": lambda: distorted_line("Kdo jsi?", 1),
-    "doppler_speak_3": lambda: distorted_line("Já jsem tady.", 2),
+    "doppler_speak_1": lambda: distorted_line("Hello.", 0),
+    "doppler_speak_2": lambda: distorted_line("Who are you?", 1),
+    "doppler_speak_3": lambda: distorted_line("I am here.", 2),
     **{name: (lambda text=text, k=k: distorted_line(text, k)) for k, (name, text) in enumerate(LINES.items())},
     "doppler_jumpscare_1": lambda: jumpscare(0),
     "doppler_jumpscare_2": lambda: jumpscare(1),
