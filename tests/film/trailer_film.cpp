@@ -7680,3 +7680,33 @@ SHOT(t32_furnace_sides) {
         d.frames(1, [&](int) { d.lookNow(at); });
     }
 }
+
+// 3.1.0 preview: the spooky days: a blood moon, a storm and Doppler 2.0 watching from the haze; then his jumpscare.
+SHOT(t33_spooky) {
+    Director d(out, "t33");
+    d.openWorld("Spooky", 7, GameMode::Creative, [](GenConfig&) {});
+    Session& s = d.s();
+    World& w = s.currentWorld();
+    Player& p = s.player();
+    d.settings().hideGui = true;
+    d.game->devSpooky_ = true;
+    s.setTimeOfDay(18000);
+    s.mobs().mobs().clear();
+    p.flying = true;
+    const int gy = w.skyHeight(0, 0);
+    p.pos = Vec3(0.5f, gy + 3.0f, 0.5f);
+    d.idle(20);
+    const int dx = 3, dz = -19;
+    s.doppel_.active = true, s.doppel_.attack = false, s.doppel_.time = 0, s.doppel_.stare = 0;
+    s.doppel_.pos = Vec3(dx + 0.5f, (float)w.skyHeight(dx, dz), dz + 0.5f);
+    d.lookNow(Vec3(-3.0f, gy + 9.0f, -19.5f));
+    d.frames(3, [&](int) { d.lookNow(Vec3(-3.0f, gy + 9.0f, -19.5f)); });
+    d.shot("t33_bloodmoon");
+    d.lookNow(Vec3(dx + 0.5f, s.doppel_.pos.y + 1.6f, dz + 0.5f));
+    d.frames(2, [&](int) { d.lookNow(Vec3(dx + 0.5f, s.doppel_.pos.y + 1.6f, dz + 0.5f)); });
+    d.shot("t33_doppler");
+    d.settings().hideGui = false;
+    s.jumpscare = 0.7f;
+    d.frames(2);
+    d.shot("t33_jumpscare");
+}

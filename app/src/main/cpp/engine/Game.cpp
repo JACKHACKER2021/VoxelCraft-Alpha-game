@@ -44,7 +44,7 @@ namespace vc {
 namespace vc {
 
 namespace {
-const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 6" : "VoxelCraft 3.0.1";
+const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 7" : "VoxelCraft 3.0.1";
 
 // Splash texts under the logo; a different one every time the title screen opens.
 const char* const kSplashes[] = {
@@ -214,7 +214,7 @@ bool Game::onBack() {
             if (pendingBuy_ >= 0) pendingBuy_ = -1;  // back closes the purchase dialog first
             else setScreen(Screen::Title);
             break;
-        case Screen::Packs:
+        case Screen::Packs: setScreen(packsReturn_); break;
         case Screen::Skins: setScreen(Screen::Title); break;
         case Screen::EditWorld: setScreen(Screen::WorldList); break;
         case Screen::PackFiles: setScreen(Screen::Packs); break;
@@ -892,6 +892,8 @@ void Game::drawWorldOnce(World& world) {
 void Game::nextMenuWorld() {
     static const Dimension kDims[4] = {Dimension::Overworld, Dimension::Nether, Dimension::Void, Dimension::Celestial};
     menuDim_ = (menuDim_ + 1) % 4;
+    const bool spooky = spookyDays();
+    if (spooky) menuDim_ = 0, ++menuSpookyStop_;  // 3.1.0: only the dark Overworld, a new biome every turn
     meshedWorld_ = nullptr;
     renderer_.clearMeshes();
     menuWorld_ = std::make_unique<World>(kMenuSeed, kDims[menuDim_]);
@@ -914,6 +916,16 @@ void Game::nextMenuWorld() {
         y = (float)bestY + std::min(10.0f, best * 0.45f);
     }
     float cx = 8.5f, cz = 8.5f;
+    if (spooky) {
+        // 3.1.0: somewhere else every turn (other biomes), and Doppler 2.0 standing in the haze, watching.
+        const int sx = (int)(hash3(menuSpookyStop_, 1, 2, 77) % 4000) - 2000, sz = (int)(hash3(menuSpookyStop_, 3, 4, 77) % 4000) - 2000;
+        cx = sx + 0.5f, cz = sz + 0.5f;
+        w.ensureChunksAround(floorDiv(sx, kChunkSize), floorDiv(sz, kChunkSize), 2, 64);
+        y = (float)w.skyHeight(sx, sz) + 5;
+        const float a = (float)(hash3(menuSpookyStop_, 5, 6, 77) % 628) / 100.0f;
+        const int dx = sx + (int)(std::sin(a) * 20), dz = sz + (int)(std::cos(a) * 20);
+        menuDoppler_ = Vec3(dx + 0.5f, (float)w.skyHeight(dx, dz), dz + 0.5f);
+    }
     if (menuDim_ == 3) {
         // The Celestial Reach: islands float in white; stand above the biggest one near the middle.
         w.ensureChunksAround(0, 0, 3, 64);
@@ -951,6 +963,19 @@ void Game::updateMenuBackground(float dt) {
     static const Dimension kDims[4] = {Dimension::Overworld, Dimension::Nether, Dimension::Void, Dimension::Celestial};
     const Dimension dim = kFeatures220 && !kClassicEdition ? kDims[menuDim_] : Dimension::Overworld;
     static const float kWhite[3] = {0.93f, 0.95f, 1.0f};
+    if (spookyDays() && menuDim_ == 0) {
+        // 3.1.0 spooky days: the menu at night under a red haze, Doppler 2.0 somewhere out there.
+        static const float kNight[3] = {0.08f, 0.01f, 0.02f};
+        renderer_.setFogColors(kNight, w.config().nether.fog);
+        renderer_.setBrightness(settings_.brightness * 0.32f);
+        renderer_.drawWorld(menuCamera_, dim, RayHit{}, 0, 3 * kChunkSize, 70);
+        PlayerPose p;
+        p.feet = menuDoppler_;
+        const Vec3 to = menuCamera_.pos - menuDoppler_;
+        p.yaw = std::atan2(-to.x, -to.z);
+        renderer_.drawPlayerModel(p, Session::kDoppelSkinSlot);
+        return;
+    }
     renderer_.setFogColors(dim == Dimension::Celestial ? kWhite : w.config().overworld.sky, w.config().nether.fog);
     renderer_.drawWorld(menuCamera_, dim, RayHit{}, 0, 5 * kChunkSize, 70);
 }
@@ -1280,10 +1305,12 @@ void Game::frame(double time) {
                                screen_ == Screen::Death || screen_ == Screen::Trade || screen_ == Screen::Invite ||
                                screen_ == Screen::Document || screen_ == Screen::WorldMap || screen_ == Screen::Chat || screen_ == Screen::Book ||
                                screen_ == Screen::Cutter ||
-                               (screen_ == Screen::Settings && settingsReturn_ == Screen::Pause));
+                               (screen_ == Screen::Settings && settingsReturn_ == Screen::Pause) ||
+                               ((screen_ == Screen::Packs || screen_ == Screen::PackFiles) && packsReturn_ == Screen::Pause));
     if (inGame) {
         if (screen_ == Screen::Playing) {
             session_->setChestShown(screen_ == Screen::Chest || filmChestOpen_);  // 3.1.0: the chest's lid
+            session_->spookyDays = spookyDays();
             session_->update(dt, time, W, H, playSettings());
             if (session_->dead()) setScreen(Screen::Death);
             else if (session_->wantsPause) setScreen(Screen::Pause);
@@ -1375,6 +1402,19 @@ void Game::frame(double time) {
             ui_.text(bx + 26, by + 15, coins, theme::kGold, 1, false);
         }
         if ((screen_ == Screen::Playing || screen_ == Screen::Pause) && !session_->oldMode()) drawChat();
+        if (kFeatures310 && screen_ == Screen::Playing && session_->jumpscare > 0) {
+            // 3.1.0: Doppler 2.0's face fills the screen for a moment, shaking.
+            static const Skin face = watcherSkin();
+            const float s = std::floor(std::min(W, H) * 0.9f / 8), jx = (std::rand() % 7) - 3.0f, jy = (std::rand() % 7) - 3.0f;
+            const float fx = std::floor((W - 8 * s) / 2) + jx, fy = std::floor((H - 8 * s) / 2) + jy;
+            ui_.fill(0, 0, W, H, {0, 0, 0, 0.85f});
+            for (int py = 0; py < 8; ++py)
+                for (int px = 0; px < 8; ++px) {
+                    const uint8_t* q = &face.rgba[((size_t)(8 + py) * Skin::kSize + 8 + px) * 4];
+                    ui_.fill(fx + px * s, fy + py * s, s, s, {q[0] / 255.0f, q[1] / 255.0f, q[2] / 255.0f, 1});
+                }
+            ui_.fill(0, 0, W, H, {0.5f, 0, 0, 0.15f});
+        }
         if ((screen_ == Screen::Playing || screen_ == Screen::Inventory) && !session_->oldMode()) tutorial(dt);
     } else if (screen_ == Screen::Loading && session_) {
         loadingScreen(dt);
@@ -2118,7 +2158,7 @@ void Game::titleScreen() {
         if (ui_.button(bx, y, hw, bh, "Obchod")) setScreen(Screen::Store);
         if (ui_.button(bx + hw + gap, y, bw - hw - gap, bh, "Profil a skiny")) setScreen(Screen::Skins);
         y += bh + gap;
-        if (ui_.button(bx, y, hw, bh, "Módy a balíčky")) setScreen(Screen::Packs);
+        if (ui_.button(bx, y, hw, bh, "Módy a balíčky")) packsReturn_ = Screen::Title, setScreen(Screen::Packs);
         if (ui_.button(bx + hw + gap, y, bw - hw - gap, bh, "Encyklopedie")) encCat_ = encSel_ = 0, encScroll_ = 0, setScreen(Screen::Encyclopedia);
         y += bh + gap;
         if (ui_.button(bx, y, bw, bh, "Ukončit hru") && onQuit) onQuit();
@@ -2197,7 +2237,7 @@ void Game::titleScreen() {
     if (ui_.menuButton(x, y, bw, bh, "Obchod", St::Normal, Font::Bag, live)) setScreen(Screen::Store);
     if (ui_.menuButton(x + bw + 8, y, bw, bh, "Profil a skiny", St::Normal, Font::Person, live)) setScreen(Screen::Skins);
     y += bh + gap;
-    if (ui_.menuButton(x, y, bw, bh, "Módy a balíčky", St::Normal, Font::Cube, live)) setScreen(Screen::Packs);
+    if (ui_.menuButton(x, y, bw, bh, "Módy a balíčky", St::Normal, Font::Cube, live)) packsReturn_ = Screen::Title, setScreen(Screen::Packs);
     if (ui_.menuButton(x + bw + 8, y, bw, bh, "Encyklopedie", St::Normal, Font::Star, live)) encCat_ = encSel_ = 0, encScroll_ = 0, setScreen(Screen::Encyclopedia);
     y += bh + gap;
     if (ui_.menuButton(x, y, pw - 18, bh, "Ukončit hru", St::Danger, Font::ExitDoor, live) && onQuit) onQuit();
@@ -3494,7 +3534,8 @@ void Game::packsScreen() {
         onTextPrompt(PromptPackName, "Název nového balíčku", "Můj balíček");
     if (ui_.button(x + 2 * (bw + 8), by, bw, 22, "Nový shader pack") && onTextPrompt)
         onTextPrompt(PromptShaderPackName, "Název shader packu", "Můj shader");
-    if (ui_.button(x + 3 * (bw + 8), by, bw, 22, "Zpět")) setScreen(Screen::Title);
+    if (ui_.button(x + 3 * (bw + 8), by, bw, 22, "Zpět")) setScreen(packsReturn_);
+    if (packsReturn_ == Screen::Pause && ui_.button(ui_.width() - 22, 4, 18, 18, "X")) setScreen(Screen::Pause);  // 3.1.0: back to the game
 }
 
 void Game::packFilesScreen() {
@@ -3697,13 +3738,21 @@ void Game::oldPauseScreen() {
     }
 }
 
+bool Game::spookyDays() const {
+    if (!kFeatures310) return false;
+    if (devSpooky_) return true;
+    if (!playSettings().seasonalEvents) return false;
+    const int md = todayYmd() % 10000;
+    return md == 1031 || md == 1101 || md == 1102;  // 31.10.-2.11.
+}
+
 void Game::pauseScreen() {
     if (session_ && session_->oldMode()) return oldPauseScreen();
     const float W = ui_.width(), H = ui_.height();
     ui_.fill(0, 0, W, H, {0, 0, 0, 0.45f});
     const bool creative = !session_->survival(), developer = profile_.isDeveloper();
     const bool client = lan_.role() == Multiplayer::Role::Client, hosting = lan_.role() == Multiplayer::Role::Host;
-    const int buttons = 3 + (creative ? 1 : 0) + (developer ? 1 : 0) + (client ? 0 : 1) + (kFeatures280 ? 1 : 0);
+    const int buttons = 3 + (creative ? 1 : 0) + (developer ? (kFeatures310 ? 2 : 1) : 0) + (client ? 0 : 1) + (kFeatures280 ? 1 : 0);
     float pw = std::min(240.0f, W - 20), ph = 28 + buttons * 28, px = std::floor((W - pw) / 2), py = std::floor((H - ph) / 2);
     ui_.fill(px + 2, py + 2, pw, ph, {0, 0, 0, 0.5f});
     ui_.frame(px, py, pw, ph, kPanel, kBorder);
@@ -3730,6 +3779,16 @@ void Game::pauseScreen() {
             setScreen(Screen::Developer);
         }
         by += 28;
+        if (kFeatures310) {
+            // 3.1.0 preview: the spooky days on demand, and the add-on manager in the game (X brings it back).
+            const float hw = (bw - 6) / 2;
+            if (ui_.button(bx, by, hw, 22, devSpooky_ ? "Strašidelné dny: ZAP" : "Strašidelné dny: VYP")) devSpooky_ = !devSpooky_;
+            if (ui_.button(bx + hw + 6, by, hw, 22, "Doplňky")) {
+                packsReturn_ = Screen::Pause;
+                setScreen(Screen::Packs);
+            }
+            by += 28;
+        }
     }
     if (hosting) {
         // Where others connect: the room code of the best address; tap for all codes and the rules.
@@ -4366,6 +4425,7 @@ void Game::applySkin() {
         }
         renderer_.setRemoteSkin(Session::kDoppelSkinSlot, eyes);
     }
+    if (kFeatures310) renderer_.setRemoteSkin(Session::kDoppelSkinSlot, watcherSkin().rgba);  // 3.1.0: the alpha Watcher
 }
 
 void Game::drawSkinFigure(float x, float y, float scale, int skin, bool back) {
@@ -4651,10 +4711,30 @@ void Game::rewardsPage(float x, float y, float w, float h) {
         {{0.06f, 0.2f, 0.1f, 1}, {0.75f, 0.12f, 0.12f, 1}, {0.04f, 0.13f, 0.07f, 1}, {0.7f, 0.12f, 0.12f, 1}, {1.0f, 0.85f, 0.4f, 1}, {1.0f, 0.95f, 0.85f, 1}, "Vánoční odměny"},
         {{0.04f, 0.06f, 0.16f, 1}, {0.85f, 0.7f, 0.25f, 1}, {0.06f, 0.08f, 0.22f, 1}, {0.55f, 0.42f, 0.08f, 1}, {1.0f, 0.88f, 0.4f, 1}, {1.0f, 0.86f, 0.4f, 1}, "Silvestrovské odměny"},
     };
-    const Look& look = kLooks[std::clamp(season, 0, 3)];
+    // 3.1.0 preview: the spooky days (31.10.-2.11.) in the Dark Family style: blood running down from the top,
+    // eyes blinking in the dark, bands of glitch and a red title.
+    static const Look kSpooky = {{0.03f, 0.01f, 0.02f, 1}, {0.55f, 0.04f, 0.05f, 1}, {0.07f, 0.02f, 0.03f, 1}, {0.4f, 0.03f, 0.04f, 1}, {0.95f, 0.12f, 0.1f, 1}, {0.95f, 0.1f, 0.08f, 1}, "Strašidelné odměny"};
+    const bool spooky = spookyDays();
+    const Look& look = spooky ? kSpooky : kLooks[std::clamp(season, 0, 3)];
     ui_.frame(x, y, leftW, h, look.panel, look.border);
     const float t = (float)now_;
-    if (season == 1) {
+    if (spooky) {
+        for (int i = 0; i < 14; ++i) {  // blood dripping from the top edge
+            const float dx = x + 4 + (float)(hash3(i, 5, 7, 11) % 1000) / 1000 * (leftW - 8);
+            const float len = 3 + (float)(hash3(i, 6, 7, 11) % 1000) / 1000 * 10 + 4 * std::sin(t * 0.7f + i);
+            ui_.fill(dx, y + 1, 2, len, {0.55f, 0.02f, 0.03f, 1});
+            const float drop = std::fmod(t * (8 + i % 4 * 3) + i * 13, h - len);
+            ui_.fill(dx, y + 1 + len + drop, 2, 2, {0.6f, 0.03f, 0.04f, 0.9f});
+        }
+        for (int i = 0; i < 5; ++i) {  // white eyes in the dark, blinking
+            const float ex = x + 14 + (float)(hash3(i, 8, 9, 13) % 1000) / 1000 * (leftW - 30), ey = y + h - 40 + (float)(hash3(i, 9, 9, 13) % 1000) / 1000 * 30;
+            if (std::fmod(t + i * 1.7f, 5.0f) < 0.18f) continue;  // a blink
+            ui_.fill(ex, ey, 2, 1, {1, 1, 1, 0.85f});
+            ui_.fill(ex + 5, ey, 2, 1, {1, 1, 1, 0.85f});
+        }
+        if (std::fmod(t, 3.0f) < 0.15f)
+            for (int k = 0; k < 3; ++k) ui_.fill(x, y + std::fmod(t * 131 + k * 41, h - 6), leftW, 2 + k, {0.7f, 0.05f, 0.1f, 0.3f});
+    } else if (season == 1) {
         // Bats flitting across, pumpkin light at the bottom, and a dark band glitching through now and then.
         for (int i = 0; i < 6; ++i) {
             const float bx = x + std::fmod(i * 61.0f + t * (14 + i * 3), leftW - 10), byy = y + 12 + std::fmod(i * 37.0f, h * 0.5f) + std::sin(t * 4 + i) * 3;
@@ -4694,9 +4774,15 @@ void Game::rewardsPage(float x, float y, float w, float h) {
         ui_.icon(cx + cw / 2 - 10, cy + 16, Font::Coin, kGold);
         ui_.text(cx + cw / 2 - 1, cy + 16, std::to_string(r.coins), kGold, 1, false);
         // Extras: an item from the day, a spin of the wheel (+1), an addon for 8 hours.
-        if (!r.items.empty()) ui_.item(cx + cw / 2 - 5, cy + 27, 10, (ItemId)r.items[0].first);
-        else if (r.spins) ui_.textCentered(cx + cw / 2, cy + 28, "+1", kAccent);
-        if (r.addon) ui_.textCentered(cx + cw / 2, cy + 28, "8 h", kAccent);
+        if (r.addon && !r.items.empty()) {
+            // 3.1.0: the day's item and the addon side by side, not over each other.
+            ui_.item(cx + 3, cy + 27, 10, (ItemId)r.items[0].first);
+            ui_.text(cx + 15, cy + 29, "8 h", kAccent, 1, false);
+        } else {
+            if (!r.items.empty()) ui_.item(cx + cw / 2 - 5, cy + 27, 10, (ItemId)r.items[0].first);
+            else if (r.spins && !r.addon) ui_.textCentered(cx + cw / 2, cy + 28, "+1", kAccent);
+            if (r.addon) ui_.textCentered(cx + cw / 2, cy + 28, "8 h", kAccent);
+        }
         if (claimed) ui_.fill(cx + 3, cy + ch - 6, cw - 6, 3, kAccent);  // taken
     }
     float by = y + 18 + ch + 6;
@@ -6092,6 +6178,10 @@ void Game::creativeInventoryScreen() {
         addonItems.insert(addonItems.end(), {CAKE, ANNIV_LOGO, CONFETTI_BLOCK, BALLOON, BALLOON + 1, BALLOON + 2, PARTY_LANTERN,
                                              FESTIVE_BRICKS, PAINTED_PLANKS, PAINTED_PLANKS + 1, PAINTED_PLANKS + 2, PAINTED_PLANKS + 3,
                                              ANNIV_TOKEN, ANNIV_MEDAL, PARTY_POPPER});
+    else if (kFeatures310 && (play.season == Season::Christmas || play.season == Season::NewYear))
+        // 3.1.0: 20.12.-2.1. the anniversary pack's colourful things are in the inventory for winter and New Year's Eve.
+        addonItems.insert(addonItems.end(), {CONFETTI_BLOCK, BALLOON, BALLOON + 1, BALLOON + 2, PARTY_LANTERN, FESTIVE_BRICKS,
+                                             PAINTED_PLANKS, PAINTED_PLANKS + 1, PAINTED_PLANKS + 2, PAINTED_PLANKS + 3, PARTY_POPPER});
     struct Tab {
         const char* name;
         ItemId icon;

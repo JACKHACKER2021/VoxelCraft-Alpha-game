@@ -180,6 +180,10 @@ int main(int argc, char** argv) {
             shot((std::string("18e_rewards_") + names[k]).c_str());
         }
         game.seasonOverride_ = -1;
+        game.devSpooky_ = true;  // 3.1.0: the spooky days (31.10.-2.11.)
+        frames(20);
+        shot("18f_rewards_spooky");
+        game.devSpooky_ = false;
         frames(2);
     }
     tap(150, 140);  // Vyzvednout odměnu

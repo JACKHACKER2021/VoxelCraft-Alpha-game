@@ -375,7 +375,9 @@ enum BlockId : uint16_t {
     TICKET_MACHINE = 60314,      // 2.8.0: sells subway tickets for ancient coins
     TURNSTILE = 60315,           // 2.8.0: closed; TURNSTILE + 1 open for a few seconds after a valid ticket
     METRO_TICKET = 60317,        // 2.8.0: one ride (its station's number in `damage`)
-    DAY_TICKET = 60318,          // 2.8.0: rides for one game day (the day in `damage`)
+    DAY_TICKET = 60318,
+    FIREWORK_ROCKET = 60320,     // 3.1.0: 60320..60323: red, blue, gold and green rockets (items)
+    FIREWORK_LAUNCHER = 60324,   // 3.1.0: launches a rocket of every colour when used or powered          // 2.8.0: rides for one game day (the day in `damage`)
     STEEL_AGED = 60309,          // 2.7.0: 60309..60313: steel rusting (waxed, rusty, waxed rusty, very rusty, waxed very rusty)           // 2.7.0: iron and coal, smelted into steel
     BACKPACK = 60302,            // 2.7.0: 60302..60307: leather, steel, steel-bronze, bronze-ruby, hardium, celestium
     RAIL_SWITCH8 = 60212,        // 60212..60243: 2.3.0 the flexible switch: entry port * 4 + left * 2 + state   // 2.3.0: a chest of the Bronze Halls
@@ -691,7 +693,8 @@ bool modIsEmissive(ItemId id);
 int modFood(ItemId id);
 inline bool isNewBlock(ItemId id) {
     if (id >= STEEL_AGED && id < STEEL_AGED + 5) return true;  // 2.7.0: rusting steel
-    if (id >= TICKET_MACHINE && id <= TURNSTILE + 1) return true;  // 2.8.0: the subway's ticket machine and turnstile
+    if (id >= TICKET_MACHINE && id <= TURNSTILE + 1) return true;
+    if (id == FIREWORK_LAUNCHER) return true;  // 3.1.0  // 2.8.0: the subway's ticket machine and turnstile
     if (id >= kExtIdBase && id <= kExtLastBlock && !(id >= LOCOMOTIVE && id <= FREIGHT_WAGON) && id != DRILL_CAR && id != STARBERRIES && id != SUBWAY_LOCOMOTIVE && id != SUBWAY_CAR && id != METRO_MAP && id != EMBER_DUST && !(id >= JOURNAL && id < JOURNAL + 12)) return true;  // the engine's own range
     if (isModId(id)) return modIsBlock(id);
     return isStairs(id) || isSlab(id) || (id >= TAR && id <= SNOW_LAYER) || isStainedGlass(id) || (id >= WALL_CABLE && id < WALL_CABLE + 8) || (id >= WALL_SWITCH && id < WALL_SWITCH + 8) ||
@@ -830,6 +833,7 @@ enum Tile : uint16_t {
     T_TICKET_MACHINE, T_TICKET_MACHINE_SIDE, T_TURNSTILE, T_METRO_TICKET, T_DAY_TICKET,  // 2.8.0
     T_TRAIN_TEX2, T_TRAIN_TEX2_LAST = T_TRAIN_TEX2 + 15,  // 2.3.0 preview build 7: more train colours (the subway)
     T_CHEST_FRONT_L, T_CHEST_FRONT_R,  // 3.1.0: the two halves of a large chest's front, the latch at the seam
+    T_BLOOD_MOON, T_FIREWORK_ROCKET, T_FIREWORK_LAUNCHER = T_FIREWORK_ROCKET + 4, T_FIREWORK_LAUNCHER_TOP,  // 3.1.0
     T_COUNT
 };
 static_assert(T_COUNT <= kAtlasCols * kAtlasCols, "the atlas has room for every tile");
@@ -1103,6 +1107,8 @@ inline int tileFor(ItemId id, Face face) {
         case TURNSTILE: case TURNSTILE + 1: return T_TURNSTILE;
         case METRO_TICKET: return T_METRO_TICKET;
         case DAY_TICKET: return T_DAY_TICKET;
+        case FIREWORK_ROCKET: case FIREWORK_ROCKET + 1: case FIREWORK_ROCKET + 2: case FIREWORK_ROCKET + 3: return T_FIREWORK_ROCKET + (id - FIREWORK_ROCKET);
+        case FIREWORK_LAUNCHER: return face == F_TOP ? T_FIREWORK_LAUNCHER_TOP : T_FIREWORK_LAUNCHER;
         case STEEL_AGED + 1: case STEEL_AGED + 2: return T_STEEL_RUST1;
         case STEEL_AGED + 3: case STEEL_AGED + 4: return T_STEEL_RUST2;
         case RUBY_BLOCK: return T_RUBY_BLOCK;

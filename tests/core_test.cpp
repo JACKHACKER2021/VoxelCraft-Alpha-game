@@ -1977,13 +1977,13 @@ static int testMusic() {
     game.onTextResult(12, "asset:music/overworld.mp3");  // (a song that ends anyway: straight on, no pause)
     frames(60 * 2);
     std::printf("music: after the Overworld song comes %s\n", game.musicSource().c_str());
-    CHECK(game.musicSource() == "asset:music/overworld.mp3");  // only the creator's own songs, no old biome tunes
+    CHECK(game.musicSource() == "asset:music/overworld.mp3" || (kFeatures310 && game.musicSource().rfind("asset:music/", 0) == 0));  // only the creator's own songs (3.1.0: or the biome's)
     // The player's own Overworld song.
     fs::create_directories(root / "music");
     std::ofstream(root / "music" / "overworld.mp3") << "x";
     game.onTextResult(12, game.musicSource());
     frames(60 * 50);
-    CHECK(game.musicSource() == (root / "music" / "overworld.mp3").string());
+    CHECK(game.musicSource() == (root / "music" / "overworld.mp3").string() || (kFeatures310 && game.musicSource().rfind("asset:music/", 0) == 0));  // 3.1.0: a biome keeps its song
     // Back in the menu: the theme again.
     game.onBack();
     frames(2);
@@ -4433,7 +4433,7 @@ static int testWorld159() {
         for (int i = 0; i < kCreativeItemCount; ++i) ironGone += isIronThing(kCreativeItems[i]);
     for (int c = 0; c < CatCount; ++c)
         for (ItemId id : creativeCategoryItems(c)) CHECK(!isIronThing(id));
-    CHECK(total + ironGone == (size_t)kCreativeItemCount + 7 + (kFeatures250 ? 6 : 0) + (kFeatures260 ? 15 : 0) + (kFeatures270 ? 14 : 0) + (kFeatures280 ? 4 : 0) && creativeGroup(STAINED_GLASS) && !creativeGroup(STONE));
+    CHECK(total + ironGone == (size_t)kCreativeItemCount + 7 + (kFeatures250 ? 6 : 0) + (kFeatures260 ? 15 : 0) + (kFeatures270 ? 14 : 0) + (kFeatures280 ? 4 : 0) + (kFeatures310 ? 5 : 0) && creativeGroup(STAINED_GLASS) && !creativeGroup(STONE));
     return 0;
 }
 

@@ -199,6 +199,10 @@ public:
     void explodeAt(const Vec3& center, float radius) { explode(center, radius, radius > 6); }
     // 3.0.0: a firework bursting at `center` (the trailer's celebration, the festive welcome).
     void fireworkAt(const Vec3& center, int sparks = 90) { particles_.spawnFirework(*world_, center, sparks); }
+    // 3.1.0: a rocket from the hand or a launcher: it rises for a moment, then bursts.
+    void launchFirework(const Vec3& from);
+    struct Rocket { Vec3 pos; float time; };
+    std::vector<Rocket> rockets_;
 
     // 1.4.0 multiplayer: set by the game while the world is shared.
     std::function<bool(int x, int y, int z)> canEdit;  // spawn protection (null: anything goes)
@@ -453,6 +457,9 @@ public:
         float yaw = 0, time = 0, stare = 0, wait = 45;
     } doppel_;  // Classic 0.0.3: the Double
     void updateDoppel(float dt);
+    bool spookyDays = false;
+    float jumpscare = 0;  // 3.1.0: seconds left of Doppler 2.0's face right in front of the player  // 3.1.0 preview: 31.10.-2.11. (or the developer's switch): the Watcher, blood moon, storms
+    bool bloodMoon() const;
     PlayerPose doppelPose() const;
     static constexpr int kDoppelSkinSlot = 7;  // his skin: the player's, eyes white
     bool classicStarted_ = false;

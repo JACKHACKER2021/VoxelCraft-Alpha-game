@@ -428,6 +428,8 @@ private:
     std::unique_ptr<World> menuWorld_;
     // 2.2.0 preview: the menu panorama turns once round each world, then moves on to the next one.
     int menuDim_ = 0;
+    int menuSpookyStop_ = 0;  // 3.1.0: the spooky menu wanders the Overworld's biomes, Doppler 2.0 in each
+    Vec3 menuDoppler_;
     float menuTurn_ = 0, menuFade_ = 0;
     void nextMenuWorld();
     Player menuCamera_;
@@ -474,6 +476,9 @@ private:
     bool texturesWinter_ = false;  // the atlas has the Winter addon's snow
     Season texturesSeason_ = Season::None;  // 1.9.0: the season the atlas was made for
 public:
+    Screen packsReturn_ = Screen::Title;  // 3.1.0: the add-on manager opened from the pause menu
+    bool devSpooky_ = false;              // 3.1.0: the developer's "Strašidelné dny" switch
+    bool spookyDays() const;
     int seasonOverride_ = -1;  // 1.9.0: tests and films pick a season (-1: by the date)
 private:
     // The ore tiles of the loaded atlas (16x16 each), put back when a world without the

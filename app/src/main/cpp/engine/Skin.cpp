@@ -291,6 +291,19 @@ static Skin vip(Skin s) {
     return s;
 }
 
+// 3.1.0 preview: Doppler 2.0 (the Double of the alpha, now in the current game) of the spooky days wears the alpha explorer (the simple painted skin from
+// before 2.5.0), darkened, with empty glowing white eyes.
+Skin watcherSkin() {
+    Skin s = make("doppler2", "Doppler 2.0", 31, explorer);
+    for (size_t i = 0; i + 3 < s.rgba.size(); i += 4)
+        for (int c = 0; c < 3; ++c) s.rgba[i + c] = (uint8_t)(s.rgba[i + c] * 0.42f);
+    for (int x : {9, 10, 13, 14}) {
+        uint8_t* q = &s.rgba[((size_t)12 * Skin::kSize + x) * 4];
+        q[0] = q[1] = q[2] = q[3] = 255;
+    }
+    return s;
+}
+
 std::vector<Skin> builtinSkins() {
     return {
         pixelSkin("explorer", "Průzkumník", kExplorerSkin),

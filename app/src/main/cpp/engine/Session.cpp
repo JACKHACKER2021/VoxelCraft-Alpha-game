@@ -970,6 +970,31 @@ void Session::updateDoppel(float dt) {
             const int gy = groundAt(bx, bz);
             if (gy <= 2 || !w.getChunk(floorDiv(bx, 16), floorDiv(bz, 16))) return;
             const int kind = (int)(fireRandom() * 3);
+            if (!kClassicEdition) {
+                // 3.1.0 the Watcher: a burning torch left on the ground, or a tree felled and laid down.
+                if (kind != 1) {
+                    if (w.getBlock(bx, gy, bz) == AIR && isSolid(w.getBlock(bx, gy - 1, bz))) w.setBlock(bx, gy, bz, TORCH);
+                    return;
+                }
+                for (int dx = -6; dx <= 6; ++dx)
+                    for (int dz = -6; dz <= 6; ++dz) {
+                        const int tx = bx + dx, tz = bz + dz, ty = groundAt(tx, tz);
+                        int base = -1;
+                        for (int y = ty - 1; y > ty - 14 && y > 1; --y)
+                            if (w.getBlock(tx, y, tz) == LOG && w.getBlock(tx, y - 1, tz) != LOG && isSolid(w.getBlock(tx, y - 1, tz))) { base = y; break; }
+                        if (base < 0) continue;
+                        int h = 0;
+                        for (int y = base; y < base + 12 && w.getBlock(tx, y, tz) == LOG; ++y) w.setBlock(tx, y, tz, AIR), ++h;
+                        for (int ex = -3; ex <= 3; ++ex)
+                            for (int ez = -3; ez <= 3; ++ez)
+                                for (int y = base; y < base + h + 4; ++y)
+                                    if (isLeaves(w.getBlock(tx + ex, y, tz + ez))) w.setBlock(tx + ex, y, tz + ez, AIR);
+                        for (int k = 1; k <= h; ++k)  // the trunk lies on the ground
+                            if (w.getBlock(tx + k, base, tz) == AIR) w.setBlock(tx + k, base, tz, LOG);
+                        return;
+                    }
+                return;
+            }
             if (kind == 0) {
                 for (int l = 0; l < 3; ++l)
                     for (int dx = -2 + l; dx <= 2 - l; ++dx)
@@ -995,7 +1020,7 @@ void Session::updateDoppel(float dt) {
         doppel_.active = true;
         doppel_.pos = Vec3(std::floor(fx) + 0.5f, (float)gy, std::floor(fz) + 0.5f);
         doppel_.time = 0;
-        doppel_.attack = survival() && roll > 0.8f;
+        doppel_.attack = kClassicEdition && survival() && roll > 0.8f;  // 3.1.0: the Watcher never attacks
         return;
     }
     doppel_.time += dt;
@@ -1027,7 +1052,23 @@ void Session::updateDoppel(float dt) {
     const Vec3 look = camera_.forward();
     const float facing = d > 0.01f ? -(look.x * to.x + look.z * to.z) / d : 0;
     doppel_.stare = facing > 0.97f ? doppel_.stare + dt : 0;
+    if (!kClassicEdition && doppel_.stare > 1.3f && fireRandom() < 0.4f) {
+        // 3.1.0: stare at Doppler 2.0 too long and now and then he is suddenly right in your face.
+        jumpscare = 0.75f;
+        sound(Sound::Hurt);
+    }
     if (d < 14 || doppel_.stare > 1.3f || doppel_.time > 20) vanish();
+}
+
+void Session::launchFirework(const Vec3& from) {
+    if (rockets_.size() < 24) rockets_.push_back({from, 0});
+    sound(Sound::Fuse);
+}
+
+bool Session::bloodMoon() const {
+    if (!kFeatures310 || !spookyDays || world_ != &overworld_) return false;
+    const float t = (float)std::fmod(state_.dayTime, 24000.0);
+    return isNight(t) || t >= 13000;
 }
 
 PlayerPose Session::doppelPose() const {
@@ -1047,7 +1088,7 @@ void Session::powerChanged(int x, int y, int z) {
             for (int dz = -2; dz <= 2; ++dz) {
                 const int cx = x + dx, cy = y + dy, cz = z + dz;
                 const ItemId here = world_->getBlock(cx, cy, cz);
-                if (here != COMMAND_BLOCK && here != SOUND_BLOCK && here != RADIO) continue;
+                if (here != COMMAND_BLOCK && here != SOUND_BLOCK && here != RADIO && here != FIREWORK_LAUNCHER) continue;
                 bool powered = false;
                 static const int k6[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
                 for (const auto& o : k6) {
@@ -1058,6 +1099,7 @@ void Session::powerChanged(int x, int y, int z) {
                 if (powered && poweredCommands_.insert(key).second) {
                     if (here == SOUND_BLOCK) playSoundBlock(key);  // 2.0.0
                     else if (here == RADIO) playRadio(key);    // 2.2.0
+                    else if (here == FIREWORK_LAUNCHER) launchFirework(Vec3(cx + 0.5f, cy + 1.1f, cz + 0.5f));  // 3.1.0
                     else runCommandBlock(key);
                 }
                 if (!powered) poweredCommands_.erase(key);
@@ -2750,7 +2792,7 @@ void Session::updateMobs(float dt) {
                 mobs_.mobs().back().health = mm.health;
             }
         }
-        if (!calm && night && mobs_.count(0, true, player_.pos, 64) < 7 && spawnRandom() < 0.5f && spot(18, 40, at, ground) &&
+        if (!calm && night && mobs_.count(0, true, player_.pos, 64) < (bloodMoon() ? 14 : 7) && spawnRandom() < (bloodMoon() ? 0.9f : 0.5f) && spot(18, 40, at, ground) &&
             ground != WATER && ground != LAVA) {
             const float r = spawnRandom();
             mobs_.spawn(r < 0.45f ? MobType::ForgottenMan : r < 0.65f ? MobType::PumpkinSlime : r < 0.88f ? MobType::Spider : MobType::TntZombie, 0, at);
@@ -3057,6 +3099,10 @@ void Session::useItem(const RayHit& hit) {
                 return;
             }
         }
+        if (kFeatures310 && block == FIREWORK_LAUNCHER) {
+            for (int k = 0; k < 3; ++k) launchFirework(Vec3(hit.x + 0.3f + 0.2f * k, hit.y + 1.1f + 0.4f * k, hit.z + 0.5f));
+            return;
+        }
         if (kFeatures280 && block == TICKET_MACHINE) {
             // 2.8.0: an ancient coin buys a ticket, three a day ticket (sneaking); free in creative.
             const bool day = player_.sneaking;
@@ -3360,6 +3406,13 @@ void Session::useItem(const RayHit& hit) {
     }
     if (held.id == BUCKET || held.id == WATER_BUCKET || held.id == LAVA_BUCKET) {
         useBucket(held);
+        return;
+    }
+    if (held.id >= FIREWORK_ROCKET && held.id <= FIREWORK_ROCKET + 3) {
+        // 3.1.0: a firework rocket goes up from where the player looks (or from the player).
+        launchFirework(hit.hit ? Vec3(hit.x + 0.5f, hit.y + 1.2f, hit.z + 0.5f) : player_.eye() + player_.forward() * 1.5f);
+        hand_.use();
+        if (survival()) state_.inventory.removeOne(state_.selectedSlot);
         return;
     }
     if (held.id == PARTY_POPPER) {
@@ -4431,7 +4484,29 @@ void Session::update(float dt, double time, float guiW, float guiH, const Settin
     for (Mob& m : mobs_.mobs()) m.love = std::max(0.0f, m.love - dt);
     updateExperiments20(dt);
     if (kFeatures220 && !oldMode()) updateBronzeAndGrass(dt);  // 2.2.0 preview
-    if (kClassicEdition) updateDoppel(dt);  // Classic 0.0.3: the legend of the Double
+    jumpscare = std::max(0.0f, jumpscare - dt);
+    for (size_t i = 0; i < rockets_.size();) {
+        // 3.1.0: rockets climb, trailing sparks, and burst high up.
+        Rocket& r = rockets_[i];
+        r.time += dt;
+        r.pos.y += 18 * dt;
+        if (r.time >= 1.3f) {
+            fireworkAt(r.pos, 110);
+            sound(Sound::Explode);
+            rockets_.erase(rockets_.begin() + i);
+        } else {
+            particles_.spawnFirework(*world_, r.pos, 2);
+            ++i;
+        }
+    }
+    if (kClassicEdition || (kFeatures310 && spookyDays)) updateDoppel(dt);  // Classic 0.0.3: the Double; 3.1.0: the Watcher
+    if (kFeatures310 && spookyDays && world_ == &overworld_) {
+        // 3.1.0 spooky days: every night a blood moon and a thunderstorm.
+        if (bloodMoon()) {
+            if (!state_.raining) setWeather(true);
+            storm_ = true;
+        }
+    }
     if (!oldMode() && settings_.season == Season::NewYear && world_ == &overworld_ && dayLight_ < 0.6f && (fireworkTimer_ -= dt) <= 0) {
         // 1.9.0 New Year's Eve: fireworks burst over the player all night long.
         auto rnd = [&] { fireworkSeed_ = fireworkSeed_ * 1664525u + 1013904223u; return (fireworkSeed_ >> 8) / 16777216.0f; };
@@ -4561,7 +4636,11 @@ void Session::render(Renderer& renderer, Ui& ui, const Settings& settings, bool 
             for (int i = 0; i < 3; ++i) sky.sky[i] = sky.sky[i] * (1 - dark) + 0.18f * dark;
             sky.light *= 1 - dark * 0.8f;
         }
-        if (settings.addonHalloween) {
+        if (bloodMoon()) {
+            // 3.1.0 spooky days: a red night sky under the blood moon.
+            const float red[3] = {0.30f, 0.02f, 0.03f};
+            for (int i = 0; i < 3; ++i) sky.sky[i] = sky.sky[i] * 0.3f + red[i] * 0.7f;
+        } else if (settings.addonHalloween) {
             // Halloween: a blood-red sky and gloom.
             const float red[3] = {0.42f, 0.06f, 0.04f};
             for (int i = 0; i < 3; ++i) sky.sky[i] = sky.sky[i] * 0.35f + red[i] * 0.65f * std::max(0.35f, sky.light);
@@ -4574,7 +4653,7 @@ void Session::render(Renderer& renderer, Ui& ui, const Settings& settings, bool 
         renderer.setFogColors(sky.sky, config_.nether.fog);
         renderer.setBrightness(settings.brightness * (sky.light + lightningFlash_ * 0.9f));
         dayLight_ = sky.light;
-        buildSkyObjects(camera_.eye(), (float)std::fmod(state_.dayTime, kDayTicks), sunMoonVerts_, starVerts_);
+        buildSkyObjects(camera_.eye(), (float)std::fmod(state_.dayTime, kDayTicks), sunMoonVerts_, starVerts_, bloodMoon());
         if (settings.clouds)  // 2.4.0: above the raised land of deep worlds (the highest peaks reach 182)
             buildClouds(camera_.eye(), clock_, sky.clouds, cloudVerts_, world_->yShift() > 0 ? 186.0f : kCloudHeight);
         else cloudVerts_.clear();
@@ -4737,7 +4816,7 @@ void Session::render(Renderer& renderer, Ui& ui, const Settings& settings, bool 
         playerExtras_ = buildPlayerExtras(pose);
         if (!playerExtras_.empty()) renderer.drawParticles(playerExtras_);
     }
-    if (kClassicEdition && doppel_.active && world_ == &overworld_) renderer.drawPlayerModel(doppelPose(), kDoppelSkinSlot);
+    if ((kClassicEdition || spookyDays) && doppel_.active && world_ == &overworld_) renderer.drawPlayerModel(doppelPose(), kDoppelSkinSlot);
     for (const RemoteAvatar& a : remotePlayers) {
         if (a.dim != dimIndex()) continue;
         renderer.drawPlayerModel(a.pose, a.skinSlot);

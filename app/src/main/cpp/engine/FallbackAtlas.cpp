@@ -2978,6 +2978,37 @@ std::vector<uint8_t> buildFallbackAtlas(int& sizeOut) {
                 }
         }
     }
+    {
+        // 3.1.0: the blood moon, firework rockets in four colours and the firework launcher.
+        for (int y = 0; y < 16; ++y)
+            for (int x = 0; x < 16; ++x) {
+                const float d = std::max(std::fabs(x - 7.5f), std::fabs(y - 7.5f));
+                const bool crater = (x - 5) * (x - 5) + (y - 6) * (y - 6) <= 2 || (x - 10) * (x - 10) + (y - 10) * (y - 10) <= 1;
+                if (d < 5.5f) a.put(T_BLOOD_MOON, x, y, crater ? Rgb{140, 20, 20} : Rgb{210, 40, 32});
+                else if (d < 7) a.put(T_BLOOD_MOON, x, y, {200, 30, 20}, 90);
+                else a.clear(T_BLOOD_MOON, x, y);
+            }
+        const Rgb body[4] = {{214, 40, 40}, {50, 100, 220}, {232, 186, 40}, {60, 180, 70}};
+        for (int c = 0; c < 4; ++c) {
+            const int t = T_FIREWORK_ROCKET + c;
+            for (int y = 0; y < 16; ++y)
+                for (int x = 0; x < 16; ++x) a.clear(t, x, y);
+            for (int y = 4; y < 12; ++y)
+                for (int x = 6; x < 10; ++x) a.put(t, x, y, (y == 6 || y == 9) ? Rgb{245, 245, 240} : x == 6 ? body[c].scaled(0.7f) : body[c]);
+            a.put(t, 7, 2, body[c].scaled(1.08f)), a.put(t, 8, 2, body[c].scaled(1.08f));
+            for (int x = 6; x < 10; ++x) a.put(t, x, 3, body[c].scaled(1.05f));
+            for (int y = 12; y < 16; ++y) a.put(t, 7 + (y & 1), y, {150, 110, 60});  // the stick
+            a.put(t, 5, 11, body[c].scaled(0.6f)), a.put(t, 10, 11, body[c].scaled(0.6f));
+        }
+        for (int y = 0; y < 16; ++y)
+            for (int x = 0; x < 16; ++x) {
+                const bool rim = x == 0 || y == 0 || x == 15 || y == 15;
+                a.put(T_FIREWORK_LAUNCHER, x, y, rim ? Rgb{60, 50, 44} : (y % 5 == 2) ? Rgb{196, 40, 36} : Rgb{120, 92, 64});
+                const int tx = x % 5, ty = y % 5;
+                a.put(T_FIREWORK_LAUNCHER_TOP, x, y, rim ? Rgb{60, 50, 44} : (tx >= 1 && tx <= 3 && ty >= 1 && ty <= 3) ? Rgb{24, 20, 20} : Rgb{120, 92, 64});
+            }
+        for (int c = 0; c < 4; ++c) a.put(T_FIREWORK_LAUNCHER_TOP, 2 + (c % 2) * 5, 2 + (c / 2) * 5, body[c]);
+    }
     if (kFeatures310) {
         // 3.1.0: cracked ice ("praskne 2") and the powerstone furnace front with a grate instead of a black hole.
         static const int kTiles[3] = {T_THIN_ICE, T_PS_FURNACE_FRONT, T_PS_FURNACE_FRONT_ON};

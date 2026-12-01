@@ -33,7 +33,7 @@ SkyState computeSky(float ticks, const float daySky[3], float rain);
 Vec3 sunDirectionAt(float ticks);
 
 // Sun, moon and stars around the camera (atlas tiles T_SUN, T_MOON, T_STAR), drawn behind everything.
-void buildSkyObjects(const Vec3& eye, float ticks, std::vector<Vertex>& sunMoon, std::vector<Vertex>& stars);
+void buildSkyObjects(const Vec3& eye, float ticks, std::vector<Vertex>& sunMoon, std::vector<Vertex>& stars, bool bloodMoon = false);
 // A layer of blocky clouds drifting east at y = kCloudHeight.
 constexpr float kCloudHeight = 116;
 void buildClouds(const Vec3& eye, float seconds, float brightness, std::vector<Vertex>& out, float height = kCloudHeight);

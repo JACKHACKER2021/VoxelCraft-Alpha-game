@@ -730,6 +730,13 @@ const TileSource kSources[] = {
     /* train_tex_29     */ {-1, "entity", {"vc_train_tex_29"}, 0},
     /* chest_front_l    */ {-1, "blocks", {"vc_large_chest_front_left"}, 0},
     /* chest_front_r    */ {-1, "blocks", {"vc_large_chest_front_right"}, 0},
+    /* blood_moon       */ {-1, "items", {"vc_blood_moon"}, 0},
+    /* firework_red     */ {-1, "items", {"vc_firework_rocket_red"}, 0},
+    /* firework_blue    */ {-1, "items", {"vc_firework_rocket_blue"}, 0},
+    /* firework_gold    */ {-1, "items", {"vc_firework_rocket_gold"}, 0},
+    /* firework_green   */ {-1, "items", {"vc_firework_rocket_green"}, 0},
+    /* fw_launcher      */ {-1, "blocks", {"vc_firework_launcher"}, 0},
+    /* fw_launcher_top  */ {-1, "blocks", {"vc_firework_launcher_top"}, 0},
 };
 static_assert(sizeof(kSources) / sizeof(kSources[0]) == T_COUNT, "a texture source for every tile");
 

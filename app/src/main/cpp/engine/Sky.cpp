@@ -76,7 +76,7 @@ SkyState computeSky(float ticks, const float daySky[3], float rain) {
     return s;
 }
 
-void buildSkyObjects(const Vec3& eye, float ticks, std::vector<Vertex>& sunMoon, std::vector<Vertex>& stars) {
+void buildSkyObjects(const Vec3& eye, float ticks, std::vector<Vertex>& sunMoon, std::vector<Vertex>& stars, bool bloodMoon) {
     sunMoon.clear();
     stars.clear();
     const Vec3 sun = sunDirection(ticks);
@@ -86,7 +86,7 @@ void buildSkyObjects(const Vec3& eye, float ticks, std::vector<Vertex>& sunMoon,
         quad(out, eye + dir * dist, right, up, tile, light);
     };
     billboard(sunMoon, sun, 50, 7, T_SUN, 1.4f);
-    billboard(sunMoon, sun * -1, 50, 5, T_MOON, 1.2f);
+    billboard(sunMoon, sun * -1, 50, bloodMoon ? 6.5f : 5, bloodMoon ? T_BLOOD_MOON : T_MOON, 1.2f);  // 3.1.0: the blood moon
     // Stars turn with the sky.
     const float a = ticks / kDayTicks * 2 * kPi;
     for (int i = 0; i < 160; ++i) {

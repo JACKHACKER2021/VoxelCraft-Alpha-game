@@ -43,6 +43,7 @@ constexpr SkinPart kLeftLeg{16, 48, 4, 12, 4}, kLeftPants{0, 48, 4, 12, 4};
 
 // Our own built-in skins, drawn procedurally (no files from other games).
 std::vector<Skin> builtinSkins();
+Skin watcherSkin();  // 3.1.0 preview: the alpha explorer, dark, eyes white
 // Hoppy_Hopsy21's own skin, for the developer account only.
 Skin developerSkin();
 
