@@ -199,6 +199,7 @@ void Player::update(const World& world, float dt, float moveX, float moveZ, bool
     headInTar = head == TAR;
 
     float speed = (flying ? 10.0f : inTar ? 0.9f : inLava ? 1.2f : inWater ? 2.0f : sneaking ? 1.3f : 4.3f) * speedMul;
+    if (sprinting && !sneaking && !inLiquid) speed *= 1.35f;  // 3.1.0: the sprint
     if (inBrine && !flying) speed *= 0.55f;
     if (inDriedSnow && !flying) speed *= 0.4f;
     float s = std::sin(yaw), c = std::cos(yaw);

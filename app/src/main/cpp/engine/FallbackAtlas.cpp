@@ -4193,6 +4193,22 @@ void applyLegacyTiles(std::vector<uint8_t>& rgba, int size) {
     }
     for (auto [tile, tmpl] : pending)
         if (tmpl < 0) ageTile(rgba, size, tile, palette);
+    if (kFeatures310) {
+        // 3.1.0: the retro world's underworld in its old colours, only as reskins of our own blocks:
+        // the powerstone ore as white quartz in netherrack, the powerstone light yellow, the souled dirt
+        // as dark soul sand with faces in it.
+        for (int py = 0; py < 16; ++py)
+            for (int px = 0; px < 16; ++px) {
+                const int n = (int)(hash3(px, py, 31, 77) % 24) - 12;
+                const uint32_t q = hash3(px / 2, py / 2, 32, 77);
+                if (q % 5 == 0) put(T_POWERSTONE_ORE, px, py, 236 + n / 3, 228 + n / 3, 218 + n / 3);
+                else put(T_POWERSTONE_ORE, px, py, 112 + n, 52 + n / 2, 50 + n / 2);
+                const int g = (int)(hash3(px, py, 33, 77) % 60);
+                put(T_POWERSTONE_LIGHT, px, py, 200 + g / 2, 150 + g, 60 + g / 2);
+                const bool face = ((px % 8 == 2 || px % 8 == 5) && py % 8 == 3) || (px % 8 >= 2 && px % 8 <= 5 && py % 8 == 6);
+                put(T_SOULED_DIRT, px, py, face ? 52 : 92 + n, face ? 38 : 70 + n, face ? 30 : 56 + n);
+            }
+    }
 }
 
 }  // namespace vc

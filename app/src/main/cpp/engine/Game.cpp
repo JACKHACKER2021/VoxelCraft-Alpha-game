@@ -44,7 +44,7 @@ namespace vc {
 namespace vc {
 
 namespace {
-const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 7" : "VoxelCraft 3.0.1";
+const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 8" : "VoxelCraft 3.0.1";
 
 // Splash texts under the logo; a different one every time the title screen opens.
 const char* const kSplashes[] = {
@@ -844,6 +844,14 @@ void Game::startSession(const WorldInfo& info, const PlayerState& player) {
         speakRadio(text);
     };
     // 2.8.0: the subway's announcements: in the chat in both languages, read out in Czech and then English.
+    session_->onDopplerSound = [this](const char* kind) {
+        // 3.1.0: Doppler 2.0's voice, in Czech or English; the jumpscare screams too.
+        if (!onPlaySound || settings_.soundVolume <= 0) return;
+        const std::string k = kind;
+        if (k == "vanish") return onPlaySound("doppler_vanish", settings_.soundVolume * 0.8f);
+        onPlaySound("doppler_" + k + (settings_.language == "cs" ? "_cs" : "_en"), settings_.soundVolume * (k == "watch" ? 0.6f : 1.0f));
+        if (k == "jumpscare") onPlaySound("doppler_scream", settings_.soundVolume);
+    };
     session_->onAnnounce = [this](const std::string& cz, const std::string& en) {
         addChat("§b[" + tr("Metro") + "]§r " + cz + " · " + en);
         speakAnnouncement(cz, en);

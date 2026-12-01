@@ -290,13 +290,13 @@ void Session::announceTick(float dt) {
     if (!overworld_.nearestMetroStation(px, pz, mx, mz, k)) return;
     const float d = std::hypot((float)(mx - px), (float)(mz - pz));
     const long long key = ((long long)mx << 32) ^ (unsigned)mz;
-    const std::string name = overworld_.metroStationName(mx, mz);
+    const std::string name = overworld_.metroStationName(mx, mz, (int)Language::Czech), nameEn = overworld_.metroStationName(mx, mz, (int)Language::English);
     if (d < 12 && announcedHere_ != key) {
         announcedHere_ = key;
-        if (onAnnounce) onAnnounce("Stanice " + name + ".", "Station " + name + ".");
+        if (onAnnounce) onAnnounce("Stanice " + name + ".", "Station " + nameEn + ".");
     } else if (d < 80 && d >= 12 && announcedNext_ != key) {
         announcedNext_ = key;
-        if (onAnnounce) onAnnounce("Příští stanice: " + name + ".", "Next station: " + name + ".");
+        if (onAnnounce) onAnnounce("Příští stanice: " + name + ".", "Next station: " + nameEn + ".");
     }
 }
 
@@ -973,7 +973,7 @@ void Session::updateDoppel(float dt) {
             if (!kClassicEdition) {
                 // 3.1.0 the Watcher: a burning torch left on the ground, or a tree felled and laid down.
                 if (kind != 1) {
-                    if (w.getBlock(bx, gy, bz) == AIR && isSolid(w.getBlock(bx, gy - 1, bz))) w.setBlock(bx, gy, bz, TORCH);
+                    if (w.getBlock(bx, gy, bz) == AIR && isSolid(w.getBlock(bx, gy - 1, bz))) w.setBlock(bx, gy, bz, TORCH), dopplerSound("place");
                     return;
                 }
                 for (int dx = -6; dx <= 6; ++dx)
@@ -991,6 +991,7 @@ void Session::updateDoppel(float dt) {
                                     if (isLeaves(w.getBlock(tx + ex, y, tz + ez))) w.setBlock(tx + ex, y, tz + ez, AIR);
                         for (int k = 1; k <= h; ++k)  // the trunk lies on the ground
                             if (w.getBlock(tx + k, base, tz) == AIR) w.setBlock(tx + k, base, tz, LOG);
+                        dopplerSound("break");
                         return;
                     }
                 return;
@@ -1021,6 +1022,7 @@ void Session::updateDoppel(float dt) {
         doppel_.pos = Vec3(std::floor(fx) + 0.5f, (float)gy, std::floor(fz) + 0.5f);
         doppel_.time = 0;
         doppel_.attack = kClassicEdition && survival() && roll > 0.8f;  // 3.1.0: the Watcher never attacks
+        if (fireRandom() < 0.5f) dopplerSound("watch");  // 3.1.0: now and then a whisper as he appears
         return;
     }
     doppel_.time += dt;
@@ -1032,6 +1034,7 @@ void Session::updateDoppel(float dt) {
             particles_.spawnBurst(*world_, (int)std::floor(doppel_.pos.x), (int)std::floor(doppel_.pos.y) + i % 2, (int)std::floor(doppel_.pos.z), OBSIDIAN);
         doppel_.active = false;
         doppel_.wait = 90 + fireRandom() * 150;
+        if (jumpscare <= 0) dopplerSound("vanish");
     };
     if (doppel_.attack) {
         // He runs at the player, strikes once, and is gone.
@@ -1054,8 +1057,8 @@ void Session::updateDoppel(float dt) {
     doppel_.stare = facing > 0.97f ? doppel_.stare + dt : 0;
     if (!kClassicEdition && doppel_.stare > 1.3f && fireRandom() < 0.4f) {
         // 3.1.0: stare at Doppler 2.0 too long and now and then he is suddenly right in your face.
-        jumpscare = 0.75f;
-        sound(Sound::Hurt);
+        jumpscare = 0.9f;
+        dopplerSound("jumpscare");
     }
     if (d < 14 || doppel_.stare > 1.3f || doppel_.time > 20) vanish();
 }
@@ -4259,6 +4262,17 @@ void Session::update(float dt, double time, float guiW, float guiH, const Settin
     jump = jump || autopilot.jump;
     moveX = std::clamp(moveX, -1.0f, 1.0f);
     moveZ = std::clamp(moveZ, -1.0f, 1.0f);
+    if (kFeatures310 && !oldMode()) {
+        // 3.1.0: the sprint: tap forward twice quickly and hold it; it ends when you stop, sneak or swim.
+        sprintClock_ += dt;
+        const bool forward = moveZ > 0.5f;
+        if (forward && !forwardWas_) {
+            if (sprintClock_ - sprintTapAt_ < 0.35f && !player_.sneaking) player_.sprinting = true;
+            sprintTapAt_ = sprintClock_;
+        }
+        forwardWas_ = forward;
+        if (!forward || player_.sneaking || player_.inWater) player_.sprinting = false;
+    }
     if (moveX != 0 && moveZ != 0) {
         // Diagonals are not faster than straight lines.
         moveX *= 0.7071f;

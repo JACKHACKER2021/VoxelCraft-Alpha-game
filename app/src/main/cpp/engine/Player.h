@@ -35,6 +35,7 @@ public:
     bool headInTar = false;
     bool flying = false;       // creative flight
     bool sneaking = false;     // 1.5.7: crouched: slow, a little lower, the shield raised
+    bool sprinting = false;    // 3.1.0: running (tap forward twice), a third faster
     bool autoJump = false;     // hop up one-block steps automatically
     float fallDistance = 0;    // blocks fallen since last on the ground
     float landedFall = 0;      // set for one update when landing, for fall damage

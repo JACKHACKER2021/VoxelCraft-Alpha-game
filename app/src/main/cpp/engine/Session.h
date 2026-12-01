@@ -458,7 +458,11 @@ public:
     } doppel_;  // Classic 0.0.3: the Double
     void updateDoppel(float dt);
     bool spookyDays = false;
-    float jumpscare = 0;  // 3.1.0: seconds left of Doppler 2.0's face right in front of the player  // 3.1.0 preview: 31.10.-2.11. (or the developer's switch): the Watcher, blood moon, storms
+    float jumpscare = 0;
+    float sprintTapAt_ = -10, sprintClock_ = 0;  // 3.1.0: forward tapped twice starts the sprint
+    bool forwardWas_ = false;
+    std::function<void(const char* kind)> onDopplerSound;  // 3.1.0: watch, place, break, jumpscare, vanish
+    void dopplerSound(const char* kind) { if (!kClassicEdition && onDopplerSound) onDopplerSound(kind); }  // 3.1.0: seconds left of Doppler 2.0's face right in front of the player  // 3.1.0 preview: 31.10.-2.11. (or the developer's switch): the Watcher, blood moon, storms
     bool bloodMoon() const;
     PlayerPose doppelPose() const;
     static constexpr int kDoppelSkinSlot = 7;  // his skin: the player's, eyes white

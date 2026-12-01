@@ -1,5 +1,6 @@
 #include <cstring>
 #include "World.h"
+#include "Lang.h"
 #include "BlockShapes.h"
 
 #include <zlib.h>
@@ -327,9 +328,11 @@ void World::generateOldNether(Chunk& c) {
             for (int y = kOldLavaLevel + 1; y < kGenHeight - 2; ++y) {
                 if (c.get(x, y, z) != NETHERRACK || c.get(x, y + 1, z) != AIR) continue;
                 if (soul > 0.25f) {
-                    c.set(x, y, z, upgradeLegacyBlock(88));
-                    if (c.get(x, y - 1, z) == NETHERRACK) c.set(x, y - 1, z, upgradeLegacyBlock(88));
-                } else if (y <= kOldLavaLevel + 3 && soul < -0.35f) {
+                    // 3.1.0: soul sand again (the souled dirt, reskinned in the retro world); before it was netherrack.
+                    const ItemId soulSand = kFeatures310 ? (ItemId)SOULED_DIRT : upgradeLegacyBlock(88);
+                    c.set(x, y, z, soulSand);
+                    if (c.get(x, y - 1, z) == NETHERRACK) c.set(x, y - 1, z, soulSand);
+                } else if (y <= kOldLavaLevel + (kFeatures310 ? 6 : 3) && soul < (kFeatures310 ? -0.25f : -0.35f)) {  // 3.1.0: more gravel
                     c.set(x, y, z, GRAVEL);
                 }
             }
@@ -967,13 +970,43 @@ void World::stampLostCity(Chunk& c) {
         }
 }
 
-std::string World::metroStationName(int x, int z) const {
+std::string World::metroStationName(int x, int z) const { return metroStationName(x, z, (int)language()); }
+
+std::string World::metroStationName(int x, int z, int lang) const {
     // A made-up but steady name: the region of the place picks two words.
+    // 3.1.0: in every language of the game, the words in the right form (gender and number of the noun).
     static const char* const kFirst[] = {"Staré", "Horní", "Dolní", "Nové", "Zlaté", "Hluboké", "Tiché", "Kamenné", "Bronzové", "Mlžné", "Lesní", "Severní"};
     static const char* const kSecond[] = {"Údolí", "Náměstí", "Pole", "Nádraží", "Jezero", "Skály", "Město", "Křižovatka", "Brány", "Doly", "Mosty", "Louky"};
     const int R = kMetroRegion;
     const uint32_t h = hash3(floorDiv(x, R), 2510, floorDiv(z, R), seed_ ^ 0x3E93u);
-    return std::string(kFirst[h % 12]) + " " + kSecond[(h >> 8) % 12];
+    const int a = h % 12, n = (h >> 8) % 12;
+    // The nouns' form: 0 masculine, 1 feminine, 2 neuter, 3 plural (Russian); masculine/feminine and singular/plural (Spanish).
+    static const char* const kEnA[] = {"Old", "Upper", "Lower", "New", "Golden", "Deep", "Quiet", "Stone", "Bronze", "Misty", "Forest", "North"};
+    static const char* const kEnN[] = {"Valley", "Square", "Fields", "Station", "Lake", "Rocks", "Town", "Crossing", "Gates", "Mines", "Bridges", "Meadows"};
+    static const char* const kDeA[] = {"Alt", "Ober", "Unter", "Neu", "Gold", "Tief", "Still", "Stein", "Bronze", "Nebel", "Wald", "Nord"};
+    static const char* const kDeN[] = {"tal", "platz", "feld", "bahnhof", "see", "fels", "stadt", "kreuz", "tor", "gruben", "brück", "wiesen"};
+    static const char* const kEsN[] = {"Valle", "Plaza", "Campos", "Estación", "Lago", "Rocas", "Ciudad", "Cruce", "Puertas", "Minas", "Puentes", "Prados"};
+    static const int kEsForm[] = {0, 1, 2, 1, 0, 3, 1, 0, 3, 3, 2, 2};  // ms, fs, mp, fp
+    static const char* const kEsA[12][4] = {
+        {"Viejo", "Vieja", "Viejos", "Viejas"}, {"Alto", "Alta", "Altos", "Altas"}, {"Bajo", "Baja", "Bajos", "Bajas"},
+        {"Nuevo", "Nueva", "Nuevos", "Nuevas"}, {"Dorado", "Dorada", "Dorados", "Doradas"}, {"Hondo", "Honda", "Hondos", "Hondas"},
+        {"Tranquilo", "Tranquila", "Tranquilos", "Tranquilas"}, {"de Piedra", "de Piedra", "de Piedra", "de Piedra"},
+        {"de Bronce", "de Bronce", "de Bronce", "de Bronce"}, {"Brumoso", "Brumosa", "Brumosos", "Brumosas"},
+        {"del Bosque", "del Bosque", "del Bosque", "del Bosque"}, {"del Norte", "del Norte", "del Norte", "del Norte"}};
+    static const char* const kRuN[] = {"Долина", "Площадь", "Поля", "Вокзал", "Озеро", "Скалы", "Город", "Перекрёсток", "Ворота", "Шахты", "Мосты", "Луга"};
+    static const int kRuForm[] = {1, 1, 3, 0, 2, 3, 0, 0, 3, 3, 3, 3};  // m, f, n, pl
+    static const char* const kRuA[12][4] = {
+        {"Старый", "Старая", "Старое", "Старые"}, {"Верхний", "Верхняя", "Верхнее", "Верхние"}, {"Нижний", "Нижняя", "Нижнее", "Нижние"},
+        {"Новый", "Новая", "Новое", "Новые"}, {"Золотой", "Золотая", "Золотое", "Золотые"}, {"Глубокий", "Глубокая", "Глубокое", "Глубокие"},
+        {"Тихий", "Тихая", "Тихое", "Тихие"}, {"Каменный", "Каменная", "Каменное", "Каменные"}, {"Бронзовый", "Бронзовая", "Бронзовое", "Бронзовые"},
+        {"Туманный", "Туманная", "Туманное", "Туманные"}, {"Лесной", "Лесная", "Лесное", "Лесные"}, {"Северный", "Северная", "Северное", "Северные"}};
+    switch ((Language)lang) {
+        case Language::English: return std::string(kEnA[a]) + " " + kEnN[n];
+        case Language::German: return std::string(kDeA[a]) + kDeN[n];
+        case Language::Spanish: return std::string(kEsN[n]) + " " + kEsA[a][kEsForm[n]];
+        case Language::Russian: return std::string(kRuA[a][kRuForm[n]]) + " " + kRuN[n];
+        default: return std::string(kFirst[a]) + " " + kSecond[n];
+    }
 }
 
 bool World::nearestMetroStation(int x, int z, int& outX, int& outZ, int& kind) const {

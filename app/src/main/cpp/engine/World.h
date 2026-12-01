@@ -268,7 +268,8 @@ public:
     MetroStation metroStation(bool row, int line, int region) const;
     ItemId metroLineBlock(bool row, int line, int a, int b, int y) const;
     bool nearestMetroStation(int x, int z, int& outX, int& outZ, int& kind) const;  // its entrance shaft
-    std::string metroStationName(int x, int z) const;  // the name of the station there (made up from the place)
+    std::string metroStationName(int x, int z) const;  // the name of the station there (made up from the place), in the game's language
+    std::string metroStationName(int x, int z, int lang) const;  // 3.1.0: in a given language (vc::Language)
     void stampMetro(Chunk& c);
     // 2.5.0: the lost city at the end of some lines: a ramp down from a terminus' loop into a huge cave in
     // the abyssal rock with streets, houses, lamps and a treasure on the square. `x0, z0`: its corner.
