@@ -85,6 +85,7 @@ Ukázka: `doppler_sounds_demo.mp3`.
 | `doppler_line_1–6.ogg` | věty: “Hello… it's me.”, “Why are you running? I am you.”, “I will build it again. Better.”, “Don't turn around.”, “Your house… is mine now.”, “Play with me.” | anglická řeč espeak-ng, zkreslená: hlubší druhý hlas, rozbité rádio, první slovo nasáté pozpátku, ozvěna |
 | `doppler_jumpscare_1.ogg` | jumpscare: krátké nasátí, ostrý disonantní skřek, rána | syntéza |
 | `doppler_jumpscare_2.ogg` | jumpscare s výkřikem “Found you!” | syntéza + zkreslená řeč |
+| `doppler_jumpscare_extra.ogg` | velký jumpscare (6 s): šepot “I see you.”, zrychlující tep a stoupající drone, náhlé ticho, pak nelidský zkreslený křik, skřek, rána, digitální koktání a pískání v uších | syntéza + zkreslená řeč |
 
 Upravené zvuky z Minetest Game zůstávají pod licencí originálu (CC BY 3.0 / CC BY-SA 3.0), autory je třeba
 uvést v CREDITS hry, až se zvuky zapojí.

@@ -173,6 +173,54 @@ def jumpscare(k=0):
     return at(*items)
 
 
+def jumpscare_extra():
+    """The big one: whisper and a speeding heart, a rising drone, sudden silence,
+    then an inhuman distorted scream with a screech, a boom and glitches, and ringing ears."""
+    build_len = 3.0
+    nb = n_of(build_len)
+    t = np.arange(nb) / SR
+    # a rising, beating drone
+    f = np.geomspace(55, 110, nb)
+    drone = sum(np.sin(2 * np.pi * np.cumsum(f * r) / SR) for r in (1.0, 1.007, 1.5, 2.01))
+    drone = norm(drone) * (t / build_len) ** 2 * 0.5
+    # heartbeat speeding up
+    beats, tb, gap = [], 0.0, 0.8
+    while tb < build_len - 0.2:
+        for off, g in ((0, 1.0), (0.22, 0.7)):
+            hb = np.sin(2 * np.pi * 50 * np.arange(n_of(0.15)) / SR) * env_ad(n_of(0.15), 0.002, 0.04)
+            beats.append((tb + off, hb, g * (0.4 + 0.6 * tb / build_len)))
+        tb += gap
+        gap = max(0.32, gap * 0.82)
+    heart = at(*beats)
+    whisper = norm(bandpass(tts("I see you.", pitch=20, speed=100), 1500, 7000))
+    whisper = ghost_tail(whisper * 0.6, 0.18, 0.4, 3, 0.97)
+    hiss = norm(highpass(rng.standard_normal(nb), 3000)) * (t / build_len) ** 3 * 0.25
+    build = at((0, drone, 1.0), (0, heart, 0.9), (0.4, whisper, 0.5), (0, hiss, 1.0))
+    build[-n_of(0.05):] *= np.linspace(1, 0, n_of(0.05))  # cut dead
+
+    # the scare
+    ns = n_of(1.6)
+    ts = np.arange(ns) / SR
+    scream = np.zeros(ns)
+    for f0, v in ((620, ("a", "e")), (480, ("a", "o")), (870, ("e", "i"))):
+        sc = voice(1.6, [(0, f0 * 1.15), (0.1, f0), (1, f0 * 0.7)], list(v), breath=0.8, jitter=0.08, shimmer=0.5, h_start=0.0)
+        scream += norm(sc)
+    scream = np.tanh(norm(scream) * 5) * env_ad(ns, 0.002, 0.7)
+    cluster = np.zeros(ns)
+    for fq in (1046, 1108, 1480, 1568, 2093, 2217):
+        cluster += np.sign(np.sin(2 * np.pi * np.cumsum(fq * (1 + 0.03 * np.sin(2 * np.pi * 31 * ts + fq))) / SR))
+    cluster = norm(bandpass(cluster, 700, 10000)) * env_ad(ns, 0.001, 0.5)
+    boom = np.sin(2 * np.pi * np.cumsum(38 + 140 * np.exp(-ts / 0.025)) / SR) * env_ad(ns, 0.001, 0.6)
+    crack = norm(highpass(rng.standard_normal(ns), 500)) * env_ad(ns, 0.0005, 0.06)
+    hit = at((0, scream, 0.9), (0, cluster, 0.55), (0, boom, 1.0), (0, crack, 0.8))
+    # glitch: stutter little slices of the hit
+    sl = hit[n_of(0.25): n_of(0.31)]
+    glitch = np.concatenate([sl * (0.8 ** i) for i in range(7)])
+    ring = np.sin(2 * np.pi * 4200 * np.arange(n_of(2.5)) / SR) * env_ad(n_of(2.5), 0.05, 1.0) * 0.08  # ringing ears
+    scare = at((0, hit, 1.0), (0.5, glitch, 0.6), (0.4, ring, 1.0))
+    return at((0, build, 0.3), (build_len + 0.35, scare, 1.0))
+
+
 SOUNDS = {
     "doppler_dig_stone_1": lambda: dig_stone(0),
     "doppler_dig_stone_2": lambda: dig_stone(1),
@@ -186,6 +234,7 @@ SOUNDS = {
     **{name: (lambda text=text, k=k: distorted_line(text, k)) for k, (name, text) in enumerate(LINES.items())},
     "doppler_jumpscare_1": lambda: jumpscare(0),
     "doppler_jumpscare_2": lambda: jumpscare(1),
+    "doppler_jumpscare_extra": jumpscare_extra,
 }
 
 
