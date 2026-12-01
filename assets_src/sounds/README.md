@@ -73,7 +73,7 @@ nahrávek, které ale v repozitáři nejsou a nic z nich není použito; zvuky j
 # Doppler (Halloweenský event, postava se teprve staví)
 
 Dvojník, který napodobuje hráče, jen trochu „špatně“: zvuky jsou o kousek níž, jemně se chvějí
-a za každým přijde pozdní tišší a nižší ozvěna. Skript `tools/doppler_sounds.py`, soubory v `doppler/`.
+a za každým přijde pozdní tišší a nižší ozvěna. Skript `tools/doppler_sounds.py` (potřebuje numpy, scipy a program `espeak-ng`), soubory v `doppler/`.
 Ukázka: `doppler_sounds_demo.mp3`.
 
 | Soubor | Zvuk | Z čeho |
@@ -81,7 +81,10 @@ Ukázka: `doppler_sounds_demo.mp3`.
 | `doppler_dig_stone_1–3.ogg` | těžení kamene | upravené `dig_1–3.ogg` hry (Minetest Game, Benboncan, CC BY 3.0) |
 | `doppler_place_1–2.ogg` | pokládání bloku | upravené `place_stone_1–2.ogg` hry (Minetest Game, Mito551, CC BY-SA 3.0) |
 | `doppler_vanish.ogg` | zmizení: poslední zvuk nasátý pozpátku, výdech, cvaknutí | syntéza |
-| `doppler_speak_1–3.ogg` | promluvení: rozbité napodobení lidské řeči s nižším „stínem“ hlasu | syntéza |
+| `doppler_speak_1–3.ogg` | krátké promluvení: „Ahoj.“, „Kdo jsi?“, „Já jsem tady.“ | řeč espeak-ng, zkreslená |
+| `doppler_line_1–6.ogg` | věty: „Ahoj… to jsem já.“, „Proč utíkáš? Jsem přece ty.“, „Postavím to znovu. Líp.“, „Neotáčej se.“, „Tvůj dům… teď je můj.“, „Hraj si se mnou.“ | řeč espeak-ng, zkreslená: hlubší druhý hlas, rozbité rádio, první slovo nasáté pozpátku, ozvěna |
+| `doppler_jumpscare_1.ogg` | jumpscare: krátké nasátí, ostrý disonantní skřek, rána | syntéza |
+| `doppler_jumpscare_2.ogg` | jumpscare s výkřikem „Mám tě!“ | syntéza + zkreslená řeč |
 
 Upravené zvuky z Minetest Game zůstávají pod licencí originálu (CC BY 3.0 / CC BY-SA 3.0), autory je třeba
 uvést v CREDITS hry, až se zvuky zapojí.

@@ -111,6 +111,68 @@ def speak(k=0):
     return ghost_tail(x, 0.16, 0.3, 2, 0.9)
 
 
+# --------------------------------------------------------- spoken sentences ---
+
+LINES = {  # Doppler copies the player and wants to take its place
+    "doppler_line_1": "Ahoj... to jsem já.",
+    "doppler_line_2": "Proč utíkáš? Jsem přece ty.",
+    "doppler_line_3": "Postavím to znovu. Líp.",
+    "doppler_line_4": "Neotáčej se.",
+    "doppler_line_5": "Tvůj dům... teď je můj.",
+    "doppler_line_6": "Hraj si se mnou.",
+}
+
+
+def tts(text, pitch=35, speed=120, voice_name="cs"):
+    """Czech speech from espeak-ng (needs the espeak-ng program)."""
+    raw = subprocess.run(["espeak-ng", "-v", voice_name, "-p", str(pitch), "-s", str(speed), "--stdout", text],
+                         capture_output=True, check=True).stdout
+    wav = os.path.join(OUT, "_tts.wav")
+    with open(wav, "wb") as f:
+        f.write(raw)
+    out = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", wav, "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"],
+                         capture_output=True, check=True).stdout
+    os.remove(wav)
+    return np.frombuffer(out, np.int16).astype(float) / 32768
+
+
+def distorted_line(text, k):
+    x = norm(tts(text, pitch=30 + 5 * (k % 3), speed=115 - 5 * (k % 2)))
+    low = detune(x, 0.62)                 # a deep second voice under it (slower, lower)
+    low = low[: len(x)] if len(low) >= len(x) else np.pad(low, (0, len(x) - len(low)))
+    hi = detune(x, 1.03)[: len(x)]
+    hi = np.pad(hi, (0, len(x) - len(hi)))
+    y = norm(x) + 0.45 * norm(low) + 0.2 * norm(hi)
+    y = np.tanh(norm(bandpass(y, 150, 4500) + 0.4 * y) * 1.8)    # broken radio, a little overdriven
+    crush = 3                                                      # coarse, digital edges
+    y = np.repeat(y[::crush], crush)[: len(y)]
+    y = lowpass(y, 6000)
+    y *= 1 + 0.3 * np.sin(2 * np.pi * (7 + k) * np.arange(len(y)) / SR)
+    pre = reverse_swell(ghost_tail(y[: n_of(0.35)], 0.05, 0.6, 3, 0.95))  # the first word sucked in backwards
+    return ghost_tail(at((0, pre, 0.5), (len(pre) / SR - 0.05, y, 1.0)), 0.2, 0.32, 2, 0.88)
+
+
+# ----------------------------------------------------------------- jumpscare ---
+
+def jumpscare(k=0):
+    """A short rising build, then a loud dissonant screech, a boom and (k=1) a shout."""
+    n = n_of(0.9)
+    t = np.arange(n) / SR
+    screech = np.zeros(n)
+    for f in (880, 932, 1245, 1319, 1760, 1865):   # clashing notes, all at once
+        ph = 2 * np.pi * np.cumsum(f * (1 + 0.02 * np.sin(2 * np.pi * 23 * t + f))) / SR
+        screech += np.sign(np.sin(ph)) * 0.3 + np.sin(2 * ph) * 0.2
+    screech = norm(bandpass(screech, 500, 9000)) * env_ad(n, 0.002, 0.35)
+    burst = norm(highpass(rng.standard_normal(n), 800)) * env_ad(n, 0.001, 0.12)
+    boom = np.sin(2 * np.pi * np.cumsum(45 + 120 * np.exp(-t / 0.03)) / SR) * env_ad(n, 0.001, 0.4)
+    build = reverse_swell(norm(highpass(rng.standard_normal(n_of(0.45)), 2000)))
+    items = [(0, build, 0.35), (0.45, screech, 0.9), (0.45, burst, 0.6), (0.45, boom, 1.0)]
+    if k == 1:
+        shout = distorted_line("Mám tě!", 3)
+        items.append((0.47, np.tanh(norm(shout) * 3), 0.8))
+    return at(*items)
+
+
 SOUNDS = {
     "doppler_dig_stone_1": lambda: dig_stone(0),
     "doppler_dig_stone_2": lambda: dig_stone(1),
@@ -118,9 +180,12 @@ SOUNDS = {
     "doppler_place_1": lambda: place_block(0),
     "doppler_place_2": lambda: place_block(1),
     "doppler_vanish": vanish,
-    "doppler_speak_1": lambda: speak(0),
-    "doppler_speak_2": lambda: speak(1),
-    "doppler_speak_3": lambda: speak(2),
+    "doppler_speak_1": lambda: distorted_line("Ahoj.", 0),
+    "doppler_speak_2": lambda: distorted_line("Kdo jsi?", 1),
+    "doppler_speak_3": lambda: distorted_line("Já jsem tady.", 2),
+    **{name: (lambda text=text, k=k: distorted_line(text, k)) for k, (name, text) in enumerate(LINES.items())},
+    "doppler_jumpscare_1": lambda: jumpscare(0),
+    "doppler_jumpscare_2": lambda: jumpscare(1),
 }
 
 
