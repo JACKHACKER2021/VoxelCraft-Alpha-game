@@ -4805,6 +4805,17 @@ PlayerPose Session::pose() const {
 
 Precipitation Session::precipitation() const {
     if (world_ != &overworld_) return Precipitation::None;
+    if (kFeatures310) {
+        // 3.1.0: snow only where the land is snowy (the taiga, the mountains, the ice plains, the Dappled
+        // Forest), rain elsewhere, nothing in the desert (its sandstorms come later); the season does not
+        // change where it snows.
+        const BiomeDef* b = overworld_.biomeAt((int)std::floor(player_.pos.x), (int)std::floor(player_.pos.z));
+        if (!b) return Precipitation::Rain;
+        if (b->cactusDensity > 0 || b->id == "desert") return Precipitation::None;
+        if (b->freeze || b->id == "snowy_taiga" || b->id == "ice_plains" || b->id == "mountains" || b->id == "dappled_forest")
+            return Precipitation::Snow;
+        return Precipitation::Rain;
+    }
     if ((settings_.addonWinter && !kFeatures260) || snowySeason(settings_.season)) return Precipitation::Snow;  // a white winter everywhere (2.6.0: the season only)
     const int x = (int)std::floor(player_.pos.x), z = (int)std::floor(player_.pos.z);
     const BiomeDef* b = overworld_.biomeAt(x, z);
@@ -4829,7 +4840,9 @@ void Session::updateWeather(float dt) {
         state_.weatherTimer = state_.raining ? 120.0f + r % 240 : 300.0f + r % 900;
     }
     const Precipitation kind = precipitation();
-    const bool falling = (state_.raining || (settings_.addonWinter && !kFeatures260) || snowySeason(settings_.season)) && kind != Precipitation::None;
+    // 3.1.0: at Christmas and on New Year's Eve it snows all the time, but only in the snowy lands.
+    const bool falling = (state_.raining || (settings_.addonWinter && !kFeatures260) ||
+                          (snowySeason(settings_.season) && (!kFeatures310 || kind == Precipitation::Snow))) && kind != Precipitation::None;
     updateSnowCover(dt, falling && kind == Precipitation::Snow);
     if (falling && kind == Precipitation::Rain && world_ == &overworld_) {
         // 1.7.2 build 3: rain sets concrete powder that lies under the open sky.
@@ -4887,7 +4900,8 @@ void Session::updateSnowCover(float dt, bool snowing) {
         } else if (below == SNOW_LAYER || here == SNOW_LAYER) {
             const int sy = here == SNOW_LAYER ? y : y - 1;
             const BiomeDef* b = w.biomeAt(x, z);
-            const bool cold = (settings_.addonWinter && !kFeatures260) || snowySeason(settings_.season) || (b && (b->freeze || b->id == "snowy_taiga" || b->id == "ice_plains" || b->id == "dappled_forest"));
+            const bool cold = (settings_.addonWinter && !kFeatures260) || (snowySeason(settings_.season) && !kFeatures310) ||
+                              (b && (b->freeze || b->id == "snowy_taiga" || b->id == "ice_plains" || b->id == "dappled_forest" || (kFeatures310 && b->id == "mountains")));  // 3.1.0: snow lies only in snowy lands
             if (!cold) w.setBlock(x, sy, z, AIR);
         }
     }
