@@ -66,6 +66,37 @@ const DailyReward& dailyReward(int day) {
     return kDays[std::clamp(day, 1, 7) - 1];
 }
 
+const DailyReward& dailyReward(int day, int season) {
+    // Halloween: sweets, pumpkins and the dark things of the night; Christmas: gifts and gingerbread;
+    // New Year's Eve: party things and a big last day. Day 7 brings the season's addon for 8 hours.
+    static const DailyReward kHalloween[7] = {
+        {60, 0, {{LOLLIPOP, 3}}, false},          {80, 0, {{CARAMEL, 4}}, false},
+        {100, 0, {{JACK_LANTERN, 2}}, false},     {60, 1, {{COBWEB, 6}}, false},
+        {150, 0, {{BAT_LANTERN, 3}}, false},      {200, 0, {{GRAVESTONE, 2}}, false},
+        {450, 1, {{JACK_LANTERN + 2, 1}}, true},
+    };
+    static const DailyReward kChristmas[7] = {
+        {60, 0, {{GINGERBREAD, 4}}, false},       {80, 0, {{CANDY_CANE, 4}}, false},
+        {100, 0, {{STRING_LIGHTS, 6}}, false},    {60, 1, {{STOCKING, 1}}, false},
+        {150, 0, {{GIFT_BOX, 2}}, false},         {200, 0, {{XMAS_TREE, 1}}, false},
+        {450, 1, {{SLED, 1}}, true},
+    };
+    static const DailyReward kNewYear[7] = {
+        {60, 0, {{PARTY_POPPER, 4}}, false},      {80, 0, {{BALLOON, 3}}, false},
+        {100, 0, {{CONFETTI_BLOCK, 8}}, false},   {60, 1, {{PARTY_LANTERN, 4}}, false},
+        {150, 0, {{CAKE, 1}}, false},             {200, 0, {{BALLOON + 2, 3}}, false},
+        {500, 1, {{PARTY_POPPER, 8}}, true},
+    };
+    const int d = std::clamp(day, 1, 7) - 1;
+    if (!kFeatures310) return dailyReward(day);
+    switch (season) {
+        case 1: return kHalloween[d];
+        case 2: return kChristmas[d];
+        case 3: return kNewYear[d];
+        default: return dailyReward(day);
+    }
+}
+
 int nextRewardDay(const Profile& p, int today) {
     if (p.lastRewardDay == today) return 0;
     // Yesterday continues the streak; a missed day starts it again.
@@ -73,10 +104,10 @@ int nextRewardDay(const Profile& p, int today) {
     return continues ? p.rewardStreak % 7 + 1 : 1;
 }
 
-std::string claimDailyReward(Profile& p, int today, long long now, uint32_t seed) {
+std::string claimDailyReward(Profile& p, int today, long long now, uint32_t seed, int season) {
     int day = nextRewardDay(p, today);
     if (!day) return "";
-    const DailyReward& r = dailyReward(day);
+    const DailyReward& r = dailyReward(day, season);
     p.rewardStreak = day;
     p.lastRewardDay = today;
     int coins = r.coins * (isVip(p, now) ? 2 : 1);
@@ -87,7 +118,9 @@ std::string claimDailyReward(Profile& p, int today, long long now, uint32_t seed
     if (r.spins) text += ", " + tr("točení navíc");
     if (!r.items.empty()) text += ", " + tr("věci do příštího světa");
     if (r.addon) {
-        const char* a = kAddons[mix(seed) % 3];
+        // 3.1.0: a holiday's last day brings that holiday's addon.
+        const char* a = kFeatures310 && season == 1 ? kAddons[1] : kFeatures310 && season == 2 ? kAddons[0]
+                      : kFeatures310 && season == 3 ? kAddons[2] : kAddons[mix(seed) % 3];
         grantFor(p, a, now, 8 * 3600);
         text += ", " + trf("doplněk na 8 hodin: {0}", {tr(addonName(a))});
     }

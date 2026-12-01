@@ -170,6 +170,18 @@ int main(int argc, char** argv) {
     shot("18b_store_vip");
     tap(490, 44);  // Odměny
     shot("18c_store_rewards");
+    if (kFeatures310) {
+        // 3.1.0: the holidays' own reward tracks.
+        const char* names[4] = {"", "halloween", "christmas", "newyear"};
+        tap(412, 44);  // Odměny (in this edition the tab sits further left)
+        for (int k = 1; k <= 3; ++k) {
+            game.seasonOverride_ = k;
+            frames(20);
+            shot((std::string("18e_rewards_") + names[k]).c_str());
+        }
+        game.seasonOverride_ = -1;
+        frames(2);
+    }
     tap(150, 140);  // Vyzvednout odměnu
     tap(455, 225);  // Roztočit
     frames(90);

@@ -4640,16 +4640,56 @@ void Game::rewardsPage(float x, float y, float w, float h) {
 
     // Daily rewards: a track of 7 days; missing a day starts it again.
     const float leftW = std::floor(w * 0.56f);
-    ui_.frame(x, y, leftW, h, kPanelInner, kSeparator);
-    ui_.text(x + 6, y + 5, "Denní odměny", kTitle, 1, false);
+    // 3.1.0: the holidays dress the track up and bring their own rewards: Halloween in the dark (bats, pumpkin
+    // light, the picture now and then breaking up), Christmas in green and red under snow, New Year's Eve in
+    // night blue and gold with fireworks.
+    const int season = kFeatures310 ? (int)playSettings().season : 0;
+    struct Look { Color panel, border, card, today, todayBorder, title; const char* name; };
+    static const Look kLooks[4] = {
+        {kPanelInner, kSeparator, kField, kGreen, kGreenBorder, kTitle, "Denní odměny"},
+        {{0.07f, 0.04f, 0.09f, 1}, {0.85f, 0.42f, 0.08f, 1}, {0.12f, 0.07f, 0.14f, 1}, {0.55f, 0.22f, 0.04f, 1}, {1.0f, 0.62f, 0.15f, 1}, {1.0f, 0.62f, 0.15f, 1}, "Halloweenské odměny"},
+        {{0.06f, 0.2f, 0.1f, 1}, {0.75f, 0.12f, 0.12f, 1}, {0.04f, 0.13f, 0.07f, 1}, {0.7f, 0.12f, 0.12f, 1}, {1.0f, 0.85f, 0.4f, 1}, {1.0f, 0.95f, 0.85f, 1}, "Vánoční odměny"},
+        {{0.04f, 0.06f, 0.16f, 1}, {0.85f, 0.7f, 0.25f, 1}, {0.06f, 0.08f, 0.22f, 1}, {0.55f, 0.42f, 0.08f, 1}, {1.0f, 0.88f, 0.4f, 1}, {1.0f, 0.86f, 0.4f, 1}, "Silvestrovské odměny"},
+    };
+    const Look& look = kLooks[std::clamp(season, 0, 3)];
+    ui_.frame(x, y, leftW, h, look.panel, look.border);
+    const float t = (float)now_;
+    if (season == 1) {
+        // Bats flitting across, pumpkin light at the bottom, and a dark band glitching through now and then.
+        for (int i = 0; i < 6; ++i) {
+            const float bx = x + std::fmod(i * 61.0f + t * (14 + i * 3), leftW - 10), byy = y + 12 + std::fmod(i * 37.0f, h * 0.5f) + std::sin(t * 4 + i) * 3;
+            const float flap = std::sin(t * 18 + i) > 0 ? 2 : 0;
+            ui_.fill(bx, byy, 3, 2, {0.02f, 0.01f, 0.03f, 1});
+            ui_.fill(bx - 3, byy - flap, 3, 1, {0.02f, 0.01f, 0.03f, 1});
+            ui_.fill(bx + 3, byy - flap, 3, 1, {0.02f, 0.01f, 0.03f, 1});
+        }
+        for (int i = 0; i < 9; ++i) ui_.fill(x + 8 + i * (leftW - 16) / 8, y + h - 5, 3, 3, {1.0f, 0.5f, 0.1f, 0.5f + 0.4f * std::sin(t * 3 + i)});
+        if (std::fmod(t, 4.0f) < 0.12f) ui_.fill(x, y + std::fmod(t * 97, h - 8), leftW, 4, {0.6f, 0.1f, 0.5f, 0.35f});
+    } else if (season == 2) {
+        for (int i = 0; i < 22; ++i) {  // snow falling
+            const float sx = x + std::fmod(i * 47.0f + std::sin(t + i) * 6, leftW - 4), sy = y + std::fmod(i * 29.0f + t * (12 + i % 5 * 3), h - 4);
+            ui_.fill(sx, sy, i % 3 ? 1 : 2, i % 3 ? 1 : 2, {1, 1, 1, 0.8f});
+        }
+    } else if (season == 3) {
+        for (int k = 0; k < 3; ++k) {  // fireworks bursting
+            const float local = std::fmod(t + k * 0.9f, 2.7f), r = local * 14;
+            const int round = (int)((t + k * 0.9f) / 2.7f);
+            const float cx0 = x + 20 + (float)(hash3(k, round, 31, 3) % 1000) / 1000 * (leftW - 40), cy0 = y + 20 + (float)(hash3(k, round, 32, 3) % 1000) / 1000 * (h * 0.4f);
+            static const Color kFire[3] = {{1, 0.85f, 0.35f, 1}, {0.5f, 0.8f, 1, 1}, {1, 0.45f, 0.6f, 1}};
+            Color c = kFire[(k + round) % 3];
+            c.a = std::max(0.0f, 1 - local / 2.2f);
+            for (int s = 0; s < 12; ++s) ui_.fill(cx0 + std::cos(s * 0.5236f) * r, cy0 + std::sin(s * 0.5236f) * r + local * local * 2, 2, 2, c);
+        }
+    }
+    ui_.text(x + 6, y + 5, look.name, look.title, 1, false);
     const int next = nextRewardDay(profile_, today);
     const int claimedUpTo = next ? next - 1 : profile_.rewardStreak;
     const float gap = 3, cw = std::floor((leftW - 12 - 6 * gap) / 7), ch = 50;
     for (int d = 1; d <= 7; ++d) {
-        const DailyReward& r = dailyReward(d);
+        const DailyReward& r = dailyReward(d, season);
         float cx = x + 6 + (d - 1) * (cw + gap), cy = y + 18;
         bool claimed = d <= claimedUpTo, isToday = d == next;
-        ui_.frame(cx, cy, cw, ch, isToday ? kGreen : claimed ? kButton : kField, isToday ? kGreenBorder : kSeparator);
+        ui_.frame(cx, cy, cw, ch, isToday ? look.today : claimed ? kButton : look.card, isToday ? look.todayBorder : look.border);
         ui_.textCentered(cx + cw / 2, cy + 3, trf("Den {0}", {std::to_string(d)}), d == 7 ? kGold : kTextBright);
         ui_.icon(cx + cw / 2 - 10, cy + 16, Font::Coin, kGold);
         ui_.text(cx + cw / 2 - 1, cy + 16, std::to_string(r.coins), kGold, 1, false);
@@ -4661,7 +4701,7 @@ void Game::rewardsPage(float x, float y, float w, float h) {
     }
     float by = y + 18 + ch + 6;
     if (ui_.button(x + 6, by, leftW - 12, 20, next ? "Vyzvednout odměnu" : "Zítra další odměna", next > 0, true)) {
-        std::string text = claimDailyReward(profile_, today, nowS, seed);
+        std::string text = claimDailyReward(profile_, today, nowS, seed, season);
         if (!text.empty()) {
             profile_.save(profilePath_);
             playSound(Sound::Coin);

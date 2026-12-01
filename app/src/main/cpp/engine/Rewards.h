@@ -25,10 +25,12 @@ struct DailyReward {
     bool addon = false;                          // a random addon for 8 hours
 };
 const DailyReward& dailyReward(int day);         // day 1..7
+// 3.1.0: the holidays have their own track (season: 1 Halloween, 2 Christmas, 3 New Year's Eve; 0 the usual one).
+const DailyReward& dailyReward(int day, int season);
 // Which day of the track today's claim would be (1..7), or 0 if it was claimed today.
 int nextRewardDay(const Profile& p, int today);
 // Claims today's reward; returns a short description (Czech key with values), or "" if already claimed.
-std::string claimDailyReward(Profile& p, int today, long long now, uint32_t seed);
+std::string claimDailyReward(Profile& p, int today, long long now, uint32_t seed, int season = 0);
 
 enum class WheelPrize { Coins10, Coins50, Coins100, Coins250, Coins500, Vip, Skin, Addon, Code, Count };
 struct WheelSegment {
