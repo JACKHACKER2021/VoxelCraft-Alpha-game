@@ -44,7 +44,7 @@ namespace vc {
 namespace vc {
 
 namespace {
-const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 5" : "VoxelCraft 3.0.1";
+const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 6" : "VoxelCraft 3.0.1";
 
 // Splash texts under the logo; a different one every time the title screen opens.
 const char* const kSplashes[] = {
@@ -562,10 +562,16 @@ void Game::updateMusic(float dt) {
             else if (stone >= 6) context = "stone";
         }
         if (kFeatures310 && context == "overworld") {
-            // 3.1.0: biomes with songs of their own: the Dappled Forest and the desert.
+            // 3.1.0: biomes with songs of their own: the Dappled Forest, the desert, the taiga, the mountains,
+            // the ice plains and the ocean.
             if (const BiomeDef* bio = w.biomeAt(px, pz)) {
-                if (bio->id == "dappled_forest") context = "dappled_forest";
-                else if (bio->id == "desert") context = "desert";
+                const std::string& id = bio->id;
+                if (id == "dappled_forest") context = "dappled_forest";
+                else if (id == "desert") context = "desert";
+                else if (id.find("taiga") != std::string::npos) context = "taiga";
+                else if (id == "mountains") context = "mountains";
+                else if (id.find("ice") != std::string::npos || id.find("frozen") != std::string::npos) context = "ice";
+                else if (id.find("ocean") != std::string::npos) context = "ocean";
             }
         }
     }
@@ -652,7 +658,8 @@ void Game::updateMusic(float dt) {
         return;
     }
     // 3.1.0: the stone and the deep rock have songs of their own (a player's own "stone" / "deepstone" tracks win).
-    if (context == "stone" || context == "deepstone" || context == "dappled_forest" || context == "desert") {
+    if (context == "stone" || context == "deepstone" || context == "dappled_forest" || context == "desert" || context == "taiga" ||
+        context == "mountains" || context == "ice" || context == "ocean") {
         std::string own = findMusic(context);
         play(own.empty() ? "asset:music/" + context + ".mp3" : own, true);
         return;
