@@ -1966,7 +1966,14 @@ static int testMusic() {
     frames(30);
     CHECK(played.back().first.empty());  // a short silence when the world opens
     frames(150);
-    CHECK(game.musicSource() == "asset:music/overworld.mp3" && played.back().second);  // 2.6.0: it loops
+    {
+        // 2.6.0: it loops. 3.1.0: the Overworld's song, or the song of the biome the world starts in.
+        static const char* const kSongs[] = {"overworld", "dappled_forest", "desert", "taiga", "mountains", "ice", "ocean", "stone", "deepstone"};
+        bool known = false;
+        for (const char* k : kSongs) known |= game.musicSource() == std::string("asset:music/") + k + ".mp3";
+        if (!known) std::printf("music: unexpected song %s\n", game.musicSource().c_str());
+        CHECK(known && (kFeatures310 || game.musicSource() == "asset:music/overworld.mp3") && played.back().second);
+    }
     game.onTextResult(12, "asset:music/overworld.mp3");  // (a song that ends anyway: straight on, no pause)
     frames(60 * 2);
     std::printf("music: after the Overworld song comes %s\n", game.musicSource().c_str());
