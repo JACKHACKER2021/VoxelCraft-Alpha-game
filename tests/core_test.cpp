@@ -620,7 +620,7 @@ static int testJsonAndPacks() {
     GenConfig round = GenConfig::fromJson(def.toJson(), &warn);
     CHECK(warn.empty() && round.biomes.size() == 8 && round.biomes[2].surface == def.biomes[2].surface);
     std::printf("recipes: %zu shaped, %zu shapeless\n", RecipeBook::defaults().shaped.size(), RecipeBook::defaults().shapeless.size());
-    CHECK(RecipeBook::defaults().shaped.size() == 12 + 35 + 6 + 2 + 16 + 6 + 24 + 16 + 3 + 10 + 12 + 5 + 3 + 8 + 7 + 1 + 10 + 33 + 16 + 11 + 7 + 18 + 8 + 2 + 5 + (kFeatures250 ? 3 : 0) + (kFeatures260 ? 4 : 0) + (kFeatures270 ? 7 - 5 : 0) + (kFeatures280 ? 2 : 0) + (kFeatures290 ? 4 : 0) && RecipeBook::defaults().shapeless.size() == 2 + 4 + 1 + 1 + 6 + 1 + 1 + 3 + 1 + 3 + 3 + 1 + 2 + 49 + 1 + 1 + 4 + (kFeatures250 ? 3 : 0) + (kFeatures260 ? 10 : 0) + (kFeatures270 ? 1 : 0));  // 1.8.0: concrete, gray planks, 10 stairs and slabs  // 1.5.7: + book and quill; 1.6.0: + 3: torch, shield, lamp; crimson planks  // 1.5.1: no planks from Eye Logs  // 2.7.0: +7 (wallet, backpacks) -5 (iron things no longer made)
+    CHECK(RecipeBook::defaults().shaped.size() == 12 + 35 + 6 + 2 + 16 + 6 + 24 + 16 + 3 + 10 + 12 + 5 + 3 + 8 + 7 + 1 + 10 + 33 + 16 + 11 + 7 + 18 + 8 + 2 + 5 + (kFeatures250 ? 3 : 0) + (kFeatures260 ? 4 : 0) + (kFeatures270 ? 7 - 5 : 0) + (kFeatures280 ? 2 : 0) + (kFeatures290 ? 4 : 0) + (kFeatures310 ? 1 : 0) && RecipeBook::defaults().shapeless.size() == 2 + 4 + 1 + 1 + 6 + 1 + 1 + 3 + 1 + 3 + 3 + 1 + 2 + 49 + 1 + 1 + 4 + (kFeatures250 ? 3 : 0) + (kFeatures260 ? 10 : 0) + (kFeatures270 ? 1 : 0));  // 1.8.0: concrete, gray planks, 10 stairs and slabs  // 1.5.7: + book and quill; 1.6.0: + 3: torch, shield, lamp; crimson planks  // 1.5.1: no planks from Eye Logs  // 2.7.0: +7 (wallet, backpacks) -5 (iron things no longer made)
 
     // Biomes really show up in the world: deserts are sandy, forests have trees.
     World w(1234, Dimension::Overworld);
@@ -4433,7 +4433,7 @@ static int testWorld159() {
         for (int i = 0; i < kCreativeItemCount; ++i) ironGone += isIronThing(kCreativeItems[i]);
     for (int c = 0; c < CatCount; ++c)
         for (ItemId id : creativeCategoryItems(c)) CHECK(!isIronThing(id));
-    CHECK(total + ironGone == (size_t)kCreativeItemCount + 7 + (kFeatures250 ? 6 : 0) + (kFeatures260 ? 15 : 0) + (kFeatures270 ? 14 : 0) + (kFeatures280 ? 4 : 0) + (kFeatures310 ? 5 : 0) && creativeGroup(STAINED_GLASS) && !creativeGroup(STONE));
+    CHECK(total + ironGone == (size_t)kCreativeItemCount + 7 + (kFeatures250 ? 6 : 0) + (kFeatures260 ? 15 : 0) + (kFeatures270 ? 14 : 0) + (kFeatures280 ? 4 : 0) + (kFeatures310 ? 6 : 0) && creativeGroup(STAINED_GLASS) && !creativeGroup(STONE));
     return 0;
 }
 

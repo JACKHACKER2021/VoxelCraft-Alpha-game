@@ -737,6 +737,7 @@ const TileSource kSources[] = {
     /* firework_green   */ {-1, "items", {"vc_firework_rocket_green"}, 0},
     /* fw_launcher      */ {-1, "blocks", {"vc_firework_launcher"}, 0},
     /* fw_launcher_top  */ {-1, "blocks", {"vc_firework_launcher_top"}, 0},
+    /* powerstone_apple */ {-1, "items", {"vc_powerstone_apple"}, 0},
 };
 static_assert(sizeof(kSources) / sizeof(kSources[0]) == T_COUNT, "a texture source for every tile");
 

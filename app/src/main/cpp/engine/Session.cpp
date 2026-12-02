@@ -768,6 +768,7 @@ void Session::explode(const Vec3& c, float radius, bool nuke) {
     float d = to.length();
     if (d < reach) {
         float power = 1 - d / reach;
+        damageCause(nuke ? "Atomová TNT tě vyhodila do vzduchu" : "Vybuchla ti TNT");
         hurt(power * (nuke ? 60.0f : 20.0f), true, true);
         player_.vel = player_.vel + to.normalized() * (power * 14) + Vec3(0, power * 6, 0);
     }
@@ -1044,6 +1045,7 @@ void Session::updateDoppel(float dt) {
             doppel_.pos.y = (float)groundAt((int)std::floor(doppel_.pos.x), (int)std::floor(doppel_.pos.z));
         }
         if (d < 1.6f) {
+            damageCause("Dvojník tě dostal");
             hurt(4, true, true);
             vanish();
         } else if (doppel_.time > 12) {
@@ -1459,7 +1461,7 @@ void Session::updateExperiments20(float dt) {
             lightningFlash_ = std::clamp(1.2f - far / 60, 0.4f, 1.0f);
             thunderIn_ = far / 34.0f;  // about the speed of sound, scaled to the game
             if (w.getBlock(x, y, z) == AIR && isSolid(w.getBlock(x, y - 1, z)) && fireRandom() < 0.5f) w.setBlock(x, y, z, FIRE);
-            if ((Vec3(x + 0.5f, (float)y, z + 0.5f) - player_.pos).length() < 2.5f) hurt(5, true, true);
+            if ((Vec3(x + 0.5f, (float)y, z + 0.5f) - player_.pos).length() < 2.5f) damageCause("Zasáhl tě blesk"), hurt(5, true, true);
         }
     }
     if (info_.expStars && dayLight_ < 0.35f && !state_.raining && (starTimer_ -= dt) <= 0) {
@@ -1709,11 +1711,16 @@ void Session::teleport(const Vec3& pos) {
 }
 
 void Session::kill() {
-    if (!dead_) hurt(1e6f, true);
+    if (!dead_) damageCause("Zabil tě příkaz /kill"), hurt(1e6f, true);
 }
 
 void Session::respawn() {
     riding_ = -1;
+    if (dead_) {
+        const std::string key = deathKey_;
+        deathKey_ = "Zemřel jsi", deathArg_.clear();  // 3.1.0: the next death names its own cause
+        (void)key;
+    }
     if (dead_) journal("death:" + std::to_string((int)state_.dayTime) + ":" + std::to_string((int)player_.pos.x), "Zemřel jsem na X {0}, Z {1}.",
                        {std::to_string((int)std::floor(player_.pos.x)), std::to_string((int)std::floor(player_.pos.z))});
     if (survival() && !info_.keepInventory && dead_) {
@@ -2314,6 +2321,7 @@ bool Session::shieldBlocks(const Vec3& push) {
 void Session::hurtByPlayer(float damage, const Vec3& knock) {
     if (!survival() || dead_) return;
     if (shieldBlocks(knock)) return;
+    damageCause("Zabil tě jiný hráč");
     hurt(damage, false, true);
     player_.vel = player_.vel + knock;
 }
@@ -2427,6 +2435,7 @@ void Session::updateFireballs(float dt) {
             const Vec3 p = player_.pos;
             if (std::fabs(next.x - p.x) < 0.55f && std::fabs(next.z - p.z) < 0.55f && next.y > p.y - 0.2f && next.y < p.y + 2.0f) {
                 if (survival() && !dead_ && !shieldBlocks(f.vel)) {
+                    damageCause("Zasáhla tě ohnivá koule");
                     hurt(f.damage, false, true);
                     player_.vel = player_.vel + Vec3(f.vel.x, 0, f.vel.z).normalized() * 3.5f + Vec3(0, 2.5f, 0);
                 }
@@ -2626,6 +2635,7 @@ void Session::updateMobs(float dt) {
                 player_.vel = player_.vel + e.knock * 0.3f;  // pushed back a little
                 continue;
             }
+            damageCause("Zabil tě tvor: {0}", mobInfo(e.type).name);
             hurt(e.damage, false, true);
             player_.vel = player_.vel + e.knock;
         } else if (e.kind == MobEvent::Barter) {
@@ -2682,7 +2692,7 @@ void Session::updateMobs(float dt) {
             if (d < 10 && survival() && !dead_) {
                 const Vec3 push = Vec3(away.x, 0, away.z).normalized() * (14.0f - d) + Vec3(0, 7, 0);
                 if (shieldBlocks(push)) player_.vel = player_.vel + push * 0.4f;
-                else hurt(e.damage, false, true), player_.vel = player_.vel + push;
+                else damageCause("Zabil tě tvor: {0}", mobInfo(e.type).name), hurt(e.damage, false, true), player_.vel = player_.vel + push;
             }
         } else if (e.kind == MobEvent::BossSummon && e.type == MobType::SkyGuardian) {
             // 1.9.5: the Sky Guardian calls two Reach Stalkers out of the air.
@@ -3396,6 +3406,14 @@ void Session::useItem(const RayHit& hit) {
         if (held.id == RAW_BEEF) food = 3, saturation = 1.8f;
         if (held.id == STEAK) food = 8, saturation = 12.8f;
         if (held.id == MILK_BUCKET) food = 3, saturation = 2;
+        if (held.id == POWERSTONE_APPLE) {
+            // 3.1.0: charged with powerstone: heals at once, then mends and runs faster for 20 seconds; eaten even when full.
+            food = 4, saturation = 9.6f;
+            state_.health = std::min(20.0f, state_.health + 6);
+            powerApple_ = 20;
+            particles_.spawnBurst(*world_, (int)std::floor(player_.pos.x), (int)std::floor(player_.pos.y + 1), (int)std::floor(player_.pos.z), POWERSTONE_DUST);
+            if (state_.food >= kMaxFood && survival()) state_.inventory.removeOne(state_.selectedSlot), hand_.use(), sound(Sound::Eat);
+        }
         const bool milk = held.id == MILK_BUCKET;
         if (state_.food < kMaxFood || !survival()) {
             state_.food = std::min(kMaxFood, state_.food + food);
@@ -3856,6 +3874,10 @@ void Session::hurt(float amount, bool ignoreCooldown, bool armorHelps) {
     hurtFlash_ = 0.35f;
     if (state_.health <= 0) {
         dead_ = true;
+        // 3.1.0: what the death screen tells: the cause, the place and the day.
+        deathPos_ = player_.pos;
+        deathPlace_ = world_->placeName((int)std::floor(player_.pos.x), (int)std::floor(player_.pos.z));
+        deathDay_ = (int)(state_.dayTime / 24000.0) + 1;
         if (world_ == &overworld_) {  // a skull on the map where it happened
             state_.hasDeath = true;
             state_.deathX = (int)std::floor(player_.pos.x);
@@ -3864,6 +3886,8 @@ void Session::hurt(float amount, bool ignoreCooldown, bool armorHelps) {
         cancelTouches();
     }
 }
+
+std::string Session::deathText() const { return trf(deathKey_, {tr(deathArg_)}); }
 
 void Session::updateSurvival(float dt, bool jumped) {
     hurtCooldown_ = std::max(0.0f, hurtCooldown_ - dt);
@@ -3881,7 +3905,7 @@ void Session::updateSurvival(float dt, bool jumped) {
         (world_->getBlock((int)std::floor(player_.pos.x), (int)std::floor(player_.pos.y - 0.05f), (int)std::floor(player_.pos.z)) == HONEY_BLOCK ||
          world_->getBlock((int)std::floor(player_.pos.x), (int)std::floor(player_.pos.y - 0.05f), (int)std::floor(player_.pos.z)) == AMBER_RESIN))
         player_.landedFall = 0;  // 1.9.5 build 3: honey catches every fall; 2.2.0: amber resin too
-    if (player_.landedFall > 3) hurt(std::ceil(player_.landedFall - 3), true, true);
+    if (player_.landedFall > 3) damageCause("Spadl jsi z velké výšky ({0} bloků)", std::to_string((int)player_.landedFall)), hurt(std::ceil(player_.landedFall - 3), true, true);
     {
         // 2.2.0: thin ice holds a moment, then gives way under whoever stands on it.
         const int ix = (int)std::floor(player_.pos.x), iy = (int)std::floor(player_.pos.y - 0.05f), iz = (int)std::floor(player_.pos.z);
@@ -3909,15 +3933,16 @@ void Session::updateSurvival(float dt, bool jumped) {
             thinIceTimer_ = 0;
         }
     }
-    if (player_.inLava) hurt(4, false, true);
+    if (player_.inLava) damageCause("Spálila tě láva"), hurt(4, false, true);
     if (player_.touches(*world_, FIRE) || player_.touches(*world_, CAMPFIRE)) {
+        damageCause("Uhořel jsi v ohni");
         hurt(1, false, true);  // 1.9.0: burns
         burning_ = 3;
     }
     if (burning_ > 0) {
         // Still on fire for a moment after stepping out, unless in water.
         burning_ = player_.eyeInWater(*world_) || player_.inWater ? 0 : burning_ - dt;
-        if (burning_ > 0 && std::fmod(burning_, 1.0f) < dt) hurt(1, true, true);
+        if (burning_ > 0 && std::fmod(burning_, 1.0f) < dt) damageCause("Uhořel jsi"), hurt(1, true, true);
     }
     // 2.5.0: the cactus is thinner than a block (its collision box is inset), so the player stopped
     // against it before reaching the block: look a little further out.
@@ -3932,10 +3957,11 @@ void Session::updateSurvival(float dt, bool jumped) {
                         if (world_->getBlock(px + dx, py + dy, pz + dz) == CACTUS) away = away - Vec3((float)dx, 0, (float)dz);
             if (away.length() > 0) player_.vel = player_.vel + away.normalized() * 4.0f + Vec3(0, 2.5f, 0);
         }
+        damageCause("Upíchal tě kaktus");
         hurt(1);
         achieve("cactus");
     }
-    if (player_.pos.y < -20) hurt(4);
+    if (player_.pos.y < -20) damageCause("Spadl jsi ze světa"), hurt(4);
     updateTemperature(dt);
 
     // Breath
@@ -3943,6 +3969,7 @@ void Session::updateSurvival(float dt, bool jumped) {
         state_.air = std::max(0.0f, state_.air - dt);
         if (state_.air <= 0 && (drownTimer_ += dt) >= 1) {
             drownTimer_ = 0;
+            damageCause("Utopil ses");
             hurt(2, true);
         }
     } else {
@@ -4186,6 +4213,13 @@ void Session::update(float dt, double time, float guiW, float guiH, const Settin
     // 1.9.5 build 3: honey is sticky underfoot.
     const bool onHoney = world_->getBlock((int)std::floor(player_.pos.x), (int)std::floor(player_.pos.y - 0.05f), (int)std::floor(player_.pos.z)) == HONEY_BLOCK;
     player_.speedMul = (onHoney ? 0.4f : 1.0f) * settings.devSpeed * (survival() && temperatureLevel() <= -1 ? (temperatureLevel() == -2 ? 0.78f : 0.9f) : 1.0f);
+    if (kFeatures310 && powerApple_ > 0 && !dead_) {
+        // 3.1.0: the powerstone apple's charge: faster, and half a heart back every second and a half.
+        const float before = powerApple_;
+        powerApple_ = std::max(0.0f, powerApple_ - dt);
+        player_.speedMul *= 1.25f;
+        if (survival() && std::floor(before / 1.5f) != std::floor(powerApple_ / 1.5f)) state_.health = std::min(20.0f, state_.health + 1);
+    }
     if (sporeSlow_ > 0) sporeSlow_ -= dt, player_.speedMul *= 0.5f;  // 2.6.0: in a cloud of spores
     if (kFeatures260 && player_.touches(*world_, COBWEB, 0.0f)) player_.speedMul *= 0.25f;  // 2.6.0: stuck in a cobweb
     if (kFeatures260 && state_.inventory.slots[state_.selectedSlot].id == SLED && player_.onGround && !player_.flying) {

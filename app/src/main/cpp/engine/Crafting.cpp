@@ -111,6 +111,15 @@ const RecipeBook& RecipeBook::defaults() {
             if (Json::parse(text, j, err)) b.addJson(j);
         }
         steelInsteadOfIron(b);
+        if (kFeatures310) {
+            // 3.1.0: the powerstone apple: an apple in a ring of powerstone dust.
+            ShapedRecipe r;
+            r.w = r.h = 3;
+            r.cells.assign(9, (ItemId)POWERSTONE_DUST);
+            r.cells[4] = APPLE;
+            r.result = {POWERSTONE_APPLE, 1};
+            b.shaped.push_back(r);
+        }
         return b;
     }();
     return book;

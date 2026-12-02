@@ -270,6 +270,8 @@ private:
     int creatorMode_ = 0, creatorFood_ = 0, creatorStack_ = 64, creatorSpawn_ = 1, creatorDrop_ = 0, creatorShape_ = -1;
     std::vector<std::array<int, 6>> creatorBoxes_;  // the model's boxes: x, y, z, width, height, depth (pixels)
     int creatorBox_ = 0, creatorAxis_ = 0;
+    float creatorYaw_ = 0.7f, creatorPitch_ = 0.45f;  // 3.1.0: the 3D preview of a model, turned by dragging
+    void drawModel3D(float x, float y, float w, float h);
     void creatorModelTexture();             // fits the model's texture to its boxes
     std::vector<uint32_t> creatorModelPix_;  // the model's own texture (its box layout), painted
     int creatorModelW_ = 0, creatorModelH_ = 0;

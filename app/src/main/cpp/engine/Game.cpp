@@ -44,7 +44,7 @@ namespace vc {
 namespace vc {
 
 namespace {
-const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 8" : "VoxelCraft 3.0.1";
+const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 9" : "VoxelCraft 3.0.1";
 
 // Splash texts under the logo; a different one every time the title screen opens.
 const char* const kSplashes[] = {
@@ -4313,9 +4313,23 @@ void Game::structuresScreen() {
 
 void Game::deathScreen() {
     const float W = ui_.width(), H = ui_.height();
-    ui_.fill(0, 0, W, H, {0.5f, 0, 0, 0.45f});
-    ui_.textCentered(W / 2, H * 0.22f, "Zemřel jsi!", {1, 1, 1, 1}, 3);
-    float bw = 200, bx = (W - bw) / 2, by = H * 0.5f;
+    if (!kFeatures310) {
+        ui_.fill(0, 0, W, H, {0.5f, 0, 0, 0.45f});
+        ui_.textCentered(W / 2, H * 0.22f, "Zemřel jsi!", {1, 1, 1, 1}, 3);
+    } else {
+        // 3.1.0: the death screen says what happened: the cause, where and when, and what became of the things.
+        for (int i = 0; i < 12; ++i) ui_.fill(0, H * i / 12, W, H / 12 + 1, {0.35f + 0.02f * i, 0, 0.02f, 0.5f + 0.03f * i});
+        ui_.textCentered(W / 2, H * 0.12f, "Zemřel jsi!", {1, 0.92f, 0.9f, 1}, 3);
+        ui_.textCentered(W / 2, H * 0.12f + 30, session_->deathText(), {1, 0.75f, 0.6f, 1}, 1);
+        const float pw = std::min(260.0f, W - 20), px = std::floor((W - pw) / 2), py = H * 0.12f + 46;
+        ui_.fill(px, py, pw, 56, {0, 0, 0, 0.45f});
+        const Vec3 at = session_->deathPos_;
+        ui_.text(px + 8, py + 6, trf("Místo: {0}", {tr(session_->deathPlace_)}), kTextBright, 1, false, pw - 16);
+        ui_.text(px + 8, py + 18, trf("Souřadnice: X {0}, Y {1}, Z {2}", {std::to_string((int)std::floor(at.x)), std::to_string((int)std::floor(at.y)), std::to_string((int)std::floor(at.z))}), kTextBright, 1, false, pw - 16);
+        ui_.text(px + 8, py + 30, trf("Den {0}", {std::to_string(session_->deathDay_)}), kTextDim, 1, false, pw - 16);
+        ui_.text(px + 8, py + 42, session_->info().keepInventory ? tr("Věci ti zůstaly v inventáři.") : tr("Věci leží na místě smrti (lebka na mapě)."), kGold, 1, false, pw - 16);
+    }
+    float bw = 200, bx = (W - bw) / 2, by = kFeatures310 ? H * 0.12f + 112 : H * 0.5f;
     if (ui_.button(bx, by, bw, 22, "Oživit", true, true)) {
         session_->respawn();
         setScreen(Screen::Playing);

@@ -3008,6 +3008,20 @@ std::vector<uint8_t> buildFallbackAtlas(int& sizeOut) {
                 a.put(T_FIREWORK_LAUNCHER_TOP, x, y, rim ? Rgb{60, 50, 44} : (tx >= 1 && tx <= 3 && ty >= 1 && ty <= 3) ? Rgb{24, 20, 20} : Rgb{120, 92, 64});
             }
         for (int c = 0; c < 4; ++c) a.put(T_FIREWORK_LAUNCHER_TOP, 2 + (c % 2) * 5, 2 + (c / 2) * 5, body[c]);
+        // The powerstone apple: the apple's shape in glowing powerstone teal, with sparks.
+        std::vector<uint8_t>& img = a.image();
+        auto pxa = [&](int tile, int x, int y) { return &img[((size_t)((tile / kAtlasCols) * 16 + y) * size + (tile % kAtlasCols) * 16 + x) * 4]; };
+        for (int y = 0; y < 16; ++y)
+            for (int x = 0; x < 16; ++x) {
+                const uint8_t* q = pxa(T_APPLE, x, y);
+                uint8_t* o = pxa(T_POWERSTONE_APPLE, x, y);
+                const bool red = q[3] > 0 && q[0] > q[1] + 30;
+                if (red) {
+                    const int l = (q[0] + q[1] + q[2]) / 3;
+                    o[0] = (uint8_t)std::min(255, l / 3), o[1] = (uint8_t)std::min(255, 120 + l / 2), o[2] = (uint8_t)std::min(255, 130 + l / 2), o[3] = q[3];
+                } else std::copy_n(q, 4, o);
+            }
+        for (auto [sx, sy] : {std::pair{4, 6}, std::pair{10, 9}, std::pair{7, 11}}) a.put(T_POWERSTONE_APPLE, sx, sy, {220, 255, 250});
     }
     if (kFeatures310) {
         // 3.1.0: cracked ice ("praskne 2") and the powerstone furnace front with a grate instead of a black hole.

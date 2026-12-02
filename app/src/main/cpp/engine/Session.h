@@ -297,6 +297,15 @@ private:
     void updateSurvival(float dt, bool jumped);
     // `armorHelps`: falls and lava are softened by armour (which wears down), drowning and hunger are not.
     void hurt(float amount, bool ignoreCooldown = false, bool armorHelps = false);
+    // 3.1.0: what hurt the player last (a Czech key with {0}), shown on the death screen.
+    void damageCause(const char* key, const std::string& arg = "") { deathKey_ = key, deathArg_ = arg; }
+public:
+    std::string deathKey_ = "Zemřel jsi", deathArg_;
+    std::string deathText() const;
+    Vec3 deathPos_;
+    std::string deathPlace_;
+    int deathDay_ = 0;
+private:
     void addExhaustion(float amount) { exhaustion_ += amount; }
     void updatePortal(float dt);
     void travelThroughPortal();
@@ -459,6 +468,7 @@ public:
     void updateDoppel(float dt);
     bool spookyDays = false;
     float jumpscare = 0;
+    float powerApple_ = 0;  // 3.1.0: seconds left of the powerstone apple's charge
     float sprintTapAt_ = -10, sprintClock_ = 0;  // 3.1.0: forward tapped twice starts the sprint
     bool forwardWas_ = false;
     std::function<void(const char* kind)> onDopplerSound;  // 3.1.0: watch, place, break, jumpscare, vanish

@@ -282,6 +282,13 @@ void Game::vcCreatorTab(float x, float y, float w, float h) {
                 if (ui_.button(palX, top + 90, 60, 16, "Z Bloku")) creatorModelPix_.clear(), creatorModelW_ = 0, creatorModelTexture();
                 break;
             }
+            if (kFeatures310) {
+                // 3.1.0: the model in 3D: it turns by itself, a finger turns it any way.
+                const float ph = std::min(rw, room - 10);
+                ui_.text(rx, top, tr("3D náhled (táhni prstem)"), kTextDim, 1, false);
+                drawModel3D(rx, top + 10, rw, ph);
+                break;
+            }
             // The model from the front and from the side.
             const float pw = std::floor((rw - 8) / 2), ph = std::min(pw, room - 10), sc = ph / 28;
             for (int view = 0; view < 2; ++view) {
@@ -556,6 +563,92 @@ void Game::saveVcCreation() {
     rebuildFromPacks();
     toast_ = trf("Uloženo do doplňku Moje tvorba: {0}", {shown});
     toastUntil_ = now_ + 5;
+}
+
+}  // namespace vc
+
+namespace vc {
+
+// 3.1.0: a model's boxes drawn in 3D on the UI: each face projected, sorted back to front and filled row by
+// row in the colour of its texture, shaded by the way it faces. Dragging turns it, otherwise it turns slowly.
+void Game::drawModel3D(float x, float y, float w, float h) {
+    ui_.frame(x, y, w, h, kField, kSeparator);
+    const float dx = ui_.dragX(x, y, w, h), dy = ui_.dragY(x, y, w, h);
+    if (dx != 0 || dy != 0) creatorYaw_ += dx * 0.02f, creatorPitch_ = std::clamp(creatorPitch_ + dy * 0.02f, -1.4f, 1.4f);
+    else creatorYaw_ += 0.01f;
+    if (creatorBoxes_.empty()) return;
+    const ModelLayout lay = modelLayout(creatorBoxes_);
+    auto texel = [&](int u, int v) -> Color {
+        if (creatorModelPix_.empty() || creatorModelW_ <= 0) return {0.7f, 0.7f, 0.7f, 1};
+        u = std::clamp(u, 0, creatorModelW_ - 1), v = std::clamp(v, 0, creatorModelH_ - 1);
+        return rgb(creatorModelPix_[(size_t)v * creatorModelW_ + u]);
+    };
+    const float cy = std::cos(creatorYaw_), sy = std::sin(creatorYaw_), cp = std::cos(creatorPitch_), sp = std::sin(creatorPitch_);
+    float top = 0;
+    for (const auto& b : creatorBoxes_) top = std::max(top, (float)(b[1] + b[4]));
+    const float sc = std::min(w, h) / std::max(14.0f, top * 1.25f), ox = x + w / 2, oy = y + h / 2;
+    struct P { float x, y, z; };
+    auto project = [&](float px, float py, float pz) {
+        py -= top / 2;
+        const float rx = px * cy - pz * sy, rz = px * sy + pz * cy;
+        const float ry = py * cp - rz * sp, rz2 = py * sp + rz * cp;
+        return P{ox + rx * sc, oy - ry * sc, rz2};
+    };
+    struct Face { P p[4]; float depth; Color c; bool sel; };
+    std::vector<Face> faces;
+    for (size_t i = 0; i < creatorBoxes_.size(); ++i) {
+        const auto& b = creatorBoxes_[i];
+        const float x0 = (float)b[0], y0 = (float)b[1], z0 = (float)b[2], x1 = x0 + b[3], y1 = y0 + b[4], z1 = z0 + b[5];
+        const int u = lay.at[i].first, v = lay.at[i].second, W = b[3], H = b[4], D = b[5];
+        const Color front = texel(u + D + W / 2, v + D + H / 2), side = texel(u + D / 2, v + D + H / 2), topc = texel(u + D + W / 2, v + D / 2);
+        const float c[6][4][3] = {
+            {{x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}}, {{x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}},
+            {{x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1}}, {{x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0}},
+            {{x0, y1, z1}, {x1, y1, z1}, {x1, y1, z0}, {x0, y1, z0}}, {{x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}}};
+        const float shade[6] = {1.0f, 0.75f, 0.85f, 0.85f, 1.1f, 0.55f};
+        for (int f = 0; f < 6; ++f) {
+            Face fc;
+            fc.depth = 0;
+            for (int k = 0; k < 4; ++k) fc.p[k] = project(c[f][k][0], c[f][k][1], c[f][k][2]), fc.depth += fc.p[k].z;
+            // Back faces (wound the other way on screen) are not drawn.
+            const float area = (fc.p[1].x - fc.p[0].x) * (fc.p[2].y - fc.p[0].y) - (fc.p[2].x - fc.p[0].x) * (fc.p[1].y - fc.p[0].y);
+            if (area >= 0) continue;
+            Color col = f >= 4 ? topc : f <= 1 ? front : side;
+            col.r = std::min(1.0f, col.r * shade[f]), col.g = std::min(1.0f, col.g * shade[f]), col.b = std::min(1.0f, col.b * shade[f]);
+            fc.c = col;
+            fc.sel = (int)i == creatorBox_;
+            faces.push_back(fc);
+        }
+    }
+    std::sort(faces.begin(), faces.end(), [](const Face& a, const Face& b) { return a.depth < b.depth; });
+    for (const Face& f : faces) {
+        float ymin = 1e9f, ymax = -1e9f;
+        for (const P& p : f.p) ymin = std::min(ymin, p.y), ymax = std::max(ymax, p.y);
+        ymin = std::max(ymin, y + 1), ymax = std::min(ymax, y + h - 1);
+        for (float row = std::floor(ymin) + 0.5f; row < ymax; row += 1) {
+            float xa = 1e9f, xb = -1e9f;
+            for (int k = 0; k < 4; ++k) {
+                const P& a = f.p[k];
+                const P& b = f.p[(k + 1) % 4];
+                if ((a.y <= row && b.y > row) || (b.y <= row && a.y > row)) {
+                    const float t = (row - a.y) / (b.y - a.y), xi = a.x + (b.x - a.x) * t;
+                    xa = std::min(xa, xi), xb = std::max(xb, xi);
+                }
+            }
+            xa = std::max(xa, x + 1), xb = std::min(xb, x + w - 1);
+            if (xb > xa) ui_.fill(std::floor(xa), std::floor(row), std::ceil(xb - xa), 1, f.c);
+        }
+        if (f.sel)
+            for (int k = 0; k < 4; ++k) {  // the selected box outlined
+                const P& a = f.p[k];
+                const P& b = f.p[(k + 1) % 4];
+                const int n = (int)std::max(std::fabs(b.x - a.x), std::fabs(b.y - a.y)) + 1;
+                for (int s = 0; s <= n; ++s) {
+                    const float px = a.x + (b.x - a.x) * s / n, py = a.y + (b.y - a.y) * s / n;
+                    if (px > x && px < x + w - 1 && py > y && py < y + h - 1) ui_.fill(std::floor(px), std::floor(py), 1, 1, kTextBright);
+                }
+            }
+    }
 }
 
 }  // namespace vc
