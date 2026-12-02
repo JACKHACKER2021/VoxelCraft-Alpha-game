@@ -155,9 +155,10 @@ const std::vector<ItemId>& creativeCategoryItems(int category) {
             for (ItemId id : {CS_IRON_ORE, CS_BRONZE_ORE, CS_STEEL_ORE}) lists[CatNature].push_back(id);
         if (kFeatures260) lists[CatMaterials].push_back(EMBER_DUST);
         if (kFeatures270) lists[CatMaterials].push_back(STEEL_MIX);
-        if (kFeatures310)  // 3.1.0: fireworks
+        if (kFeatures310) {  // 3.1.0: fireworks and the powerstone apple
             lists[categoryOf(APPLE, 0)].push_back(POWERSTONE_APPLE);
             for (ItemId id : std::initializer_list<ItemId>{FIREWORK_ROCKET, FIREWORK_ROCKET + 1, FIREWORK_ROCKET + 2, FIREWORK_ROCKET + 3, FIREWORK_LAUNCHER}) lists[CatDecoration].push_back(id);
+        }
         if (kFeatures280)
             for (ItemId id : {TICKET_MACHINE, TURNSTILE, METRO_TICKET, DAY_TICKET}) lists[CatRailway].push_back(id);
         if (kFeatures270)
