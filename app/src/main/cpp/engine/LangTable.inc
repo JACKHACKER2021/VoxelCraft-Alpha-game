@@ -2560,3 +2560,4 @@
 {"A line on screen with the portal state", "Řádek na obrazovce se stavem portálu", "Una línea en pantalla con el estado del portal", "Строка на экране с состоянием портала", "Eine Zeile mit dem Portalstatus"},
 {"Live portal view (test)", "Živý pohled portálem (zkušební)", "Vista en vivo del portal (prueba)", "Живой вид портала (тест)", "Live-Portalblick (Test)"},
 {"The other world shows inside the portal and the trip is smooth", "Druhý svět je vidět v portálu a cesta je plynulá", "El otro mundo se ve dentro del portal y el viaje es fluido", "Другой мир виден в портале, переход плавный", "Die andere Welt ist im Portal zu sehen, die Reise ist flüssig"},
+{"Tap a control to change its size", "Ťukni na prvek a změň jeho velikost", "Toca un control para cambiar su tamaño", "Нажми на элемент, чтобы изменить размер", "Tippe ein Element an, um die Größe zu ändern"},

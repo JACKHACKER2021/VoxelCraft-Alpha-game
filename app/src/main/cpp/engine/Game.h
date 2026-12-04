@@ -472,6 +472,8 @@ private:
     SlotRef held_;  // slot picked up for moving (tap one slot, then another)
     bool layoutEdit_ = false;  // update 4 (test): the touch controls editor is open
     int layoutDrag_ = -1;
+    int layoutSel_ = -1;               // update 6: the control whose size the slider and pinch change
+    float pinchDist0_ = 0, pinchScale0_ = 1;
     float layoutBox_[4] = {};
     void layoutEditor();
     SlotRef dragRef_;  // update 3 (test): the slot a finger is dragging an item from

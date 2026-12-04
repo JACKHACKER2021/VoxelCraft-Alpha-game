@@ -3291,11 +3291,26 @@ void Game::layoutEditor() {
     static const char* names[6] = {"Pohyb", "Skok", "Dolů", "Hotbar", "Mapa", "Tlačítka"};
     static const Color cols[6] = {{0.3f, 0.6f, 0.9f, 0.55f}, {0.9f, 0.6f, 0.2f, 0.55f}, {0.9f, 0.4f, 0.4f, 0.55f},
                                   {0.5f, 0.8f, 0.4f, 0.55f}, {0.7f, 0.5f, 0.9f, 0.55f}, {0.9f, 0.9f, 0.4f, 0.55f}};
-    if (layoutDrag_ < 0) {
+    // Update 6: two fingers change the size of the selected control.
+    float pd = 0;
+    const bool pinching = layoutSel_ >= 0 && ui_.twoFingers(pd);
+    if (pinching) {
+        const int g = layoutSel_;
+        if (pinchDist0_ <= 0) pinchDist0_ = std::max(pd, 1.0f), pinchScale0_ = settings_.layoutScale[g];
+        const float ns = std::clamp(pinchScale0_ * pd / pinchDist0_, 0.6f, 1.6f);
+        settings_.layoutScale[g] = ns;
+        if (g == 1 || g == 2) settings_.layoutScale[1] = settings_.layoutScale[2] = ns;  // jump and fly down share a size
+        layoutDrag_ = -1;
+        Session::hudRects(W, H, settings_, false, r);
+    } else {
+        pinchDist0_ = 0;
+    }
+    if (layoutDrag_ < 0 && !pinching) {
         for (int i = 5; i >= 0; --i) {
             float px, py;
             if (ui_.dragFrom(r[i].x, r[i].y, r[i].w, r[i].h, px, py)) {
                 layoutDrag_ = i;
+                layoutSel_ = i;
                 layoutBox_[0] = r[i].x, layoutBox_[1] = r[i].y, layoutBox_[2] = r[i].w, layoutBox_[3] = r[i].h;
                 break;
             }
@@ -3313,11 +3328,32 @@ void Game::layoutEditor() {
         }
     }
     for (int i = 0; i < 6; ++i) {
+        if (ui_.tapped(r[i].x, r[i].y, r[i].w, r[i].h)) layoutSel_ = i;
         ui_.fill(r[i].x, r[i].y, r[i].w, r[i].h, cols[i]);
         ui_.textCentered(r[i].x + r[i].w / 2, r[i].y + r[i].h / 2 - 4, names[i], kTextBright, 1);
+        if (i == layoutSel_) {
+            const Color wh{1, 1, 1, 0.9f};
+            ui_.fill(r[i].x - 1, r[i].y - 1, r[i].w + 2, 1, wh);
+            ui_.fill(r[i].x - 1, r[i].y + r[i].h, r[i].w + 2, 1, wh);
+            ui_.fill(r[i].x - 1, r[i].y - 1, 1, r[i].h + 2, wh);
+            ui_.fill(r[i].x + r[i].w, r[i].y - 1, 1, r[i].h + 2, wh);
+        }
+    }
+    // Update 6: the size of the selected control: a slider (or pinch with two fingers), live, 60 % to 160 %.
+    if (layoutSel_ >= 0) {
+        const int g = layoutSel_;
+        float v = (settings_.layoutScale[g] - 0.6f) / 1.0f;
+        const std::string lab = std::string(tr(names[g])) + ": " + std::to_string((int)std::round(settings_.layoutScale[g] * 100)) + " %";
+        if (ui_.slider(W / 2 - 100, H / 2 + 28, 200, 18, lab, v)) {
+            settings_.layoutScale[g] = std::clamp(0.6f + v, 0.6f, 1.6f);
+            if (g == 1 || g == 2) settings_.layoutScale[1] = settings_.layoutScale[2] = settings_.layoutScale[g];
+        }
+    } else {
+        ui_.textCentered(W / 2, H / 2 + 33, "Ťukni na prvek a změň jeho velikost", kTextDim, 1);
     }
     if (ui_.button(W / 2 - 70, H / 2 + 4, 66, 18, "Obnovit")) {
         for (auto& o : settings_.layoutOff) o[0] = o[1] = 0;
+        for (float& sc : settings_.layoutScale) sc = 1;
     }
     if (ui_.button(W / 2 + 4, H / 2 + 4, 66, 18, "Hotovo", true, true)) {
         layoutEdit_ = false;

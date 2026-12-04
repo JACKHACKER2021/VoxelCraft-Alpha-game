@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -127,6 +128,19 @@ public:
             if (!in) { t.consumed = true; return true; }
         }
         return false;
+    }
+    // Pinch: distance between the fingers when exactly two are down (false otherwise).
+    bool twoFingers(float& dist) const {
+        int n = 0;
+        float x[2] = {}, y[2] = {};
+        for (const Pointer& p : pointers_)
+            if (p.id >= 0) {
+                if (n < 2) x[n] = p.x, y[n] = p.y;
+                ++n;
+            }
+        if (n != 2) return false;
+        dist = std::hypot(x[0] - x[1], y[0] - y[1]);
+        return true;
     }
     bool anyDragging() const {
         for (const Pointer& p : pointers_)

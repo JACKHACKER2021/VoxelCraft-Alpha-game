@@ -1800,23 +1800,23 @@ Session::Layout Session::layout() const {
 
 Session::Layout Session::baseLayout(float guiW, float guiH, const Settings& settings, bool mapBig) {
     Layout l;
-    l.slot = 20;
+    l.slot = std::round(20 * settings.layoutScale[3]);
     // Nine hotbar slots plus the "..." inventory button, like Pocket Edition.
     l.hotbarX = std::floor((guiW - l.slot * 10) / 2);
     l.hotbarY = guiH - l.slot - 2;
-    l.buttonSize = std::round(38 * settings.buttonScale);  // 1.3.0: a little bigger
+    l.buttonSize = std::round(38 * settings.buttonScale * settings.layoutScale[1]);  // 1.3.0: a little bigger
     l.jumpX = guiW - l.buttonSize - 8;
     l.jumpY = guiH - l.buttonSize - 10;
     l.flyDownX = l.jumpX - l.buttonSize - 6;
-    l.pauseSize = 18;
+    l.pauseSize = std::round(18 * settings.layoutScale[5]);
     l.pauseX = std::floor((guiW - l.pauseSize) / 2);  // top centre
-    l.mapSize = settings.showMap ? (mapBig ? 104.0f : 64.0f) : 0.0f;
+    l.mapSize = settings.showMap ? std::round((mapBig ? 104.0f : 64.0f) * settings.layoutScale[4]) : 0.0f;
     l.mapX = guiW - l.mapSize - 4;
     l.mapY = 4;
     l.pauseY = 4;
     l.chatX = l.pauseX - l.pauseSize - 6;
     if (kFeatures220) l.cameraX = l.pauseX + l.pauseSize + 6;
-    l.padButton = std::round(33 * settings.buttonScale);
+    l.padButton = std::round(33 * settings.buttonScale * settings.layoutScale[0]);
     l.padX = 10;
     l.padY = guiH - 3 * l.padButton - 10;
     if (settings.lefty) {
