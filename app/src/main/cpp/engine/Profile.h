@@ -20,6 +20,7 @@ struct Profile {
     int blocksTowardsCoin = 0;
     std::set<std::string> achievements;  // unlocked achievement ids
     int blocksMined = 0;                  // in survival, for the miner achievements
+    bool tester = false;     // unlocked with a tester code (VCT-XXXX-YYYY)
     bool developer = false;  // unlocked with the developer login (see Developer.h)
     // 1.2.0: daily rewards, the wheel of fortune, VIP and addons (see Rewards.h).
     int rewardStreak = 0;        // 1..7: the day of the reward track claimed last

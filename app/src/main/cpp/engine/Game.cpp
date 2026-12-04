@@ -37,6 +37,8 @@
 #include "Mobs.h"
 
 namespace vc {
+bool validTesterCode(std::string code);
+std::string newTesterCode();
 #include "Encyclopedia.inc"
 #include "EncyclopediaPictures.inc"
 }  // namespace vc
@@ -1257,6 +1259,12 @@ void Game::frame(double time) {
                 session_->signBook(bookId_, text, profile_.name);
             } else if (id == PromptChat) {
                 submitChat(text);
+            } else if (id == PromptCode && validTesterCode(text)) {
+                profile_.tester = true;
+                profile_.save(profilePath_);
+                playSound(Sound::Coin);
+                toast_ = tr("Tester režim zapnut! Najdeš ho v menu pauzy.");
+                toastUntil_ = now_ + 6;
             } else if (id == PromptCode) {
                 std::string message;
                 if (redeemCode(profile_, text, message)) {
@@ -3156,6 +3164,25 @@ void Game::createWorldScreen() {
 }
 
 // 2.5.0: the bug report: the player's text plus what the game knows (version, world, place).
+// Tester codes: VCT-XXXX-YYYY, YYYY = first 4 hex digits of sha256("vc-tester:" + XXXX).
+static std::string testerCheck(const std::string& id) {
+    std::string h = sha256Hex("vc-tester:" + id).substr(0, 4);
+    for (char& c : h) c = (char)std::toupper((unsigned char)c);
+    return h;
+}
+bool validTesterCode(std::string code) {
+    for (char& c : code) c = (char)std::toupper((unsigned char)c);
+    while (!code.empty() && code.back() == ' ') code.pop_back();
+    while (!code.empty() && code.front() == ' ') code.erase(0, 1);
+    if (code.size() != 13 || code.compare(0, 4, "VCT-") != 0 || code[8] != '-') return false;
+    return testerCheck(code.substr(4, 4)) == code.substr(9, 4);
+}
+std::string newTesterCode() {
+    static const char* hex = "0123456789ABCDEF";
+    std::string id;
+    for (int i = 0; i < 4; ++i) id += hex[std::rand() % 16];
+    return "VCT-" + id + "-" + testerCheck(id);
+}
 std::string bugReportBody(const std::string& text, const std::string& version, const std::string& language, Session* s) {
     std::string body = "### Popis / Description\n" + text + "\n\n### Hra / Game\n- Verze: " + version + "\n- Jazyk: " + language + "\n";
     if (s) {
@@ -3760,7 +3787,8 @@ void Game::pauseScreen() {
     ui_.fill(0, 0, W, H, {0, 0, 0, 0.45f});
     const bool creative = !session_->survival(), developer = profile_.isDeveloper();
     const bool client = lan_.role() == Multiplayer::Role::Client, hosting = lan_.role() == Multiplayer::Role::Host;
-    const int buttons = 3 + (creative ? 1 : 0) + (developer ? (kFeatures310 ? 2 : 1) : 0) + (client ? 0 : 1) + (kFeatures280 ? 1 : 0);
+    const bool tester = profile_.tester;
+    const int buttons = 3 + (tester ? 2 : 0) + (creative ? 1 : 0) + (developer ? (kFeatures310 ? 2 : 1) : 0) + (client ? 0 : 1) + (kFeatures280 ? 1 : 0);
     float pw = std::min(240.0f, W - 20), ph = 28 + buttons * 28, px = std::floor((W - pw) / 2), py = std::floor((H - ph) / 2);
     ui_.fill(px + 2, py + 2, pw, ph, {0, 0, 0, 0.5f});
     ui_.frame(px, py, pw, ph, kPanel, kBorder);
@@ -3775,6 +3803,22 @@ void Game::pauseScreen() {
     by += 28;
     if (kFeatures280) {
         if (ui_.button(bx, by, bw, 22, "Deník")) journalPage_ = 0, setScreen(Screen::Journal);
+        by += 28;
+    }
+    if (tester) {
+        // Tester mode: quick bug report, FPS/position line, day/night, leave.
+        const float hw = (bw - 6) / 2;
+        if (ui_.button(bx, by, hw, 22, tr("Nahlásit chybu")) && onTextPrompt)
+            onTextPrompt(PromptBugTitle, tr("Co nefunguje? (krátce)"), "");
+        if (ui_.button(bx + hw + 6, by, hw, 22, settings_.showFps ? tr("FPS a pozice: zapnuto") : tr("FPS a pozice: vypnuto")))
+            settings_.showFps = !settings_.showFps;
+        by += 28;
+        const double t = std::fmod(session_->timeOfDay(), 24000.0);
+        if (ui_.button(bx, by, hw, 22, tr("Den / noc"))) session_->setTimeOfDay(t > 1000 && t < 12000 ? 14000.0f : 1000.0f);
+        if (ui_.button(bx + hw + 6, by, hw, 22, tr("Ukončit tester režim"))) {
+            profile_.tester = false;
+            profile_.save(profilePath_);
+        }
         by += 28;
     }
     if (creative) {
@@ -4077,6 +4121,8 @@ void Game::developerScreen() {
     ui_.frame(px, py, pw, ph, kPanel, kBorder);
     ui_.text(px + 8, py + 6, "Vývojářské menu", kTitle, 1, false);
     ui_.text(px + 8 + ui_.textWidth("Vývojářské menu") + 10, py + 6, profile_.name, kGold, 1, false);
+    if (ui_.button(px + pw - 130, py + 3, 104, 16, tr("Kód pro testera")) && onEditText)
+        onEditText(PromptTesterCode, tr("Kód pro testera (zkopíruj a pošli)"), newTesterCode());
     if (ui_.button(px + pw - 22, py + 3, 18, 16, "X")) {
         setScreen(devReturn_);
         return;

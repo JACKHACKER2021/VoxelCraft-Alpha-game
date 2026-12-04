@@ -5168,7 +5168,12 @@ void Session::drawOldHud(Ui& ui) const {
         ui.fill(cx - 2, cy - 1, 4, 9, {1, 1, 1, 0.85f});
         ui.fill(cx - 9, cy - 5, 18, 4, {1, 1, 1, 0.85f});
     }
-    if (kClassicEdition && settings_.showFps) {
+    if (!testerLabel.empty()) {
+        const float tw = ui.textWidth(testerLabel);
+        ui.fill(ui.width() - tw - 6, 2, tw + 4, 11, {0.6f, 0.1f, 0.1f, 0.55f});
+        ui.text(ui.width() - tw - 4, 4, testerLabel, {1, 0.9f, 0.6f, 1});
+    }
+    if ((kClassicEdition || !testerLabel.empty()) && settings_.showFps) {
         const std::string info = "FPS: " + std::to_string((int)std::round(fps_)) + "  XYZ: " + std::to_string((int)std::floor(player_.pos.x)) + " " +
                                  std::to_string((int)std::floor(player_.pos.y)) + " " + std::to_string((int)std::floor(player_.pos.z));
         ui.fill(2, 2, ui.textWidth(info) + 4, 11, {0, 0, 0, 0.5f});

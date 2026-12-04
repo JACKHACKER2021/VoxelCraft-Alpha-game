@@ -467,6 +467,7 @@ public:
     } doppel_;  // Classic 0.0.3: the Double
     void updateDoppel(float dt);
     bool spookyDays = false;
+    std::string testerLabel;  // tester mode: watermark + FPS/position line
     float jumpscare = 0;
     float powerApple_ = 0;  // 3.1.0: seconds left of the powerstone apple's charge
     float sprintTapAt_ = -10, sprintClock_ = 0;  // 3.1.0: forward tapped twice starts the sprint

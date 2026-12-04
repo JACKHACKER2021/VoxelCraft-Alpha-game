@@ -56,6 +56,7 @@ Profile Profile::load(const std::string& path) {
     p.name = j["name"].str(p.name).substr(0, 24);
     p.skin = j["skin"].str(p.skin);
     p.developer = j["developer"].boolean(false);
+    p.tester = j["tester"].boolean(false);
     p.coins = std::max(0, (int)j["coins"].num(p.coins));
     p.lastBonusDay = (int)j["last_bonus_day"].num(0);
     p.lastGiftDay = (int)j["last_gift_day"].num(0);
@@ -82,6 +83,7 @@ bool Profile::save(const std::string& path) const {
     j.set("name", Json::string(name));
     j.set("skin", Json::string(skin));
     if (developer) j.set("developer", Json::fromBool(true));
+    if (tester) j.set("tester", Json::fromBool(true));
     j.set("coins", Json::number(coins));
     j.set("last_bonus_day", Json::number(lastBonusDay));
     j.set("last_gift_day", Json::number(lastGiftDay));
