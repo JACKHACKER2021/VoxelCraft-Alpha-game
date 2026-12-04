@@ -590,6 +590,8 @@ private:
     double lastJumpTap_ = -1;
     float portalTime_ = 0;
     bool portalCooldown_ = false;
+    int dbgIn_ = 0, dbgReady_ = -1, dbgTravels_ = 0, dbgNear_ = 0;  // portal debug line (test builds)
+    float dbgLastTravel_ = -1;
     bool portalVoid_ = false;
     bool portalCelestial_ = false;  // 1.7.0: standing in a Celestial portal
     Vec3 celestialReturn_{};        // where in the Crimson Void the player stepped into the Celestial Reach

@@ -3404,6 +3404,7 @@ void Game::settingsScreen() {
     } else if (settingsTab_ == 6) {
         check("Mapa", "Vpravo nahoře, ťuknutím se zvětší", settings_.showMap);
         check("Skrýt GUI", "Jen svět, třeba na snímky", settings_.hideGui);
+        check("Ladění portálů (zkušební)", "Řádek na obrazovce se stavem portálu", settings_.portalDebug);
         if (!kClassicEdition) check("Plynulé portály (zkušební)", "Cesta bez načítací obrazovky, jinak jako dřív", settings_.immersivePortal);
         check("Padající listí", "Ze stromů se snáší listí", settings_.fallingLeaves);
         if (!kClassicEdition) check("Písmo Voxel", "Čitelné pixelové písmo s malými písmeny", settings_.voxelFont);

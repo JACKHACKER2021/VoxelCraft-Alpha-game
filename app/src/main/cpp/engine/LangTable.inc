@@ -2556,3 +2556,5 @@
 {"Buttons", "Tlačítka", "Botones", "Кнопки", "Tasten"},
 {"Smooth portals (experimental)", "Plynulé portály (zkušební)", "Portales fluidos (experimental)", "Плавные порталы (эксперимент)", "Fließende Portale (experimentell)"},
 {"Travel without a loading screen, otherwise as before", "Cesta bez načítací obrazovky, jinak jako dřív", "Viaje sin pantalla de carga, si no como antes", "Путешествие без экрана загрузки, иначе как раньше", "Reise ohne Ladebildschirm, sonst wie früher"},
+{"Portal debug (test)", "Ladění portálů (zkušební)", "Depuración de portales (prueba)", "Отладка порталов (тест)", "Portal-Debug (Test)"},
+{"A line on screen with the portal state", "Řádek na obrazovce se stavem portálu", "Una línea en pantalla con el estado del portal", "Строка на экране с состоянием портала", "Eine Zeile mit dem Portalstatus"},

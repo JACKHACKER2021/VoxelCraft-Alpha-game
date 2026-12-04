@@ -384,6 +384,7 @@ Settings loadSettings(const std::string& path) {
         for (int a = 0; a < 2; ++a)
             s.layoutOff[i][a] = std::clamp(num(kv, ("layoutOff" + std::to_string(i) + (a ? "Y" : "X")).c_str(), 0.0f), -1.0f, 1.0f);
     s.immersivePortal = flag("immersivePortal", false);
+    s.portalDebug = flag("portalDebug", false);
     s.uiTint = std::clamp((int)num(kv, "uiTint", 0.0f), 0, 6);
     s.fontVariant = std::clamp((int)num(kv, "fontVariant", 0.0f), 0, 3);
     s.showFps = flag("showFps", false);
@@ -409,7 +410,7 @@ void saveSettings(const std::string& path, const Settings& s) {
       << "\nlayoutOff1Y=" << s.layoutOff[1][1] << "\nlayoutOff2X=" << s.layoutOff[2][0] << "\nlayoutOff2Y=" << s.layoutOff[2][1]
       << "\nlayoutOff3X=" << s.layoutOff[3][0] << "\nlayoutOff3Y=" << s.layoutOff[3][1] << "\nlayoutOff4X=" << s.layoutOff[4][0]
       << "\nlayoutOff4Y=" << s.layoutOff[4][1] << "\nlayoutOff5X=" << s.layoutOff[5][0] << "\nlayoutOff5Y=" << s.layoutOff[5][1]
-      << "\nimmersivePortal=" << s.immersivePortal << "\nuiTint=" << s.uiTint << "\nfontVariant=" << s.fontVariant << "\ncalmMode=" << s.calmMode << "\nseasonalEvents=" << s.seasonalEvents << "\nseasonLook=" << s.seasonLook << "\nfallingLeaves=" << s.fallingLeaves << "\ntinyCaps=" << s.tinyCaps << "\nvoxelFont=" << s.voxelFont << "\nshowFps=" << s.showFps << "\nclassicFog=" << s.classicFog << "\ntutorialStep=" << s.tutorialStep << "\nmpPvp=" << s.mpPvp << "\nmpProtectSpawn=" << s.mpProtectSpawn
+      << "\nimmersivePortal=" << s.immersivePortal << "\nportalDebug=" << s.portalDebug << "\nuiTint=" << s.uiTint << "\nfontVariant=" << s.fontVariant << "\ncalmMode=" << s.calmMode << "\nseasonalEvents=" << s.seasonalEvents << "\nseasonLook=" << s.seasonLook << "\nfallingLeaves=" << s.fallingLeaves << "\ntinyCaps=" << s.tinyCaps << "\nvoxelFont=" << s.voxelFont << "\nshowFps=" << s.showFps << "\nclassicFog=" << s.classicFog << "\ntutorialStep=" << s.tutorialStep << "\nmpPvp=" << s.mpPvp << "\nmpProtectSpawn=" << s.mpProtectSpawn
       << "\n";
     writeFileAtomic(path, o.str());
 }

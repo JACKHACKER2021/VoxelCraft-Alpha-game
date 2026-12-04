@@ -4056,6 +4056,16 @@ void Session::updatePortal(float dt) {
         return;
     }
     portalVoid_ = player_.touchesBlock(*world_, VOID_PORTAL);
+    dbgIn_ = portalVoid_ || player_.touchesBlock(*world_, PORTAL);
+    if (settings_.portalDebug) {
+        dbgNear_ = 0;
+        const int px = (int)std::floor(player_.pos.x), py = (int)std::floor(player_.pos.y), pz = (int)std::floor(player_.pos.z);
+        for (int x = px - 2; x <= px + 2; ++x)
+            for (int y = py - 1; y <= py + 3; ++y)
+                for (int z = pz - 2; z <= pz + 2; ++z)
+                    if (world_->getBlock(x, y, z) == PORTAL || world_->getBlock(x, y, z) == VOID_PORTAL) ++dbgNear_;
+    }
+    if (dbgLastTravel_ >= 0) dbgLastTravel_ += dt;
     if (!portalVoid_ && !player_.touchesBlock(*world_, PORTAL)) {
         portalTime_ = 0;
         portalCooldown_ = false;
@@ -4078,6 +4088,7 @@ void Session::updatePortal(float dt) {
                 if (!target->getChunk(tcx + dx, tcz + dz)) ready = false;
         if (portalTime_ >= kPortalDelay && !ready && portalTime_ < kPortalDelay + 3.0f) return;  // still getting ready
         travelSeamless = ready;
+        dbgReady_ = ready;
     }
     if (portalTime_ >= kPortalDelay) travelThroughPortal();
 }
@@ -4144,6 +4155,8 @@ void Session::travelCelestial() {
 }
 
 void Session::travelThroughPortal() {
+    ++dbgTravels_;
+    dbgLastTravel_ = 0;
     exitBoat();
     // One block in the Nether equals eight in the Overworld.
     // Void portals join the Nether and the Crimson Void block for block.
@@ -5426,6 +5439,14 @@ void Session::drawHud(Ui& ui) const {
     const float W = guiW_, H = guiH_;
 
     if (portalTime_ > 0) ui.fill(0, 0, W, H, {0.45f, 0.1f, 0.75f, std::min(portalTime_ / kPortalDelay, 1.0f) * 0.75f});
+    if (settings_.portalDebug) {
+        char b[160];
+        std::snprintf(b, sizeof b, "PORTAL in=%d near=%d cd=%d t=%.1f/%.0f ready=%d smooth=%d trips=%d last=%.0fs dim=%d", dbgIn_, dbgNear_,
+                      (int)portalCooldown_, portalTime_, kPortalDelay, dbgReady_, (int)settings_.immersivePortal, dbgTravels_, dbgLastTravel_,
+                      (int)world_->dimension());
+        ui.fill(0, H - 60, W, 10, {0, 0, 0, 0.6f});
+        ui.text(2, H - 59, b, {1, 1, 0.3f, 1}, 1, false);
+    }
     if (state_.inventory.slots[state_.selectedSlot].id == BOSS_COMPASS) {
         // The arena compass: an arrow towards the nearest arena whose boss still lives.
         const float cx = W / 2, cy = 52, r = 13;
