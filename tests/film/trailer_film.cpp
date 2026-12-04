@@ -7757,6 +7757,9 @@ SHOT(atlas_biomes) {
         s.setTimeOfDay(12300);
         d.idle(8);
         snap(d, atlasName("biome_" + id + "_sunset"));
+        s.setTimeOfDay(18000);
+        d.idle(8);
+        snap(d, atlasName("biome_" + id + "_night"));
     }
     // World depth: a cut through the ground from the sky down to the bedrock.
     const char* cuts[] = {"plains", "mountains", "desert"};
@@ -7769,6 +7772,9 @@ SHOT(atlas_biomes) {
         for (int x = bx - 30; x <= bx + 30; ++x)
             for (int z = bz - 40; z < bz; ++z)
                 for (int y = 1; y <= top + 20; ++y) w.setBlock(x, y, z, AIR);
+        // Lamps along the cut so the layers are visible down to the bedrock.
+        for (int x = bx - 30; x <= bx + 30; x += 4)
+            for (int y = 2; y < top; y += 4) w.setBlock(x, y, bz - 1, POWERSTONE_LIGHT);
         Player& p = s.player();
         p.flying = true, p.noclip = true;
         p.pos = Vec3(bx + 0.5f, top * 0.5f, bz - 38.5f);
@@ -7784,10 +7790,11 @@ SHOT(atlas_biomes) {
 }
 SHOT(atlas_structures) {
     Director d(out, "ats");
-    atlasN = 40;
+    atlasN = 30;
     d.openWorld("AtlasS", 4242, GameMode::Creative, [](GenConfig& g) { g.flat = true; });
     d.settings().hideGui = true;
     d.settings().graphics = GraphicsMode::Enhanced;
+    d.settings().renderDistance = 12;
     Session& s = d.s();
     World& w = s.currentWorld();
     Player& p = s.player();
@@ -7799,10 +7806,13 @@ SHOT(atlas_structures) {
         Structure st = buildWorldStructure((WorldStructure)k, 4242);
         if (!st.valid()) continue;
         ox += 200;
-        w.ensureChunksAround(floorDiv(ox, 16), floorDiv(oz, 16), 6, 2000);
+        p.flying = true;
+        travel(d, Vec3(ox + st.sx * 0.5f, gy + 30.0f, oz + st.sz * 0.5f));
+        w.ensureChunksAround(floorDiv(ox + st.sx / 2, 16), floorDiv(oz + st.sz / 2, 16), 5 + st.sx / 32, 4000);
         std::vector<BlockChange> undo;
         std::string err;
-        placeStructure(w, st, ox, gy, oz, undo, err);
+        bool ok = placeStructure(w, st, ox, gy, oz, undo, err);
+        std::printf("structure %d size %d %d %d ok %d %s\n", k, st.sx, st.sy, st.sz, ok, err.c_str());
         const float span = (float)std::max({st.sx, st.sz, st.sy});
         const float cx = ox + st.sx * 0.5f, cz = oz + st.sz * 0.5f;
         p.flying = true;
@@ -7813,11 +7823,19 @@ SHOT(atlas_structures) {
         d.frames(3, [&](int) { d.lookNow(Vec3(cx, gy + st.sy * 0.35f, cz)); });
         std::string nm = worldStructureName((WorldStructure)k);
         snap(d, atlasName("structure_" + (nm.empty() ? std::to_string(k) : nm)));
+        if (st.sx * st.sz < 300) continue;
+        p.pos = Vec3(cx + span * 0.8f, gy + st.sy + span * 0.5f, cz - span * 0.8f);
+        d.idle(20);
+        std::printf("pos %.0f %.0f %.0f\n", p.pos.x, p.pos.y, p.pos.z);
+        s.mobs().mobs().clear();
+        d.lookNow(Vec3(cx, gy + st.sy * 0.3f, cz));
+        d.frames(3, [&](int) { d.lookNow(Vec3(cx, gy + st.sy * 0.3f, cz)); });
+        snap(d, atlasName("structure_" + (nm.empty() ? std::to_string(k) : nm) + "_2"));
     }
 }
 SHOT(atlas_dimensions) {
     Director d(out, "atd");
-    atlasN = 64;
+    atlasN = 80;
     d.openWorld("AtlasD", 4242, GameMode::Creative);
     d.settings().hideGui = true;
     Session& s = d.s();
@@ -7827,6 +7845,9 @@ SHOT(atlas_dimensions) {
     p.pos.y += 6, p.pitch = -0.2f;
     d.idle(30);
     snap(d, atlasName("nether"));
+    p.yaw += 2.5f;
+    d.idle(10);
+    snap(d, atlasName("nether_2"));
     int bx, by, bz;
     if (findNetherWasteland(d, bx, by, bz)) { travel(d, Vec3(bx + 0.5f, by + 8.0f, bz + 0.5f)); p.pitch = -0.3f; d.idle(20); snap(d, atlasName("nether_wasteland")); }
     goVoid(d);
@@ -7860,7 +7881,7 @@ SHOT(atlas_more) {
 }
 SHOT(atlas_retro) {
     Director d(out, "atr");
-    atlasN = 70;
+    atlasN = 86;
     d.openWorld("AtlasR", 4242, GameMode::Creative, [](GenConfig& g) { g.oldWorld = true; });
     d.settings().hideGui = true;
     Session& s = d.s();
