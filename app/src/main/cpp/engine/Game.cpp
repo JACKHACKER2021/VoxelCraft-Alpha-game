@@ -46,7 +46,7 @@ std::string newTesterCode();
 namespace vc {
 
 namespace {
-const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 9" : "VoxelCraft 3.0.1";
+const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 10" : "VoxelCraft 3.0.2";
 
 // Splash texts under the logo; a different one every time the title screen opens.
 const char* const kSplashes[] = {
@@ -226,6 +226,7 @@ bool Game::onBack() {
         case Screen::OfflineGuide: setScreen(Screen::WorldList); break;
         case Screen::Structures: setScreen(Screen::Pause); break;
         case Screen::Developer: setScreen(devReturn_); break;
+        case Screen::Tester: setScreen(Screen::Pause); break;
         case Screen::Achievements: setScreen(achievementsReturn_); break;
         case Screen::Joining:
             lan_.stop();
@@ -745,8 +746,11 @@ Settings Game::playSettings() const {
         s.graphics = GraphicsMode::Classic;
     }
     if (!profile_.isDeveloper()) {
-        // Developer modes and experiments exist only for the developer account.
+        // Developer modes and experiments exist only for the developer account
+        // (testers keep flying and flying through blocks).
+        const bool fly = profile_.tester && s.devFly, noclip = profile_.tester && s.devNoclip;
         s.devGodMode = s.devFly = s.devInstantMine = s.devDebug = s.devNoclip = false;
+        s.devFly = fly, s.devNoclip = noclip;
         s.devSpeed = 1;
         s.expDayNight = s.expFastFurnace = s.expOreMap = s.expFastGrowth = s.expLowGravity = s.expBigBoom = false;
     }
@@ -796,6 +800,8 @@ void Game::setScreen(Screen s) {
     if (s == Screen::Crafting) gridSize_ = 3;
     if (s != screen_) listScroll_ = 0;
     held_ = {};
+    if (s == Screen::Loading) loadStartAt_ = now_;
+    if (s == Screen::Playing && screen_ == Screen::Loading && loadStartAt_ >= 0) lastLoadSec_ = now_ - loadStartAt_;
     screen_ = s;
 }
 
@@ -1092,6 +1098,7 @@ void Game::frame(double time) {
     if (!musicStarted_ && onMusicVolume) {
         onMusicVolume(settings_.musicVolume);
         musicStarted_ = true;
+        musicStartSec_ = time;
     }
     if (toastUntil_ > 1e8) toastUntil_ = time + 5;
     {
@@ -1327,6 +1334,7 @@ void Game::frame(double time) {
         if (screen_ == Screen::Playing) {
             session_->setChestShown(screen_ == Screen::Chest || filmChestOpen_);  // 3.1.0: the chest's lid
             session_->spookyDays = spookyDays();
+            session_->testerLabel = profile_.tester ? std::string("TESTER · ") + kVersion : std::string();
             session_->update(dt, time, W, H, playSettings());
             if (session_->dead()) setScreen(Screen::Death);
             else if (session_->wantsPause) setScreen(Screen::Pause);
@@ -1471,6 +1479,7 @@ void Game::frame(double time) {
         case Screen::Pause: pauseScreen(); break;
         case Screen::Structures: structuresScreen(); break;
         case Screen::Developer: developerScreen(); break;
+        case Screen::Tester: testerScreen(); break;
         case Screen::Achievements: achievementsScreen(); break;
         case Screen::Joining: joiningScreen(); break;
         case Screen::Loading: if (!session_) setScreen(Screen::Title); break;
@@ -3788,7 +3797,7 @@ void Game::pauseScreen() {
     const bool creative = !session_->survival(), developer = profile_.isDeveloper();
     const bool client = lan_.role() == Multiplayer::Role::Client, hosting = lan_.role() == Multiplayer::Role::Host;
     const bool tester = profile_.tester;
-    const int buttons = 3 + (tester ? 2 : 0) + (creative ? 1 : 0) + (developer ? (kFeatures310 ? 2 : 1) : 0) + (client ? 0 : 1) + (kFeatures280 ? 1 : 0);
+    const int buttons = 3 + (tester ? 3 : 0) + (creative ? 1 : 0) + (developer ? (kFeatures310 ? 2 : 1) : 0) + (client ? 0 : 1) + (kFeatures280 ? 1 : 0);
     float pw = std::min(240.0f, W - 20), ph = 28 + buttons * 28, px = std::floor((W - pw) / 2), py = std::floor((H - ph) / 2);
     ui_.fill(px + 2, py + 2, pw, ph, {0, 0, 0, 0.5f});
     ui_.frame(px, py, pw, ph, kPanel, kBorder);
@@ -3815,7 +3824,9 @@ void Game::pauseScreen() {
         by += 28;
         const double t = std::fmod(session_->timeOfDay(), 24000.0);
         if (ui_.button(bx, by, hw, 22, tr("Den / noc"))) session_->setTimeOfDay(t > 1000 && t < 12000 ? 14000.0f : 1000.0f);
-        if (ui_.button(bx + hw + 6, by, hw, 22, tr("Ukončit tester režim"))) {
+        if (ui_.button(bx + hw + 6, by, hw, 22, tr("Tester menu"))) setScreen(Screen::Tester);
+        by += 28;
+        if (ui_.button(bx, by, bw, 22, tr("Ukončit tester režim"))) {
             profile_.tester = false;
             profile_.save(profilePath_);
         }
@@ -6374,4 +6385,105 @@ void Game::creativeInventoryScreen() {
     if (!creativeHint_.empty()) ui_.text(gx, hy - 11, creativeHint_, kLabel, 1, false, sideX - gx);
 }
 
+}  // namespace vc
+
+namespace vc {
+namespace {
+const char* kTesterTasks[] = {
+    "Hudba v menu začne hned, bez zpoždění",
+    "Hudba ve hře se střídá a nesekne se",
+    "Načtení světa je rychlé (čas vpravo)",
+    "Menu a obrazovky se otevírají bez sekání",
+    "Vytvoř nový svět a ulož ho",
+    "Postav ohňostroj a odpal ho",
+    "Umři v lávě – obrazovka smrti ukáže příčinu",
+    "Najeď metrem do další stanice",
+    "Sprint: dvakrát ťukni dopředu",
+    "Uvař a sněz jídlo",
+    "Zapni modpack / doplněk a zahraj si",
+    "Vypni doplněk – svět se načte bez chyb",
+    "Vlastní textury / mod model se zobrazí správně",
+    "Hra po LAN (pokud máš druhý telefon)",
+    "Nastavení: změň jazyk a grafiku",
+};
+constexpr int kTesterTaskCount = sizeof(kTesterTasks) / sizeof(kTesterTasks[0]);
+}  // namespace
+
+void Game::testerScreen() {
+    if (!profile_.tester || !session_) {
+        setScreen(session_ ? Screen::Pause : Screen::Title);
+        return;
+    }
+    testerResults_.resize(kTesterTaskCount, 0);
+    const float fps = session_->fps();
+    const float W = ui_.width(), H = ui_.height();
+    ui_.fill(0, 0, W, H, {0, 0, 0, 0.55f});
+    const float pw = std::min(W - 16, 470.0f), ph = std::min(H - 12, 260.0f);
+    const float px = std::floor((W - pw) / 2), py = std::floor((H - ph) / 2);
+    ui_.frame(px, py, pw, ph, kPanel, kBorder);
+    ui_.text(px + 8, py + 6, tr("Tester menu"), kTitle, 1, false);
+    if (ui_.button(px + pw - 22, py + 3, 18, 16, "X")) {
+        setScreen(Screen::Pause);
+        return;
+    }
+    // Left: the tasks, one page at a time.
+    const float lw = std::floor(pw * 0.62f), lx = px + 8;
+    const int perPage = std::max(1, (int)((ph - 50) / 18));
+    const int pages = (kTesterTaskCount + perPage - 1) / perPage;
+    testerPage_ = std::clamp(testerPage_, 0, pages - 1);
+    float y = py + 22;
+    for (int i = testerPage_ * perPage; i < std::min(kTesterTaskCount, (testerPage_ + 1) * perPage); ++i) {
+        const int r = testerResults_[i];
+        ui_.text(lx, y + 4, tr(kTesterTasks[i]), r == 1 ? Color{0.5f, 1, 0.5f, 1} : r == 2 ? Color{1, 0.5f, 0.5f, 1} : kText, 1, false, lw - 86);
+        if (ui_.button(lx + lw - 84, y, 40, 16, tr("Funguje"))) testerResults_[i] = 1;
+        if (ui_.button(lx + lw - 42, y, 40, 16, tr("Nefunguje"))) {
+            testerResults_[i] = 2;
+            bugTitle_ = std::string("[Tester] ") + kTesterTasks[i];
+            if (onEditText) onEditText(PromptBugText, tr("Popiš chybu"), tr("Co se stalo:\n\nJak to zopakovat:\n1. \n"));
+        }
+        y += 18;
+    }
+    if (pages > 1) {
+        if (ui_.button(lx, py + ph - 22, 24, 16, "<")) testerPage_ = std::max(0, testerPage_ - 1);
+        ui_.text(lx + 30, py + ph - 19, std::to_string(testerPage_ + 1) + "/" + std::to_string(pages), kText, 1, false);
+        if (ui_.button(lx + 60, py + ph - 22, 24, 16, ">")) testerPage_ = std::min(pages - 1, testerPage_ + 1);
+    }
+    if (ui_.button(lx + 90, py + ph - 22, lw - 92, 16, tr("Odeslat výsledky"))) {
+        std::string text;
+        for (int i = 0; i < kTesterTaskCount; ++i)
+            text += std::string(testerResults_[i] == 1 ? "[OK] " : testerResults_[i] == 2 ? "[CHYBA] " : "[ ] ") + kTesterTasks[i] + "\n";
+        char buf[96];
+        std::snprintf(buf, sizeof buf, "\nNačtení světa: %.1f s, start hudby: %.1f s, FPS: %d\n", lastLoadSec_, musicStartSec_, (int)fps);
+        openBugReport("[Tester] výsledky", text + buf);
+    }
+    // Right: tools and measurements.
+    const float rx = px + lw + 14, rw = pw - lw - 22;
+    float ry = py + 22;
+    auto tool = [&](const std::string& label) {
+        const bool hit = ui_.button(rx, ry, rw, 18, label);
+        ry += 21;
+        return hit;
+    };
+    if (tool(settings_.devFly ? tr("Létání: ZAP") : tr("Létání: VYP"))) settings_.devFly = !settings_.devFly, saveSettings(settingsPath_, settings_);
+    if (tool(settings_.devNoclip ? tr("Průchod bloky: ZAP") : tr("Průchod bloky: VYP"))) settings_.devNoclip = !settings_.devNoclip, saveSettings(settingsPath_, settings_);
+    if (tool(tr("Teleport na spawn"))) session_->teleport(session_->spawnPoint()), setScreen(Screen::Playing);
+    if (tool(session_->raining() ? tr("Počasí: déšť") : tr("Počasí: jasno"))) session_->setWeather(!session_->raining());
+    if (kFeatures310 && tool(devSpooky_ ? "Strašidelné dny: ZAP" : "Strašidelné dny: VYP")) devSpooky_ = !devSpooky_;
+    if (tool(tr("Snímek s údaji"))) {
+        const Vec3 p = session_->player().pos;
+        char buf[256];
+        std::snprintf(buf, sizeof buf, "%s\nXYZ: %d %d %d\nFPS: %d\nNačtení světa: %.1f s\nStart hudby: %.1f s\nDen: %d", kVersion,
+                      (int)std::floor(p.x), (int)std::floor(p.y), (int)std::floor(p.z), (int)fps, lastLoadSec_, musicStartSec_,
+                      (int)(session_->timeOfDay() / 24000.0) + 1);
+        if (onEditText) onEditText(PromptTesterCode, tr("Údaje ze hry (zkopíruj ke screenshotu)"), buf);
+    }
+    ry += 4;
+    char m[64];
+    std::snprintf(m, sizeof m, "FPS: %d", (int)fps);
+    ui_.text(rx, ry, m, kTextBright, 1, false), ry += 11;
+    std::snprintf(m, sizeof m, lastLoadSec_ < 0 ? "Načtení: -" : "Načtení: %.1f s", lastLoadSec_);
+    ui_.text(rx, ry, m, lastLoadSec_ > 8 ? Color{1, 0.5f, 0.5f, 1} : kTextBright, 1, false), ry += 11;
+    std::snprintf(m, sizeof m, musicStartSec_ < 0 ? "Hudba: -" : "Hudba: %.1f s", musicStartSec_);
+    ui_.text(rx, ry, m, musicStartSec_ > 3 ? Color{1, 0.5f, 0.5f, 1} : kTextBright, 1, false);
+}
 }  // namespace vc

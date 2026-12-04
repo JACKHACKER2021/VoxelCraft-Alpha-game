@@ -85,6 +85,7 @@ public:
     int& selectedSlot() { return state_.selectedSlot; }
     bool dead() const { return dead_; }
     Player& player() { return player_; }
+    float fps() const { return fps_; }
     const PlayerState& stats() const { return state_; }
     const ParticleSystem& particles() const { return particles_; }
     void respawn();

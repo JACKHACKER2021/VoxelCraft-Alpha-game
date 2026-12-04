@@ -154,7 +154,8 @@ private:
         Encyclopedia,          // 1.7.2 build 3
         HowToCraft,            // 1.9.0 build 3: every recipe, how and where to make it
         MetroMap,              // 2.5.0: the map of the subway
-        Journal                // 2.8.0 preview: the player's journal
+        Journal,               // 2.8.0 preview: the player's journal
+        Tester                 // tester mode: test tasks and tools
     };
 
     // A slot in any open container, so items can be moved between them.
@@ -479,7 +480,12 @@ private:
     Season texturesSeason_ = Season::None;  // 1.9.0: the season the atlas was made for
 public:
     Screen packsReturn_ = Screen::Title;  // 3.1.0: the add-on manager opened from the pause menu
-    bool devSpooky_ = false;              // 3.1.0: the developer's "Strašidelné dny" switch
+    bool devSpooky_ = false;
+    // Tester mode
+    void testerScreen();
+    std::vector<int> testerResults_;      // per task: 0 untested, 1 works, 2 broken
+    int testerPage_ = 0;
+    double loadStartAt_ = -1, lastLoadSec_ = -1, musicStartSec_ = -1;              // 3.1.0: the developer's "Strašidelné dny" switch
     bool spookyDays() const;
     int seasonOverride_ = -1;  // 1.9.0: tests and films pick a season (-1: by the date)
 private:
