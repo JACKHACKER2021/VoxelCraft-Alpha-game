@@ -3377,6 +3377,9 @@ void Game::settingsScreen() {
             const char* tn[] = {"Zelená", "Modrá", "Fialová", "Červená", "Oranžová", "Šedá", "Černá"};
             if (ui_.dropdown(cx - 100, ry + 2, 100, 18, tn[settings_.uiTint])) settings_.uiTint = (settings_.uiTint + 1) % 6;
             endRow();
+            row("Rozložení ovládání", "Přesuň tlačítka, hotbar a mapu");
+            if (ui_.button(cx - 100, ry + 2, 100, 18, "Upravit")) layoutEdit_ = true;
+            endRow();
             row("Styl písma", "Tučné, kurzíva nebo tenké");
             const char* fv[] = {"Normální", "Tučné", "Kurzíva", "Tenké"};
             if (ui_.dropdown(cx - 100, ry + 2, 100, 18, fv[settings_.fontVariant])) settings_.fontVariant = (settings_.fontVariant + 1) % 4;
