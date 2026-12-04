@@ -4856,6 +4856,7 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
         fc.yaw = std::atan2(rx, -rz);
     }
     fc.headInWater = fc.headInLava = fc.headInTar = false;
+    far->ensureChunksAround(floorDiv((int)std::floor(fc.pos.x), kChunkSize), floorDiv((int)std::floor(fc.pos.z), kChunkSize), 4, 1);  // more land to see
     renderer.updateMeshesFar(*far, 2, fc.pos.x, fc.pos.z);
     const int fcx = floorDiv((int)std::floor(fc.pos.x), kChunkSize), fcz = floorDiv((int)std::floor(fc.pos.z), kChunkSize);
     bool ready = true;
