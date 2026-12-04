@@ -1515,6 +1515,11 @@ void Game::frame(double time) {
         typingBar();
     }
 
+    if (ghostValid_) {
+        drawStack(ghostX_ - 10, ghostY_ - 10, ghostStack_);
+        ghostValid_ = false;
+    }
+    if (!ui_.anyDragging()) dragRef_ = {};
     if (splash) splashScreen(dt);  // fading out over the title
     renderer_.drawUi(ui_.list(), W, H);
     ui_.endFrame();
@@ -5231,6 +5236,22 @@ void Game::slot(float x, float y, SlotRef ref) {
     ItemStack* s = stackAt(ref);
     ui_.slotFrame(x, y, kSlot, held_.valid() && held_ == ref);
     if (s) drawStack(x, y, *s);
+    // Update 3 (test): drag an item from one slot to another. The same rules as tap, then tap (tapSlot does the move).
+    float dpx = 0, dpy = 0;
+    if (s && !s->empty() && ref.area != SlotArea::Result && ref.area != SlotArea::FurnaceOutput && ui_.dragFrom(x, y, kSlot, kSlot, dpx, dpy)) {
+        dragRef_ = ref, ghostStack_ = *s, ghostX_ = dpx, ghostY_ = dpy, ghostValid_ = true;
+    }
+    if (dragRef_.valid() && !(dragRef_ == ref) && ui_.dropIn(x, y, kSlot, kSlot)) {
+        if (ItemStack* from = stackAt(dragRef_)) {
+            if (!from->empty()) {
+                held_ = dragRef_;
+                heldAmount_ = from->count;
+                tapSlot(ref);
+            }
+        }
+        held_ = {};
+        dragRef_ = {};
+    }
     if (ui_.tapped(x, y, kSlot, kSlot)) tapSlot(ref);
 }
 

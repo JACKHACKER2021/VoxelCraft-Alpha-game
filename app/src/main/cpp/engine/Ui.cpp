@@ -29,6 +29,7 @@ void Ui::begin(float width, float height) {
 
 void Ui::endFrame() {
     taps_.clear();
+    drops_.clear();
     for (Pointer& p : pointers_) p.frameDy = p.frameDx = 0;
 }
 
@@ -55,6 +56,7 @@ void Ui::touchUp(int id, float x, float y) {
     for (Pointer& p : pointers_)
         if (p.id == id) {
             if (!p.moved) taps_.push_back({p.startX, p.startY, x, y});
+            else drops_.push_back({p.startX, p.startY, x, y});
             p.id = -1;
         }
 }
@@ -62,6 +64,7 @@ void Ui::touchUp(int id, float x, float y) {
 void Ui::cancelTouches() {
     for (Pointer& p : pointers_) p.id = -1;
     taps_.clear();
+    drops_.clear();
 }
 
 void Ui::addTri(UiTex tex, const UiVert& a, const UiVert& b, const UiVert& c) {

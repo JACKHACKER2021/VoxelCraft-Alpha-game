@@ -97,6 +97,23 @@ public:
     void touchDown(int id, float x, float y);
     void touchMove(int id, float x, float y);
     void touchUp(int id, float x, float y);
+    // Update 3 (test): dragging. dragFrom: a finger that started inside the box has moved (px,py = where it is now).
+    // dropIn: a finger that moved was lifted inside the box this frame (taken once). anyDragging: a moved finger is down.
+    bool dragFrom(float x, float y, float w, float h, float& px, float& py) const {
+        for (const Pointer& p : pointers_)
+            if (p.id >= 0 && p.moved && inside(p.startX, p.startY, x, y, w, h)) { px = p.x, py = p.y; return true; }
+        return false;
+    }
+    bool dropIn(float x, float y, float w, float h) {
+        for (Tap& t : drops_)
+            if (!t.consumed && inside(t.x, t.y, x, y, w, h)) { t.consumed = true; return true; }
+        return false;
+    }
+    bool anyDragging() const {
+        for (const Pointer& p : pointers_)
+            if (p.id >= 0 && p.moved) return true;
+        return false;
+    }
     void cancelTouches();
 
     // Drawing
@@ -179,7 +196,7 @@ private:
     float w_ = 1, h_ = 1;
     UiList list_;
     Pointer pointers_[10];
-    std::vector<Tap> taps_, heldTaps_;
+    std::vector<Tap> taps_, heldTaps_, drops_;
 };
 
 }  // namespace vc

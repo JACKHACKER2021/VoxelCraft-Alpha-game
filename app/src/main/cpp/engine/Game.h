@@ -470,6 +470,10 @@ private:
     bool editorValid_ = true, editorSaved_ = true;
     float editorScroll_ = 0;
     SlotRef held_;  // slot picked up for moving (tap one slot, then another)
+    SlotRef dragRef_;  // update 3 (test): the slot a finger is dragging an item from
+    ItemStack ghostStack_;
+    float ghostX_ = 0, ghostY_ = 0;
+    bool ghostValid_ = false;
     int heldAmount_ = 0;  // how many of the held stack move with the next tap (split stacks)
     std::string slotHint_;
     void selectionPanel(float x, float y, float w, float h);
