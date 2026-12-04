@@ -1411,7 +1411,7 @@ void Game::frame(double time) {
                 // to be announced as the Overworld).
                 const Dimension d = session_->currentWorld().dimension();
                 bool seamless = false;
-                if ((settings_.immersivePortal || settings_.portalView) && !kClassicEdition && session_->travelSeamless && settings_.perfTier != 1) {
+                if (((settings_.immersivePortal && settings_.perfTier != 1) || settings_.portalView) && !kClassicEdition && session_->travelSeamless) {
                     // Update 5 (test): no loading screen when the far side is ready; otherwise the old way.
                     World& w = session_->currentWorld();
                     drawWorldOnce(w);

@@ -725,7 +725,7 @@ void Renderer::drawWorld(const Player& player, Dimension dim, const RayHit& sele
 
 // ---- Portal view (test) ----
 bool Renderer::portalViewInit() {
-    const int w = std::max(64, width_ / 2), h = std::max(64, height_ / 2);
+    const int w = std::max(64, width_ / pvDiv_), h = std::max(64, height_ / pvDiv_);
     if (pvOk_ && pvW_ == w && pvH_ == h) return true;
     if (pvTried_ && !pvOk_ && pvW_ == w && pvH_ == h) return false;
     pvTried_ = true;

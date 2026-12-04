@@ -599,6 +599,7 @@ private:
     float pvRotC_ = 1, pvRotS_ = 0, pvAn_[2] = {0, 1}, pvBn_[2] = {0, 1};
     int pvTick_ = 0, pvNear_[3] = {0, 0, 0};
     bool pvHave_ = false;
+    int dbgTier_ = 0, dbgSet_ = 0;
     int dbgPv_ = 0;  // debug line: 0 off, 1 no portal near, 2 waiting for chunks, 3 meshing, 4 showing
     int dbgIn_ = 0, dbgReady_ = -1, dbgTravels_ = 0, dbgNear_ = 0;  // portal debug line (test builds)
     float dbgLastTravel_ = -1;

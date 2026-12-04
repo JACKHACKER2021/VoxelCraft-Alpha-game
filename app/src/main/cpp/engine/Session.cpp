@@ -4755,9 +4755,14 @@ bool portalCluster(const World& w, float sx, float sy, float sz, bool& alongX, V
 void Session::portalView(Renderer& renderer, const Settings& settings) {
     pvDraw_ = false;
     dbgPv_ = 0;
-    const bool want = settings.portalView && settings.perfTier != 1 && !portalCelestial_ &&
-                      (world_ == &overworld_ || world_ == &nether_);
+    // The weak-phone tier no longer blocks it (he switched it on himself): a smaller picture and nearer land instead.
+    const bool weak = settings.perfTier == 1;
+    renderer.setPortalViewDiv(weak ? 3 : 2);
+    const bool want = settings.portalView && !portalCelestial_ && (world_ == &overworld_ || world_ == &nether_);
+    dbgTier_ = settings.perfTier;
+    dbgSet_ = settings.portalView;
     if (!want) {
+        dbgPv_ = !settings.portalView ? 10 : portalCelestial_ ? 12 : 13;
         if (pvFar_) renderer.clearFarMeshes();
         pvFar_ = nullptr, pvAnchor_ = false, pvHave_ = false;
         pvQuads_.clear();
@@ -4809,7 +4814,10 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
     const Vec3 toP = Vec3(pvNear_[0] + 0.5f, pvNear_[1] + 0.5f, pvNear_[2] + 0.5f) - player_.eye();
     const float dist = std::sqrt(toP.x * toP.x + toP.y * toP.y + toP.z * toP.z);
     const Vec3 fw = camera_.forward();
-    if (dist > 14 || (dist > 3 && (toP.x * fw.x + toP.y * fw.y + toP.z * fw.z) / std::max(dist, 0.01f) < -0.1f)) return;
+    if (dist > 14 || (dist > 3 && (toP.x * fw.x + toP.y * fw.y + toP.z * fw.z) / std::max(dist, 0.01f) < -0.1f)) {
+        dbgPv_ = 7;  // too far or behind
+        return;
+    }
     // Where the trip would end: needs the far land around that spot.
     const float factor = far == &nether_ ? 1.0f / 8 : 8.0f;
     const int tx = (int)std::floor((pvNear_[0] + 0.5f) * factor), tz = (int)std::floor((pvNear_[2] + 0.5f) * factor);
@@ -4866,7 +4874,7 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
         dbgPv_ = 3;
         return;
     }
-    renderer.drawFarView(fc, far->dimension(), std::min(settings.renderDistance, 4) * (float)kChunkSize, settings.fov);
+    renderer.drawFarView(fc, far->dimension(), std::min(settings.renderDistance, weak ? 2 : 4) * (float)kChunkSize, settings.fov);
     pvDraw_ = true;
     dbgPv_ = 4;
 }
@@ -5593,12 +5601,14 @@ void Session::drawHud(Ui& ui) const {
 
     if (portalTime_ > 0 && !pvDraw_) ui.fill(0, 0, W, H, {0.45f, 0.1f, 0.75f, std::min(portalTime_ / kPortalDelay, 1.0f) * 0.75f});
     if (settings_.portalDebug) {
-        char b[160];
-        std::snprintf(b, sizeof b, "PORTAL in=%d near=%d cd=%d t=%.1f/%.0f ready=%d smooth=%d trips=%d last=%.0fs dim=%d view=%d", dbgIn_, dbgNear_,
-                      (int)portalCooldown_, portalTime_, kPortalDelay, dbgReady_, (int)settings_.immersivePortal, dbgTravels_, dbgLastTravel_,
-                      (int)world_->dimension(), dbgPv_);
-        ui.fill(0, H - 60, W, 10, {0, 0, 0, 0.6f});
-        ui.text(2, H - 59, b, {1, 1, 0.3f, 1}, 1, false);
+        char b[160], c[160];
+        std::snprintf(b, sizeof b, "PORTAL in=%d near=%d cd=%d t=%.1f/%.0f ready=%d trips=%d last=%.0fs dim=%d", dbgIn_, dbgNear_, (int)portalCooldown_,
+                      portalTime_, kPortalDelay, dbgReady_, dbgTravels_, dbgLastTravel_, (int)world_->dimension());
+        std::snprintf(c, sizeof c, "VIEW=%d (1 none near,2 chunks,3 mesh,4 live,5/6 geom,7 far/behind,10 off,12 celestial,13 void) set=%d smooth=%d tier=%d", dbgPv_,
+                      dbgSet_, (int)settings_.immersivePortal, dbgTier_);
+        ui.fill(0, 26, W, 20, {0, 0, 0, 0.6f});
+        ui.text(2, 27, b, {1, 1, 0.3f, 1}, 1, false, W - 4);
+        ui.text(2, 37, c, {1, 1, 0.3f, 1}, 1, false, W - 4);
     }
     if (state_.inventory.slots[state_.selectedSlot].id == BOSS_COMPASS) {
         // The arena compass: an arrow towards the nearest arena whose boss still lives.
