@@ -591,16 +591,17 @@ void theme::captureBase() {
 
 void theme::applyTint(int preset) {
     if (!gTintHave) captureBase();
-    preset = std::clamp(preset, 0, 5);
+    preset = std::clamp(preset, 0, 6);
     if (preset == gTintApplied) return;
     gTintApplied = preset;
-    static const float kHue[6] = {0, 210, 275, 355, 25, 0};  // the target hue in degrees
+    static const float kHue[7] = {0, 210, 275, 355, 25, 0, 0};  // the target hue in degrees
     for (int i = 0; i < kTintN; ++i) {
         Color c = gTintBase[i];
         if (preset != 0) {
-            const float mx = std::max({c.r, c.g, c.b}), mn = std::min({c.r, c.g, c.b}), v = mx;
+            const float mx = std::max({c.r, c.g, c.b}), mn = std::min({c.r, c.g, c.b}), v = preset == 6 ? mx * 0.3f : mx;
             float sat = mx > 0 ? (mx - mn) / mx : 0;
             if (preset == 5) sat *= 0.12f;
+            if (preset == 6) sat = 0;
             float h = kHue[preset] / 60.0f;
             const float f = h - std::floor(h), p = v * (1 - sat), q = v * (1 - sat * f), t = v * (1 - sat * (1 - f));
             switch ((int)std::floor(h) % 6) {

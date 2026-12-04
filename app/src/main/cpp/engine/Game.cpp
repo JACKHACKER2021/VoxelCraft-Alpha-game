@@ -3313,15 +3313,9 @@ void Game::settingsScreen() {
         if (ui_.dropdown(cx - 100, ry + 2, 100, 18, cams[settings_.cameraMode])) settings_.cameraMode = (settings_.cameraMode + 1) % 3;
         endRow();
         check("Pohupování kamery", "", settings_.viewBobbing);
-    } else if (settingsTab_ == 6) {
-        check("Mapa", "Vpravo nahoře, ťuknutím se zvětší", settings_.showMap);
-        check("Skrýt GUI", "Jen svět, třeba na snímky", settings_.hideGui);
-        check("Padající listí", "Ze stromů se snáší listí", settings_.fallingLeaves);
-        if (!kClassicEdition) check("Písmo Voxel", "Čitelné pixelové písmo s malými písmeny", settings_.voxelFont);
-        if (kFeatures220 && !settings_.voxelFont) check("Písmo Tiny Caps", "Nové písmo z balíčku Specific txt", settings_.tinyCaps);
         {
-            row("Barva menu", "Zelená, modrá, fialová, červená, oranžová, šedá");
-            const char* tn[] = {"Zelená", "Modrá", "Fialová", "Červená", "Oranžová", "Šedá"};
+            row("Barva menu", "Zelená, modrá, fialová, červená, oranžová, šedá, černá");
+            const char* tn[] = {"Zelená", "Modrá", "Fialová", "Červená", "Oranžová", "Šedá", "Černá"};
             if (ui_.dropdown(cx - 100, ry + 2, 100, 18, tn[settings_.uiTint])) settings_.uiTint = (settings_.uiTint + 1) % 6;
             endRow();
             row("Styl písma", "Tučné, kurzíva nebo tenké");
@@ -3329,6 +3323,12 @@ void Game::settingsScreen() {
             if (ui_.dropdown(cx - 100, ry + 2, 100, 18, fv[settings_.fontVariant])) settings_.fontVariant = (settings_.fontVariant + 1) % 4;
             endRow();
         }
+    } else if (settingsTab_ == 6) {
+        check("Mapa", "Vpravo nahoře, ťuknutím se zvětší", settings_.showMap);
+        check("Skrýt GUI", "Jen svět, třeba na snímky", settings_.hideGui);
+        check("Padající listí", "Ze stromů se snáší listí", settings_.fallingLeaves);
+        if (!kClassicEdition) check("Písmo Voxel", "Čitelné pixelové písmo s malými písmeny", settings_.voxelFont);
+        if (kFeatures220 && !settings_.voxelFont) check("Písmo Tiny Caps", "Nové písmo z balíčku Specific txt", settings_.tinyCaps);
     } else if (settingsTab_ == 5) {
         // 1.5.5: Classic or Enhanced graphics, and the shader pack that tunes Enhanced.
         // 1.5.7: the battery saver.

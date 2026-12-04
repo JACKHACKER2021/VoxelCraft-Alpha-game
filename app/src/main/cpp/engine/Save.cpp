@@ -380,7 +380,7 @@ Settings loadSettings(const std::string& path) {
     s.fallingLeaves = flag("fallingLeaves", true);
     s.tinyCaps = flag("tinyCaps", true);
     s.voxelFont = flag("voxelFont", true);
-    s.uiTint = std::clamp((int)num(kv, "uiTint", 0.0f), 0, 5);
+    s.uiTint = std::clamp((int)num(kv, "uiTint", 0.0f), 0, 6);
     s.fontVariant = std::clamp((int)num(kv, "fontVariant", 0.0f), 0, 3);
     s.showFps = flag("showFps", false);
     s.classicFog = std::clamp((int)num(kv, "classicFog", 1), 0, 2);

@@ -62,8 +62,8 @@ inline Color kGold{0.85f, 0.65f, 0.25f, 1};
 // game's own); applyTheme sets them, themeJson writes them.
 bool applyTheme(const std::string& json, std::string* error = nullptr);
 std::string themeJson();
-// Update 2 (test): the player's menu colour. captureBase() remembers the current (pack) colours; applyTint(0..5)
-// sets them again from that base: 0 as is, 1 blue, 2 purple, 3 red, 4 orange, 5 grey.
+// Update 2 (test): the player's menu colour. captureBase() remembers the current (pack) colours; applyTint(0..6)
+// sets them again from that base: 0 as is, 1 blue, 2 purple, 3 red, 4 orange, 5 grey, 6 black.
 void captureBase();
 void applyTint(int preset);
 }  // namespace theme
