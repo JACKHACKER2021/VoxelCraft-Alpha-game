@@ -140,6 +140,7 @@ public:
     bool cutterWood = false;     // ... the wood cutter
     bool wantsFurnace = false;   // tapped a furnace, see openFurnace
     bool wantsChest = false;     // tapped a chest, see openChest
+    bool travelSeamless = false;  // update 5 (test): the far side was ready, so no loading screen is needed
     bool travelled = false;      // went through a portal (the game shows the loading screen)
     bool musicOff = false;       // 2.6.0: /music off: no songs in the world until /music on
     int wantsTrade = -1;         // a villager was tapped: index into mobs() for the trading screen
