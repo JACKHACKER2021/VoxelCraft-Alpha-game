@@ -1410,7 +1410,23 @@ void Game::frame(double time) {
                 // 1.7.0: the name of the place the portal really leads to (the Crimson Void used
                 // to be announced as the Overworld).
                 const Dimension d = session_->currentWorld().dimension();
-                startLoading(d == Dimension::Nether && session_->oldMode() ? (kClassicEdition ? "Vstup do Corneru" : "Vstup do Netheru")
+                bool seamless = false;
+                if (settings_.immersivePortal && !kClassicEdition) {
+                    // Update 5 (test): no loading screen when the far side is ready; otherwise the old way.
+                    World& w = session_->currentWorld();
+                    drawWorldOnce(w);
+                    const Vec3 pp = session_->player().pos;
+                    const int pcx = floorDiv((int)std::floor(pp.x), kChunkSize), pcz = floorDiv((int)std::floor(pp.z), kChunkSize);
+                    w.ensureChunksAround(pcx, pcz, 2, 25);
+                    for (int i = 0; i < 6; ++i) renderer_.updateMeshes(w, 8);
+                    seamless = true;
+                    for (int dx = -1; dx <= 1; ++dx)
+                        for (int dz = -1; dz <= 1; ++dz) {
+                            Chunk* c = w.getChunk(pcx + dx, pcz + dz);
+                            if (!c || c->dirty) seamless = false;
+                        }
+                }
+                if (!seamless) startLoading(d == Dimension::Nether && session_->oldMode() ? (kClassicEdition ? "Vstup do Corneru" : "Vstup do Netheru")
                              : d == Dimension::Nether   ? "Vstup do dimenze úhelného kamene"
                              : d == Dimension::Void   ? "Vstup do Karmínové prázdnoty"
                              : d == Dimension::Celestial ? "Vstup do Nebeské říše"
@@ -3388,6 +3404,7 @@ void Game::settingsScreen() {
     } else if (settingsTab_ == 6) {
         check("Mapa", "Vpravo nahoře, ťuknutím se zvětší", settings_.showMap);
         check("Skrýt GUI", "Jen svět, třeba na snímky", settings_.hideGui);
+        if (!kClassicEdition) check("Plynulé portály (zkušební)", "Cesta bez načítací obrazovky, jinak jako dřív", settings_.immersivePortal);
         check("Padající listí", "Ze stromů se snáší listí", settings_.fallingLeaves);
         if (!kClassicEdition) check("Písmo Voxel", "Čitelné pixelové písmo s malými písmeny", settings_.voxelFont);
         if (kFeatures220 && !settings_.voxelFont) check("Písmo Tiny Caps", "Nové písmo z balíčku Specific txt", settings_.tinyCaps);

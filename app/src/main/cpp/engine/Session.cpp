@@ -4063,6 +4063,14 @@ void Session::updatePortal(float dt) {
     }
     if (portalCooldown_) return;
     portalTime_ += dt;
+    if (settings_.immersivePortal && portalTime_ > 0.2f) {
+        // Update 5 (test, setting off by default): get the far side's land ready while the swirl builds up,
+        // so the trip needs no loading screen. Only chunks are made here; the portal itself is built on arrival.
+        World* target = portalVoid_ ? (world_ == &void_ ? &nether_ : &void_) : (world_ == &overworld_ ? &nether_ : &overworld_);
+        const float factor = portalVoid_ ? 1.0f : target == &nether_ ? 1.0f / 8 : 8.0f;
+        const int tx = (int)std::floor(player_.pos.x * factor), tz = (int)std::floor(player_.pos.z * factor);
+        target->ensureChunksAround(floorDiv(tx, kChunkSize), floorDiv(tz, kChunkSize), 3, 2);
+    }
     if (portalTime_ >= kPortalDelay) travelThroughPortal();
 }
 
