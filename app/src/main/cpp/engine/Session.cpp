@@ -1795,32 +1795,71 @@ Session::Layout Session::layout() const {
         }
         return l;
     }
+    return baseLayout(guiW_, guiH_, settings_, mapBig_);
+}
+
+Session::Layout Session::baseLayout(float guiW, float guiH, const Settings& settings, bool mapBig) {
+    Layout l;
     l.slot = 20;
     // Nine hotbar slots plus the "..." inventory button, like Pocket Edition.
-    l.hotbarX = std::floor((guiW_ - l.slot * 10) / 2);
-    l.hotbarY = guiH_ - l.slot - 2;
-    l.buttonSize = std::round(38 * settings_.buttonScale);  // 1.3.0: a little bigger
-    l.jumpX = guiW_ - l.buttonSize - 8;
-    l.jumpY = guiH_ - l.buttonSize - 10;
+    l.hotbarX = std::floor((guiW - l.slot * 10) / 2);
+    l.hotbarY = guiH - l.slot - 2;
+    l.buttonSize = std::round(38 * settings.buttonScale);  // 1.3.0: a little bigger
+    l.jumpX = guiW - l.buttonSize - 8;
+    l.jumpY = guiH - l.buttonSize - 10;
     l.flyDownX = l.jumpX - l.buttonSize - 6;
     l.pauseSize = 18;
-    l.pauseX = std::floor((guiW_ - l.pauseSize) / 2);  // top centre
-    l.mapSize = settings_.showMap ? (mapBig_ ? 104.0f : 64.0f) : 0.0f;
-    l.mapX = guiW_ - l.mapSize - 4;
+    l.pauseX = std::floor((guiW - l.pauseSize) / 2);  // top centre
+    l.mapSize = settings.showMap ? (mapBig ? 104.0f : 64.0f) : 0.0f;
+    l.mapX = guiW - l.mapSize - 4;
     l.mapY = 4;
     l.pauseY = 4;
     l.chatX = l.pauseX - l.pauseSize - 6;
     if (kFeatures220) l.cameraX = l.pauseX + l.pauseSize + 6;
-    l.padButton = std::round(33 * settings_.buttonScale);
+    l.padButton = std::round(33 * settings.buttonScale);
     l.padX = 10;
-    l.padY = guiH_ - 3 * l.padButton - 10;
-    if (settings_.lefty) {
+    l.padY = guiH - 3 * l.padButton - 10;
+    if (settings.lefty) {
         // Mirror: jump buttons on the left, D-pad on the right.
-        l.jumpX = guiW_ - l.jumpX - l.buttonSize;
-        l.flyDownX = guiW_ - l.flyDownX - l.buttonSize;
-        l.padX = guiW_ - 3 * l.padButton - 10;
+        l.jumpX = guiW - l.jumpX - l.buttonSize;
+        l.flyDownX = guiW - l.flyDownX - l.buttonSize;
+        l.padX = guiW - 3 * l.padButton - 10;
+    }
+    // Update 4 (test): where the player moved the controls (0 = the old place).
+    {
+        const float offs[6][2] = {{settings.layoutOff[0][0], settings.layoutOff[0][1]}, {settings.layoutOff[1][0], settings.layoutOff[1][1]},
+                                  {settings.layoutOff[2][0], settings.layoutOff[2][1]}, {settings.layoutOff[3][0], settings.layoutOff[3][1]},
+                                  {settings.layoutOff[4][0], settings.layoutOff[4][1]}, {settings.layoutOff[5][0], settings.layoutOff[5][1]}};
+        auto mv = [&](int i, float w, float h, float& x, float& y) {
+            const float nx = x + offs[i][0] * guiW, ny = y + offs[i][1] * guiH;
+            x = std::clamp(nx, 0.0f, std::max(0.0f, guiW - w));
+            y = std::clamp(ny, 0.0f, std::max(0.0f, guiH - h));
+        };
+        mv(0, 3 * l.padButton, 3 * l.padButton, l.padX, l.padY);
+        mv(1, l.buttonSize, l.buttonSize, l.jumpX, l.jumpY);
+        { float fy = l.jumpY; mv(2, l.buttonSize, l.buttonSize, l.flyDownX, fy); }  // fly down keeps its row
+        mv(3, l.slot * 10, l.slot, l.hotbarX, l.hotbarY);
+        if (l.mapSize > 0) mv(4, l.mapSize, l.mapSize, l.mapX, l.mapY);
+        {
+            const float ox = offs[5][0] * guiW, oy = offs[5][1] * guiH;
+            const float left = std::min(l.chatX, l.pauseX), right = (l.cameraX > -500 ? l.cameraX : l.pauseX) + l.pauseSize;
+            const float dx = std::clamp(ox, -left, guiW - right), dy = std::clamp(oy, -l.pauseY, guiH - l.pauseY - l.pauseSize);
+            l.pauseX += dx, l.chatX += dx, l.pauseY += dy;
+            if (l.cameraX > -500) l.cameraX += dx;
+        }
     }
     return l;
+}
+
+void Session::hudRects(float guiW, float guiH, const Settings& settings, bool mapBig, HudRect out[6]) {
+    const Layout l = baseLayout(guiW, guiH, settings, mapBig);
+    out[0] = {l.padX, l.padY, 3 * l.padButton, 3 * l.padButton};
+    out[1] = {l.jumpX, l.jumpY, l.buttonSize, l.buttonSize};
+    out[2] = {l.flyDownX, l.jumpY, l.buttonSize, l.buttonSize};
+    out[3] = {l.hotbarX, l.hotbarY, l.slot * 10, l.slot};
+    out[4] = {l.mapX, l.mapY, std::max(l.mapSize, 40.0f), std::max(l.mapSize, 40.0f)};
+    const float left = std::min(l.chatX, l.pauseX), right = (l.cameraX > -500 ? l.cameraX : l.pauseX) + l.pauseSize;
+    out[5] = {left, l.pauseY, right - left, l.pauseSize};
 }
 
 bool Session::dpadDirection(const Layout& l, float x, float y, int& dx, int& dz) const {

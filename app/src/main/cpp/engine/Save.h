@@ -136,6 +136,9 @@ struct Settings {
     bool fallingLeaves = true;  // 1.9.0 build 2: leaves drift down from the trees
     int classicFog = 1;         // Classic 0.0.3: 0 none, 1 normal, 2 far haze
     bool showFps = false;       // Classic 0.0.3: FPS and position in the corner
+    // update 4 (test): where the player moved the touch controls: pad, jump, fly-down, hotbar, map, top buttons.
+    // Fractions of the screen width and height; all 0 = the old layout.
+    float layoutOff[6][2] = {};
     int uiTint = 0;             // update 2 (test): menu colour 0 default, 1 blue, 2 purple, 3 red, 4 orange, 5 grey
     int fontVariant = 0;        // update 1 (test): 0 normal, 1 bold, 2 italic, 3 thin
     bool voxelFont = true;      // 3.0.2: the readable "Voxel" pixel letters (over Tiny Caps)

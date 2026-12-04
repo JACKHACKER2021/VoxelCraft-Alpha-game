@@ -260,6 +260,12 @@ public:
     bool undoStructure();
     bool canUndoStructure() const;
 
+public:
+    // Update 4 (test): the six movable groups of the touch HUD as rectangles (pad, jump, fly down, hotbar, map, top
+    // buttons), for the layout editor. Same maths as the game uses.
+    struct HudRect { float x, y, w, h; };
+    static void hudRects(float guiW, float guiH, const Settings& settings, bool mapBig, HudRect out[6]);
+
 private:
     struct Touch {
         int id = -1;
@@ -281,6 +287,7 @@ private:
     bool dpadDirection(const Layout& l, float x, float y, int& dx, int& dz) const;
 
     Layout layout() const;
+    static Layout baseLayout(float guiW, float guiH, const Settings& settings, bool mapBig);
     Touch* findTouch(int id);
     Vec3 rayThroughScreen(float sx, float sy) const;
     RayHit pick(float sx, float sy) const;

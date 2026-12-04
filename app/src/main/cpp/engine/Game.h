@@ -470,6 +470,10 @@ private:
     bool editorValid_ = true, editorSaved_ = true;
     float editorScroll_ = 0;
     SlotRef held_;  // slot picked up for moving (tap one slot, then another)
+    bool layoutEdit_ = false;  // update 4 (test): the touch controls editor is open
+    int layoutDrag_ = -1;
+    float layoutBox_[4] = {};
+    void layoutEditor();
     SlotRef dragRef_;  // update 3 (test): the slot a finger is dragging an item from
     ItemStack ghostStack_;
     float ghostX_ = 0, ghostY_ = 0;

@@ -198,6 +198,11 @@ void Game::onAppPause() {
 }
 
 bool Game::onBack() {
+    if (layoutEdit_) {  // update 4 (test): Back closes the layout editor first
+        layoutEdit_ = false;
+        saveSettings(settingsPath_, settings_);
+        return true;
+    }
     if (typing()) {  // build 6: back closes the input bar without sending
         typingId_ = -1;
         if (onHideKeyboard) onHideKeyboard();
@@ -3240,8 +3245,54 @@ void Game::confirmDeleteScreen() {
     if (ui_.button(px + 16 + bw, py + ph - 30, bw, 22, "Zrušit", true, true)) setScreen(Screen::WorldList);
 }
 
+// Update 4 (test): drag the touch controls where you want them. Saved as fractions of the screen.
+void Game::layoutEditor() {
+    const float W = ui_.width(), H = ui_.height();
+    ui_.fill(0, 0, W, H, Color{0.05f, 0.07f, 0.06f, 1});
+    ui_.textCentered(W / 2, H / 2 - 30, "Táhni ovládací prvky na místo", kTextBright, 1);
+    ui_.textCentered(W / 2, H / 2 - 18, "Hotovo uloží, Obnovit vrátí původní rozložení", kTextDim, 1);
+    Session::HudRect r[6];
+    Session::hudRects(W, H, settings_, false, r);
+    static const char* names[6] = {"Pohyb", "Skok", "Dolů", "Hotbar", "Mapa", "Tlačítka"};
+    static const Color cols[6] = {{0.3f, 0.6f, 0.9f, 0.55f}, {0.9f, 0.6f, 0.2f, 0.55f}, {0.9f, 0.4f, 0.4f, 0.55f},
+                                  {0.5f, 0.8f, 0.4f, 0.55f}, {0.7f, 0.5f, 0.9f, 0.55f}, {0.9f, 0.9f, 0.4f, 0.55f}};
+    if (layoutDrag_ < 0) {
+        for (int i = 5; i >= 0; --i) {
+            float px, py;
+            if (ui_.dragFrom(r[i].x, r[i].y, r[i].w, r[i].h, px, py)) {
+                layoutDrag_ = i;
+                layoutBox_[0] = r[i].x, layoutBox_[1] = r[i].y, layoutBox_[2] = r[i].w, layoutBox_[3] = r[i].h;
+                break;
+            }
+        }
+    }
+    if (layoutDrag_ >= 0) {
+        if (ui_.anyDragging()) {
+            const float dx = ui_.dragX(layoutBox_[0], layoutBox_[1], layoutBox_[2], layoutBox_[3]);
+            const float dy = ui_.dragY(layoutBox_[0], layoutBox_[1], layoutBox_[2], layoutBox_[3]);
+            settings_.layoutOff[layoutDrag_][0] = std::clamp(settings_.layoutOff[layoutDrag_][0] + dx / W, -1.0f, 1.0f);
+            settings_.layoutOff[layoutDrag_][1] = std::clamp(settings_.layoutOff[layoutDrag_][1] + dy / H, -1.0f, 1.0f);
+            Session::hudRects(W, H, settings_, false, r);
+        } else {
+            layoutDrag_ = -1;
+        }
+    }
+    for (int i = 0; i < 6; ++i) {
+        ui_.fill(r[i].x, r[i].y, r[i].w, r[i].h, cols[i]);
+        ui_.textCentered(r[i].x + r[i].w / 2, r[i].y + r[i].h / 2 - 4, names[i], kTextBright, 1);
+    }
+    if (ui_.button(W / 2 - 70, H / 2 + 4, 66, 18, "Obnovit")) {
+        for (auto& o : settings_.layoutOff) o[0] = o[1] = 0;
+    }
+    if (ui_.button(W / 2 + 4, H / 2 + 4, 66, 18, "Hotovo", true, true)) {
+        layoutEdit_ = false;
+        saveSettings(settingsPath_, settings_);
+    }
+}
+
 void Game::settingsScreen() {
     if (kClassicEdition) return oldPauseScreen();  // Classic 0.0.3: the short settings of 0.3
+    if (layoutEdit_) return layoutEditor();
     float x, y, w, h;
     menuWindow(x, y, w, h, true);
     // 1.5.7: graphics and shaders have a tab of their own, shown after Video.
@@ -3294,6 +3345,9 @@ void Game::settingsScreen() {
         check("Automatický skok", "Vyskočí na schod sám", settings_.autoJump);
         check("Vibrace při rozbití", "", settings_.vibrate);
         check("Pro leváky", "D-pad vpravo, skok vlevo", settings_.lefty);
+        row("Rozložení ovládání", "Přesuň tlačítka, hotbar a mapu");
+        if (ui_.button(cx - 100, ry + 2, 100, 18, "Upravit")) layoutEdit_ = true;
+        endRow();
         v = (settings_.buttonScale - 0.6f) / 1.0f;
         if (slider("Velikost tlačítek", std::to_string((int)std::round(settings_.buttonScale * 100)) + " %", v))
             settings_.buttonScale = 0.6f + v;
