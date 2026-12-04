@@ -1,0 +1,2538 @@
+==================================================
+ VOXELCRAFT – ČTI MĚ / OBSAH HRY
+==================================================
+Ahoj! Když jsi APK přejmenoval(a) na .zip nebo ji rozbalil(a),
+našel/našla jsi tenhle soubor. Je tu vysvětlené, co je v APK
+a co všechno hra obsahuje, v čitelné podobě – bez dekompilace.
+
+Hru dělá VoxelSoftworks (autor Hoppy_Hopsy21).
+Hra nepoužívá žádné obrázky ani zvuky z Minecraftu – vše je vlastní.
+Seznamy níže hra vypisuje sama ze svého kódu při sestavení.
+
+==================================================
+ 1. CO JE V APK (složky)
+==================================================
+  lib/            Hra samotná: kód v C++ zkompilovaný do .so souborů
+                  (proto je dekompilace nečitelná – jsou to strojové
+                  instrukce, ne text).
+  classes.dex     Malá část v Javě/Kotlinu: okno Androidu, klávesnice,
+                  zvuk a hudba, otevírání souborů.
+  assets/music/   Soundtrack (hudba v menu a ve hře).
+  assets/sounds/  Zvuky: kroky, bloky, tvorové, hlasy Dopplera…
+  assets/vc/      Data hry v JSON – dají se upravit v modech:
+                    blocks.json  bloky (název, tvrdost, textura)
+                    loot.json    co padá z bloků a tvorů
+                    models/      3D modely tvorů a předmětů
+                    shaders/     grafické shadery
+                    structures_examples/  ukázky staveb
+  assets/espeak-ng-data/  Hlasová syntéza (čtení textu nahlas).
+  res/            Ikona a obrázky Androidu.
+  META-INF/       Podpis APK (ověřuje, že hra je originál).
+
+==================================================
+ 2. JAK HRA FUNGUJE (krátce)
+==================================================
+  Režimy:  Přežití, Kreativní, Retro (stará generace světa).
+  Edice:   Normální verze a Preview (novinky dřív).
+  Mody:    Doplňky / modpacky se zapínají v menu "Doplňky".
+           Můžou přidat bloky, recepty, textury a modely.
+           Klíč v [hranatých závorkách] níže je jméno pro mody
+           a příkazy (např. /give).
+  Svět:    Uloží se v telefonu; aktualizace hry nemění tvoje
+           staré světy.
+  Chyby:   V nastavení "Nahlásit chybu" – hra přidá verzi
+           a polohu automaticky.
+
+==================================================
+ 3. VŠECHNY BLOKY A PŘEDMĚTY (podle kategorií)
+==================================================
+Formát: Český název (anglický název)  [klíč pro mody / příkazy]
+
+--- Stavební bloky (189) ---
+  Kámen (Stone)  [stone]
+  Dlažební kámen (Cobblestone)  [cobblestone]
+  Mechový dlažební kámen (Mossy cobblestone)  [mossy_cobblestone]
+  Kamenné cihly (Stone bricks)  [stone_bricks]
+  Cihly (Bricks)  [bricks]
+  Dubová prkna (Oak planks)  [planks]  · palivo 15 s
+  Dubový kmen (Oak log)  [log]  · palivo 15 s
+  Pískovec (Sandstone)  [sandstone]
+  Obsidián (Obsidian)  [obsidian]
+  Ocelový blok (Steel block)  [steel_block]
+  Tesaný úhelný kámen (Carved Cornerstone)  [carved_cornerstone]
+  Zlacená dlažba (Gilded Cobble)  [gilded_cobble]
+  Jantarová pryskyřice (Amber Resin)  [amber_resin]
+  Prizmatický sloup (Prismatide Pillar)  [prismatide_pillar]
+  Prachovec (Siltstone)  [siltstone]
+  Světélkující sůl (Luminous Salt)  [luminous_salt]
+  Sporová podložka (Spore Pad)  [spore_pad]
+  Zkamenělá kůra (Petrified Bark)  [stonewood_log]
+  Mechový úhelný kámen (Mossy Cornerstone)  [mossy_cornerstone]
+  Praskající led (Thin Ice)  [thin_ice]
+  Ledové cihly (Ice Bricks)  [ice_bricks]
+  Blok sněhových vloček (Snowflake Block)  [snowflake_block]
+  Suchý sníh (Dried Snow)  [dried_snow]
+  Rubínový blok (Ruby block)  [ruby_block]
+  Smrková prkna (Spruce Planks)  [spruce_planks]  · palivo 15 s
+  Smrkový kmen (Spruce Log)  [spruce_log]  · palivo 15 s
+  Tvrdý kámen (Hardened Stone)  [hardened_stone]
+  Prázdnotné cihly (Void Stone Bricks)  [void_stone_bricks]
+  Prázdnotná prkna (Void Planks)  [void_planks]  · palivo 15 s
+  Netherperková prkna (Cornerperk Planks)  [netherperk_planks]  · palivo 15 s
+  Dubové schody (Oak Stairs)  [oak_stairs]
+  Smrkové schody (Spruce Stairs)  [spruce_stairs]
+  Prázdnotné schody (Void Stairs)  [void_stairs]
+  Netherperkové schody (Cornerperk Stairs)  [netherperk_stairs]
+  Schody z dlažebního kamene (Cobblestone Stairs)  [cobblestone_stairs]
+  Kamenné schody (Stone Stairs)  [stone_stairs]
+  Schody z kamenných cihel (Stone Brick Stairs)  [stone_brick_stairs]
+  Schody z mechového kamene (Mossy Cobblestone Stairs)  [mossy_cobblestone_stairs]
+  Cihlové schody (Brick Stairs)  [brick_stairs]
+  Pískovcové schody (Sandstone Stairs)  [sandstone_stairs]
+  Schody z cihel úhelného kamene (Cornerstone Brick Stairs)  [nether_brick_stairs]
+  Schody z prázdnotných cihel (Void Brick Stairs)  [void_brick_stairs]
+  Dubová deska (Oak Slab)  [oak_slab]
+  Smrková deska (Spruce Slab)  [spruce_slab]
+  Prázdnotná deska (Void Slab)  [void_slab]
+  Netherperková deska (Cornerperk Slab)  [netherperk_slab]
+  Deska z dlažebního kamene (Cobblestone Slab)  [cobblestone_slab]
+  Kamenná deska (Stone Slab)  [stone_slab]
+  Deska z kamenných cihel (Stone Brick Slab)  [stone_brick_slab]
+  Deska z mechového kamene (Mossy Cobblestone Slab)  [mossy_cobblestone_slab]
+  Cihlová deska (Brick Slab)  [brick_slab]
+  Pískovcová deska (Sandstone Slab)  [sandstone_slab]
+  Deska z cihel úhelného kamene (Cornerstone Brick Slab)  [nether_brick_slab]
+  Deska z prázdnotných cihel (Void Brick Slab)  [void_brick_slab]
+  Ztuhlý dehet (Hardened Tar)  [tar_block]  · palivo 160 s
+  Karmínové schody (Crimson Stairs)  [crimson_stairs]
+  Deepstonové schody (Deepstone Stairs)  [deepstone_stairs]
+  Schody z deepstonových cihel (Deepstone Brick Stairs)  [deepstone_brick_stairs]
+  Schody z mechových deepstonových cihel (Mossy Deepstone Brick Stairs)  [mossy_deepstone_brick_stairs]
+  Karmínová deska (Crimson Slab)  [crimson_slab]
+  Deepstonová deska (Deepstone Slab)  [deepstone_slab]
+  Deska z deepstonových cihel (Deepstone Brick Slab)  [deepstone_brick_slab]
+  Deska z mechových deepstonových cihel (Mossy Deepstone Brick Slab)  [mossy_deepstone_brick_slab]
+  Popraskané cihly z úhelného kamene (Cracked Cornerstone Bricks)  [cracked_nether_bricks]
+  Zdobené cihly z úhelného kamene (Chiseled Cornerstone Bricks)  [chiseled_nether_bricks]
+  Oko v prázdnotných cihlách (Void Brick Eye)  [void_brick_eye]
+  Karmínová prkna (Crimson Planks)  [crimson_planks]
+  Cihly z hlubinného kamene (Deepstone Bricks)  [deepstone_bricks]
+  Popraskané cihly z hlubinného kamene (Cracked Deepstone Bricks)  [cracked_deepstone_bricks]
+  Mechové cihly z hlubinného kamene (Mossy Deepstone Bricks)  [mossy_deepstone_bricks]
+  Shnilá prkna (Rotten Planks)  [rotten_planks]
+  Rám nebeského portálu (Celestial Portal Frame)  [celestial_portal_frame]
+  Nebeská prkna (Celestial Planks)  [celestial_planks]
+  Nebeské kamenné cihly (Celestial Stone Bricks)  [celestial_stone_bricks]
+  Prašný beton (Dusty Concrete)  [dusty_concrete]
+  Tvrzený beton (Hardened Concrete)  [hardened_concrete]
+  Šedá prkna (Gray Planks)  [gray_planks]
+  Schody z prašného betonu (Dusty Concrete Stairs)  [dusty_concrete_stairs]
+  Schody z tvrzeného betonu (Hardened Concrete Stairs)  [hardened_concrete_stairs]
+  Šedé dřevěné schody (Gray Wood Stairs)  [gray_stairs]
+  Nebeské schody (Celestial Stairs)  [celestial_stairs]
+  Schody z nebeských cihel (Celestial Brick Stairs)  [celestial_brick_stairs]
+  Deska z prašného betonu (Dusty Concrete Slab)  [dusty_concrete_slab]
+  Deska z tvrzeného betonu (Hardened Concrete Slab)  [hardened_concrete_slab]
+  Šedá dřevěná deska (Gray Wood Slab)  [gray_slab]
+  Nebeská deska (Celestial Slab)  [celestial_slab]
+  Deska z nebeských cihel (Celestial Brick Slab)  [celestial_brick_slab]
+  Kamenořez (Stonecutter)  [stonecutter]
+  Dřevořez (Wood Cutter)  [wood_cutter]
+  Barel (Barrel)  [barrel]
+  Táborák (Campfire)  [campfire]
+  Medový blok (Honey Block)  [honey_block]
+  Crimsoniová prkna (Crimsonium Planks)  [crimsonium_planks]
+  Cihly z roztříštěného kamene (Shattered Stone Bricks)  [shattered_bricks]
+  Temný pískovec (Dark Sandstone)  [dark_sandstone]
+  Crimsoniové schody (Crimsonium Stairs)  [crimsonium_stairs]
+  Schody z roztříštěného kamene (Shattered Stone Stairs)  [shattered_stone_stairs]
+  Schody z cihel roztříštěného kamene (Shattered Brick Stairs)  [shattered_brick_stairs]
+  Schody z temného pískovce (Dark Sandstone Stairs)  [dark_sandstone_stairs]
+  Crimsoniová deska (Crimsonium Slab)  [crimsonium_slab]
+  Deska z roztříštěného kamene (Shattered Stone Slab)  [shattered_stone_slab]
+  Deska z cihel roztříštěného kamene (Shattered Brick Slab)  [shattered_brick_slab]
+  Deska z temného pískovce (Dark Sandstone Slab)  [dark_sandstone_slab]
+  Bílý betonový prášek (White Concrete Powder)  [white_concrete_powder]
+  Oranžový betonový prášek (Orange Concrete Powder)  [orange_concrete_powder]
+  Purpurový betonový prášek (Magenta Concrete Powder)  [magenta_concrete_powder]
+  Světle modrý betonový prášek (Light Blue Concrete Powder)  [light_blue_concrete_powder]
+  Žlutý betonový prášek (Yellow Concrete Powder)  [yellow_concrete_powder]
+  Limetkový betonový prášek (Lime Concrete Powder)  [lime_concrete_powder]
+  Růžový betonový prášek (Pink Concrete Powder)  [pink_concrete_powder]
+  Šedý betonový prášek (Gray Concrete Powder)  [gray_concrete_powder]
+  Světle šedý betonový prášek (Light Gray Concrete Powder)  [light_gray_concrete_powder]
+  Azurový betonový prášek (Cyan Concrete Powder)  [cyan_concrete_powder]
+  Fialový betonový prášek (Purple Concrete Powder)  [purple_concrete_powder]
+  Modrý betonový prášek (Blue Concrete Powder)  [blue_concrete_powder]
+  Hnědý betonový prášek (Brown Concrete Powder)  [brown_concrete_powder]
+  Zelený betonový prášek (Green Concrete Powder)  [green_concrete_powder]
+  Červený betonový prášek (Red Concrete Powder)  [red_concrete_powder]
+  Černý betonový prášek (Black Concrete Powder)  [black_concrete_powder]
+  Bílý beton (White Concrete)  [white_concrete]
+  Oranžový beton (Orange Concrete)  [orange_concrete]
+  Purpurový beton (Magenta Concrete)  [magenta_concrete]
+  Světle modrý beton (Light Blue Concrete)  [light_blue_concrete]
+  Žlutý beton (Yellow Concrete)  [yellow_concrete]
+  Limetkový beton (Lime Concrete)  [lime_concrete]
+  Růžový beton (Pink Concrete)  [pink_concrete]
+  Šedý beton (Gray Concrete)  [gray_concrete]
+  Světle šedý beton (Light Gray Concrete)  [light_gray_concrete]
+  Azurový beton (Cyan Concrete)  [cyan_concrete]
+  Fialový beton (Purple Concrete)  [purple_concrete]
+  Modrý beton (Blue Concrete)  [blue_concrete]
+  Hnědý beton (Brown Concrete)  [brown_concrete]
+  Zelený beton (Green Concrete)  [green_concrete]
+  Červený beton (Red Concrete)  [red_concrete]
+  Černý beton (Black Concrete)  [black_concrete]
+  Bílý koberec (White Carpet)  [white_carpet]
+  Oranžový koberec (Orange Carpet)  [orange_carpet]
+  Purpurový koberec (Magenta Carpet)  [magenta_carpet]
+  Světle modrý koberec (Light Blue Carpet)  [light_blue_carpet]
+  Žlutý koberec (Yellow Carpet)  [yellow_carpet]
+  Limetkový koberec (Lime Carpet)  [lime_carpet]
+  Růžový koberec (Pink Carpet)  [pink_carpet]
+  Šedý koberec (Gray Carpet)  [gray_carpet]
+  Světle šedý koberec (Light Gray Carpet)  [light_gray_carpet]
+  Azurový koberec (Cyan Carpet)  [cyan_carpet]
+  Fialový koberec (Purple Carpet)  [purple_carpet]
+  Modrý koberec (Blue Carpet)  [blue_carpet]
+  Hnědý koberec (Brown Carpet)  [brown_carpet]
+  Zelený koberec (Green Carpet)  [green_carpet]
+  Červený koberec (Red Carpet)  [red_carpet]
+  Černý koberec (Black Carpet)  [black_carpet]
+  Schody z tvrzeného kamene (Hardened Stone Stairs)  [hardened_stone_stairs]
+  Schody z prázdnotného kamene (Void Stone Stairs)  [void_stone_stairs]
+  Netherrackové schody (Cornerstone Rock Stairs)  [netherrack_stairs]
+  Obsidiánové schody (Obsidian Stairs)  [obsidian_stairs]
+  Schody z karmínového kamene (Crimson Stone Stairs)  [crimson_stone_stairs]
+  Schody z duševního kamene (Souled Stone Stairs)  [souled_stone_stairs]
+  Schody z nebeského kamene (Celestial Stone Stairs)  [celestial_stone_stairs]
+  Krápníkové schody (Dripstone Stairs)  [dripstone_stairs]
+  Schody z tvrdého dehtu (Tar Stairs)  [tar_stairs]
+  Schody z popraskaných cihel úhelného kamene (Cracked Cornerstone Brick Stairs)  [cracked_nether_brick_stairs]
+  Schody z popraskaných deepstonových cihel (Cracked Deepstone Brick Stairs)  [cracked_deepstone_brick_stairs]
+  Schody z trouchnivých prken (Rotten Plank Stairs)  [rotten_stairs]
+  Schody z mechového deepstonu (Mossy Deepstone Stairs)  [mossy_deepstone_stairs]
+  Deska z tvrzeného kamene (Hardened Stone Slab)  [hardened_stone_slab]
+  Deska z prázdnotného kamene (Void Stone Slab)  [void_stone_slab]
+  Netherracková deska (Cornerstone Rock Slab)  [netherrack_slab]
+  Obsidiánová deska (Obsidian Slab)  [obsidian_slab]
+  Deska z karmínového kamene (Crimson Stone Slab)  [crimson_stone_slab]
+  Deska z duševního kamene (Souled Stone Slab)  [souled_stone_slab]
+  Deska z nebeského kamene (Celestial Stone Slab)  [celestial_stone_slab]
+  Krápníková deska (Dripstone Slab)  [dripstone_slab]
+  Deska z tvrdého dehtu (Tar Slab)  [tar_slab]
+  Deska z popraskaných cihel úhelného kamene (Cracked Cornerstone Brick Slab)  [cracked_nether_brick_slab]
+  Deska z popraskaných deepstonových cihel (Cracked Deepstone Brick Slab)  [cracked_deepstone_brick_slab]
+  Deska z trouchnivých prken (Rotten Plank Slab)  [rotten_slab]
+  Deska z mechového deepstonu (Mossy Deepstone Slab)  [mossy_deepstone_slab]
+  Prázdnotný kmen (Void Log)  [void_log]  · palivo 15 s
+  Oční kmen (Eye Log)  [eye_log]  · palivo 30 s
+  Netherperkový kmen (Cornerperk Log)  [netherperk_log]  · palivo 15 s
+  Karmínový kmen (Crimson Log)  [crimson_log]
+  Nebeský kmen (Celestial Log)  [celestial_log]
+  Šedý kmen (Gray Log)  [gray_log]
+  Crimsoniový kmen (Crimsonium Log)  [crimsonium_log]
+  Voskovaný ocelový blok (Waxed Steel Block)  [waxed_steel_block]
+  Zrezivělý ocelový blok (Rusty Steel Block)  [rusty_steel_block]
+  Voskovaný zrezivělý ocelový blok (Waxed Rusty Steel Block)  [waxed_rusty_steel_block]
+  Silně zrezivělý ocelový blok (Very Rusty Steel Block)  [very_rusty_steel_block]
+  Voskovaný silně zrezivělý ocelový blok (Waxed Very Rusty Steel Block)  [waxed_very_rusty_steel_block]
+
+--- Sklo (18) ---
+  Sklo (Glass)  [glass]
+  Bílé sklo (White Stained Glass)  [white_stained_glass]
+  Oranžové sklo (Orange Stained Glass)  [orange_stained_glass]
+  Purpurové sklo (Magenta Stained Glass)  [magenta_stained_glass]
+  Světle modré sklo (Light Blue Stained Glass)  [light_blue_stained_glass]
+  Žluté sklo (Yellow Stained Glass)  [yellow_stained_glass]
+  Limetkové sklo (Lime Stained Glass)  [lime_stained_glass]
+  Růžové sklo (Pink Stained Glass)  [pink_stained_glass]
+  Šedé sklo (Gray Stained Glass)  [gray_stained_glass]
+  Světle šedé sklo (Light Gray Stained Glass)  [light_gray_stained_glass]
+  Azurové sklo (Cyan Stained Glass)  [cyan_stained_glass]
+  Fialové sklo (Purple Stained Glass)  [purple_stained_glass]
+  Modré sklo (Blue Stained Glass)  [blue_stained_glass]
+  Hnědé sklo (Brown Stained Glass)  [brown_stained_glass]
+  Zelené sklo (Green Stained Glass)  [green_stained_glass]
+  Červené sklo (Red Stained Glass)  [red_stained_glass]
+  Černé sklo (Black Stained Glass)  [black_stained_glass]
+  Powerstonové sklo (Powerstone Glass)  [powerstone_glass]
+
+--- Osvětlení (3) ---
+  Powerstonová lampa (Powerstone Lamp)  [powerstone_lamp]
+  Powerstonové světlo (Powerstone Light)  [powerstone_light]
+  Pochodeň (Torch)  [torch]
+
+--- Příroda (86) ---
+  Travnatý blok (Grass block)  [grass]
+  Hlína (Dirt)  [dirt]
+  Písek (Sand)  [sand]
+  Štěrk (Gravel)  [gravel]
+  Jíl (Clay)  [clay]
+  Sněhový blok (Snow block)  [snow]
+  Led (Ice)  [ice]
+  Kaktus (Cactus)  [cactus]
+  Dubové listí (Oak leaves)  [leaves]
+  Smrkové jehličí (Spruce Needles)  [spruce_leaves]
+  Vysoká tráva (Tall grass)  [tall_grass]
+  Pampeliška (Dandelion)  [dandelion]
+  Mák (Poppy)  [poppy]
+  Voda (Water)  [water]
+  Láva (Lava)  [lava]  · palivo 1000 s
+  Uhelná ruda (Coal ore)  [coal_ore]
+  Železná ruda (Iron ore)  [iron_ore]
+  Bronzová ruda (Bronze ore)  [bronze_ore]
+  Ocelová ruda (Steel ore)  [steel_ore]
+  Rubínová ruda (Ruby ore)  [ruby_ore]
+  Úhelný kámen (Cornerstone)  [netherrack]
+  Cihly z úhelného kamene (Cornerstone Bricks)  [nether_brick]
+  Úhelná tráva (Cornerstone Grass)  [nether_grass]
+  Grasser  [nether_sprouts]
+  Prázdnotný kámen (Void Stone)  [void_stone]
+  Fialová tráva (Purple Grass)  [void_grass]
+  Prázdnotné listí (Void Leaves)  [void_leaves]
+  Rudý písek (Red Sand)  [red_sand]
+  Karmínové kořeny (Crimson Roots)  [crimson_roots]
+  Dýně (Pumpkin)  [pumpkin]
+  Netherperková koruna (Cornerperk Cap)  [netherperk_cap]
+  Dubová sazenice (Oak Sapling)  [oak_sapling]
+  Borová sazenice (Pine Sapling)  [pine_sapling]
+  Prázdnotná sazenice (Void Sapling)  [void_sapling]
+  Netherperková sazenice (Cornerperk Sapling)  [netherperk_sapling]
+  Powerstonová ruda (Powerstone Ore)  [powerstone_ore]
+  Ornice (Farmland)  [farmland]
+  Semínka pšenice (Wheat Seeds)  [wheat_seeds]
+  Dehet (Tar)  [tar]
+  Krápníkový blok (Dripstone Block)  [dripstone_block]
+  Krápník (Pointed Dripstone)  [pointed_dripstone]
+  Sněhová pokrývka (Snow Layer)  [snow_layer]
+  Pustá tráva (Wasteland Grass)  [wasteland_grass]
+  Suchá tráva (Dry Grass)  [dry_grass]
+  Květ Grasser (Grasser Flower)  [grasser_flower]
+  Kapradí (Fern)  [fern]
+  Štěrk s nálezy (Debris Gravel)  [debris_gravel]
+  Karmínový kámen (Crimson Stone)  [crimson_stone]
+  Hlubinný kámen (Deepstone)  [deepstone]
+  Hardiová ruda (Hardium Ore)  [hardium_ore]
+  Mechový hlubinný kámen (Mossy Deepstone)  [mossy_deepstone]
+  Blok mechu (Moss Block)  [moss_block]
+  Houbový hlubinný kámen (Fungal Deepstone)  [fungal_deepstone]
+  Propastná skála (Abyssal Rock)  [abyssal_rock]
+  Liány (Vines)  [vines]
+  Duševní tráva (Souled Grass Block)  [souled_grass]
+  Duševní hlína (Souled Dirt)  [souled_dirt]
+  Duševní kámen (Souled Stone)  [souled_stone]
+  Nebeská duševní tráva (Celestial Soul Grass)  [celestial_grass]
+  Nebeská duševní hlína (Celestial Soul Dirt)  [celestial_dirt]
+  Nebeský duševní kámen (Celestial Soul Stone)  [celestial_stone]
+  Nebeské listí (Celestial Leaves)  [celestial_leaves]
+  Červené listí (Red Leaves)  [red_leaves]
+  Oranžové listí (Orange Leaves)  [orange_leaves]
+  Žluté listí (Yellow Leaves)  [yellow_leaves]
+  Šedá sazenice (Gray Sapling)  [gray_sapling]
+  Nebeská sazenice (Celestial Sapling)  [celestial_sapling]
+  Crimsoniové listí (Crimsonium Leaves)  [crimsonium_leaves]
+  Roztříštěný kámen (Shattered Stone)  [shattered_stone]
+  Blok prázdnotných střepů (Void Shard Block)  [void_shard_block]
+  Temný písek (Dark Sand)  [dark_sand]
+  Shluk střepů (Shard Cluster)  [shard_cluster]
+  Crimsoniová ruda (Crimsonium Ore)  [crimsonium_ore]
+  Bledý kámen (Pale Stone)  [pale_stone]
+  Nebeský kámen (Sky Stone)  [sky_stone]
+  Celestiová ruda (Celestium Ore)  [celestium_ore]
+  Bledý krystal (Pale Crystal)  [pale_crystal]
+  Spadané listí (Leaf Litter)  [leaf_litter]
+  Měděný mech (Copper Moss)  [copper_moss]
+  Skleněný rákos (Glass Reeds)  [glass_reeds]
+  Zářící listí (Glowcap Leaves)  [glowcap_leaves]
+  Keř hvězdnic (Starberry Bush)  [starberry_bush]
+  Éterový lák (Aether Brine)  [aether_brine]
+  Železná ruda Cornerstone (Cornerstone iron ore)  [cornerstone_iron_ore]
+  Bronzová ruda Cornerstone (Cornerstone bronze ore)  [cornerstone_bronze_ore]
+  Ocelová ruda Cornerstone (Cornerstone steel ore)  [cornerstone_steel_ore]
+
+--- Dekorace (37) ---
+  Knihovna (Bookshelf)  [bookshelf]
+  Pracovní stůl (Crafting table)  [crafting_table]  · palivo 15 s
+  Pec (Furnace)  [furnace]
+  Truhla (Chest)  [chest]  · palivo 15 s
+  Plot (Fence)  [fence]  · palivo 15 s
+  Dubový poklop (Oak Trapdoor)  [trapdoor]
+  Dubové dveře (Oak Door)  [oak_door]
+  Ocelové dveře (Steel Door)  [iron_door]
+  Bílá vlna (White wool)  [white_wool]
+  Oranžová vlna (Orange wool)  [orange_wool]
+  Purpurová vlna (Magenta wool)  [magenta_wool]
+  Světle modrá vlna (Light blue wool)  [light_blue_wool]
+  Žlutá vlna (Yellow wool)  [yellow_wool]
+  Limetková vlna (Lime wool)  [lime_wool]
+  Růžová vlna (Pink wool)  [pink_wool]
+  Šedá vlna (Gray wool)  [gray_wool]
+  Světle šedá vlna (Light gray wool)  [light_gray_wool]
+  Azurová vlna (Cyan wool)  [cyan_wool]
+  Fialová vlna (Purple wool)  [purple_wool]
+  Modrá vlna (Blue wool)  [blue_wool]
+  Hnědá vlna (Brown wool)  [brown_wool]
+  Zelená vlna (Green wool)  [green_wool]
+  Červená vlna (Red wool)  [red_wool]
+  Černá vlna (Black wool)  [black_wool]
+  Postel (Bed)  [bed]
+  Balík sena (Hay Bale)  [hay_block]
+  Smrkový plot (Spruce Fence)  [spruce_fence]  · palivo 15 s
+  Prázdnotný plot (Void Fence)  [void_fence]
+  Netherperkový plot (Cornerperk Fence)  [netherperk_fence]
+  Plot z cihel úhelného kamene (Cornerstone Brick Fence)  [nether_brick_fence]
+  Lebka kostlivce (Skeleton Head)  [skeleton_head]
+  Sedák (Cushion)  [cushion]
+  Červená raketa (Red rocket)  [red_firework_rocket]
+  Modrá raketa (Blue rocket)  [blue_firework_rocket]
+  Zlatá raketa (Gold rocket)  [gold_firework_rocket]
+  Zelená raketa (Green rocket)  [green_firework_rocket]
+  Odpalovač ohňostroje (Firework launcher)  [firework_launcher]
+
+--- Powerstone a mechanismy (19) ---
+  TNT  [tnt]
+  Powerstonový blok (Powerstone Block)  [powerstone_block]
+  Napájecí kabel (Power Cable)  [power_cable]
+  Vypínač (Switch)  [switch]
+  Powerstonové cihly (Powerstone Bricks)  [powerstone_bricks]
+  Popraskané powerstonové cihly (Cracked Powerstone Bricks)  [cracked_powerstone_bricks]
+  Zdobené powerstonové cihly (Chiseled Powerstone Bricks)  [chiseled_powerstone_bricks]
+  Powerstonové schody (Powerstone Stairs)  [powerstone_stairs]
+  Powerstonová deska (Powerstone Slab)  [powerstone_slab]
+  Powerstonový plot (Powerstone Fence)  [powerstone_fence]
+  Powerstonová pec (Powerstone Furnace)  [powerstone_furnace]
+  Zvukový blok (Sound block)  [sound_block]
+  Rozhlas (Village Radio)  [radio]
+  Schody z popraskaných powerstonových cihel (Cracked Powerstone Brick Stairs)  [cracked_powerstone_brick_stairs]
+  Schody z vytesaných powerstonových cihel (Chiseled Powerstone Brick Stairs)  [chiseled_powerstone_brick_stairs]
+  Deska z popraskaných powerstonových cihel (Cracked Powerstone Brick Slab)  [cracked_powerstone_brick_slab]
+  Deska z vytesaných powerstonových cihel (Chiseled Powerstone Brick Slab)  [chiseled_powerstone_brick_slab]
+  Powerstonový prach (Powerstone Dust)  [powerstone_dust]
+  Powerstonový čip (Powerstone Chip)  [powerstone_chip]
+
+--- Nástroje a zbraně (46) ---
+  Dřevěný krumpáč (Wooden pickaxe)  [wooden_pickaxe]  · nástroj, výdrž 59  · palivo 10 s
+  Dřevěná sekera (Wooden axe)  [wooden_axe]  · nástroj, výdrž 59  · palivo 10 s
+  Dřevěná lopata (Wooden shovel)  [wooden_shovel]  · nástroj, výdrž 59  · palivo 10 s
+  Kamenný krumpáč (Stone pickaxe)  [stone_pickaxe]  · nástroj, výdrž 131
+  Kamenná sekera (Stone axe)  [stone_axe]  · nástroj, výdrž 131
+  Kamenná lopata (Stone shovel)  [stone_shovel]  · nástroj, výdrž 131
+  Bronzový krumpáč (Bronze pickaxe)  [bronze_pickaxe]  · nástroj, výdrž 320
+  Bronzová sekera (Bronze axe)  [bronze_axe]  · nástroj, výdrž 320
+  Bronzová lopata (Bronze shovel)  [bronze_shovel]  · nástroj, výdrž 320
+  Ocelový krumpáč (Steel pickaxe)  [steel_pickaxe]  · nástroj, výdrž 700
+  Ocelová sekera (Steel axe)  [steel_axe]  · nástroj, výdrž 700
+  Ocelová lopata (Steel shovel)  [steel_shovel]  · nástroj, výdrž 700
+  Rubínový krumpáč (Ruby pickaxe)  [ruby_pickaxe]  · nástroj, výdrž 1500
+  Rubínová sekera (Ruby axe)  [ruby_axe]  · nástroj, výdrž 1500
+  Rubínová lopata (Ruby shovel)  [ruby_shovel]  · nástroj, výdrž 1500
+  Křesadlo (Flint and steel)  [flint_and_steel]  · nástroj, výdrž 64
+  Prázdnotné křesadlo (Void Flint and Steel)  [void_flint_and_steel]  · nástroj, výdrž 16
+  Dřevěný meč (Wooden Sword)  [wooden_sword]  · nástroj, výdrž 59  · palivo 10 s
+  Kamenný meč (Stone Sword)  [stone_sword]  · nástroj, výdrž 131
+  Bronzový meč (Bronze Sword)  [bronze_sword]  · nástroj, výdrž 320
+  Ocelový meč (Steel Sword)  [steel_sword]  · nástroj, výdrž 700
+  Rubínový meč (Ruby Sword)  [ruby_sword]  · nástroj, výdrž 1500
+  Kbelík (Bucket)  [bucket]
+  Kbelík vody (Water Bucket)  [water_bucket]
+  Kbelík lávy (Lava Bucket)  [lava_bucket]
+  Motyka (Hoe)  [hoe]  · nástroj, výdrž 250
+  Luk (Bow)  [bow]  · nástroj, výdrž 384  · palivo 10 s
+  Šíp (Arrow)  [arrow]
+  Štětec (Brusher)  [brusher]  · nástroj, výdrž 64
+  Štít (Shield)  [shield]  · nástroj, výdrž 336
+  Hardiový krumpáč (Hardium Pickaxe)  [hardium_pickaxe]  · nástroj, výdrž 2400
+  Nebeský kompas (Celestial Compass)  [celestial_compass]
+  Hardiový meč (Hardium Sword)  [hardium_sword]  · nástroj, výdrž 2400
+  Hardiová sekera (Hardium Axe)  [hardium_axe]  · nástroj, výdrž 2400
+  Hardiová lopata (Hardium Shovel)  [hardium_shovel]  · nástroj, výdrž 2400
+  Celestiový krumpáč (Celestium Pickaxe)  [celestium_pickaxe]  · nástroj, výdrž 1500
+  Celestiový meč (Celestium Sword)  [celestium_sword]  · nástroj, výdrž 1500
+  Celestiová sekera (Celestium Axe)  [celestium_axe]  · nástroj, výdrž 1500
+  Celestiová lopata (Celestium Shovel)  [celestium_shovel]  · nástroj, výdrž 1500
+  Peněženka (Wallet)  [wallet]
+  Kožený batoh (Leather Backpack)  [leather_backpack]
+  Ocelový batoh (Steel Backpack)  [steel_backpack]
+  Ocelobronzový batoh (Steel-Bronze Backpack)  [steelbronze_backpack]
+  Bronzorubínový batoh (Bronze-Ruby Backpack)  [bronzeruby_backpack]
+  Hardiový batoh (Hardium Backpack)  [hardium_backpack]
+  Celestiový batoh (Celestium Backpack)  [celestium_backpack]
+
+--- Brnění (26) ---
+  Dřevěná helma (Wooden helmet)  [wooden_helmet]  · nástroj, výdrž 55  · brnění 1
+  Dřevěný kyrys (Wooden chestplate)  [wooden_chestplate]  · nástroj, výdrž 80  · brnění 2
+  Dřevěné nohavice (Wooden leggings)  [wooden_leggings]  · nástroj, výdrž 75  · brnění 2
+  Dřevěné boty (Wooden boots)  [wooden_boots]  · nástroj, výdrž 65  · brnění 1
+  Kamenná helma (Stone helmet)  [stone_helmet]  · nástroj, výdrž 88  · brnění 1
+  Kamenný kyrys (Stone chestplate)  [stone_chestplate]  · nástroj, výdrž 128  · brnění 3
+  Kamenné nohavice (Stone leggings)  [stone_leggings]  · nástroj, výdrž 120  · brnění 2
+  Kamenné boty (Stone boots)  [stone_boots]  · nástroj, výdrž 104  · brnění 1
+  Bronzová helma (Bronze helmet)  [bronze_helmet]  · nástroj, výdrž 132  · brnění 2
+  Bronzový kyrys (Bronze chestplate)  [bronze_chestplate]  · nástroj, výdrž 192  · brnění 5
+  Bronzové nohavice (Bronze leggings)  [bronze_leggings]  · nástroj, výdrž 180  · brnění 4
+  Bronzové boty (Bronze boots)  [bronze_boots]  · nástroj, výdrž 156  · brnění 2
+  Ocelová helma (Steel helmet)  [steel_helmet]  · nástroj, výdrž 198  · brnění 2
+  Ocelový kyrys (Steel chestplate)  [steel_chestplate]  · nástroj, výdrž 288  · brnění 6
+  Ocelové nohavice (Steel leggings)  [steel_leggings]  · nástroj, výdrž 270  · brnění 5
+  Ocelové boty (Steel boots)  [steel_boots]  · nástroj, výdrž 234  · brnění 2
+  Rubínová helma (Ruby helmet)  [ruby_helmet]  · nástroj, výdrž 363  · brnění 3
+  Rubínový kyrys (Ruby chestplate)  [ruby_chestplate]  · nástroj, výdrž 528  · brnění 8
+  Rubínové nohavice (Ruby leggings)  [ruby_leggings]  · nástroj, výdrž 495  · brnění 6
+  Rubínové boty (Ruby boots)  [ruby_boots]  · nástroj, výdrž 429  · brnění 3
+  Hardiová helma (Hardium Helmet)  [hardium_helmet]  · nástroj, výdrž 495  · brnění 4
+  Hardiový kyrys (Hardium Chestplate)  [hardium_chestplate]  · nástroj, výdrž 720  · brnění 9
+  Hardiové nohavice (Hardium Leggings)  [hardium_leggings]  · nástroj, výdrž 675  · brnění 7
+  Hardiové boty (Hardium Boots)  [hardium_boots]  · nástroj, výdrž 585  · brnění 4
+  Celestiový kyrys (Celestium Chestplate)  [celestium_chestplate]  · nástroj, výdrž 480  · brnění 7
+  Nebeská křídla (Celestial Wings)  [celestial_wings]  · nástroj, výdrž 416  · brnění 2
+
+--- Mapy a zvláštní předměty (17) ---
+  Podloží (Bedrock)  [bedrock]
+  Kompas k aréně (Arena Compass)  [boss_compass]
+  Mapa (Map)  [map]
+  Kompas k pevnosti (Fortress Compass)  [fortress_compass]
+  Průzkumná mapa (Explorer Map)  [explorer_map]
+  Kniha a brk (Book and Quill)  [writable_book]
+  Starý dokument I (Old Document I)  [old_document_1]
+  Starý dokument II (Old Document II)  [old_document_2]
+  Starý dokument III (Old Document III)  [old_document_3]
+  Starý dokument IV (Old Document IV)  [old_document_4]
+  Starý dokument V (Old Document V)  [old_document_5]
+  Starý dokument VI (Old Document VI)  [old_document_6]
+  Starý dokument VII (Old Document VII)  [old_document_7]
+  Starý dokument VIII (Old Document VIII)  [old_document_8]
+  Starověká mince (Ancient Coin)  [ancient_coin]
+  Powerstonová relikvie (Powerstone Relic)  [powerstone_relic]
+  Střep (Pottery Shard)  [pottery_shard]
+
+--- Jídlo a suroviny (51) ---
+  Prázdnotný lanýž (Void Truffle)  [void_truffle]  · jídlo
+  Hvězdnice (Starberries)  [starberries]  · jídlo
+  Prázdnotný střep (Void Shard)  [void_shard]
+  Crimsonium  [crimsonium]
+  Bílé barvivo (White Dye)  [white_dye]
+  Oranžové barvivo (Orange Dye)  [orange_dye]
+  Purpurové barvivo (Magenta Dye)  [magenta_dye]
+  Světle modré barvivo (Light Blue Dye)  [light_blue_dye]
+  Žluté barvivo (Yellow Dye)  [yellow_dye]
+  Limetkové barvivo (Lime Dye)  [lime_dye]
+  Růžové barvivo (Pink Dye)  [pink_dye]
+  Šedé barvivo (Gray Dye)  [gray_dye]
+  Světle šedé barvivo (Light Gray Dye)  [light_gray_dye]
+  Azurové barvivo (Cyan Dye)  [cyan_dye]
+  Fialové barvivo (Purple Dye)  [purple_dye]
+  Modré barvivo (Blue Dye)  [blue_dye]
+  Hnědé barvivo (Brown Dye)  [brown_dye]
+  Zelené barvivo (Green Dye)  [green_dye]
+  Červené barvivo (Red Dye)  [red_dye]
+  Černé barvivo (Black Dye)  [black_dye]
+  Klacek (Stick)  [stick]  · palivo 5 s
+  Uhlí (Coal)  [coal]  · palivo 80 s
+  Železný ingot (Iron ingot)  [iron_ingot]
+  Bronzový ingot (Bronze ingot)  [bronze_ingot]
+  Ocelový ingot (Steel ingot)  [steel_ingot]
+  Rubín (Ruby)  [ruby]
+  Pazourek (Flint)  [flint]
+  Jablko (Apple)  [apple]  · jídlo
+  Loďka (Boat)  [boat]  · palivo 20 s
+  Syrové vepřové (Raw Porkchop)  [porkchop]  · jídlo
+  Pečené vepřové (Cooked Porkchop)  [cooked_porkchop]  · jídlo
+  Syrové skopové (Raw Mutton)  [mutton]  · jídlo
+  Pečené skopové (Cooked Mutton)  [cooked_mutton]  · jídlo
+  Pírko (Feather)  [feather]
+  Pšenice (Wheat)  [wheat]
+  Chléb (Bread)  [bread]  · jídlo
+  Syrové kuře (Raw Chicken)  [chicken]  · jídlo
+  Pečené kuře (Cooked Chicken)  [cooked_chicken]  · jídlo
+  Syrové hovězí (Raw Beef)  [beef]  · jídlo
+  Steak  [cooked_beef]  · jídlo
+  Kbelík mléka (Milk Bucket)  [milk_bucket]  · jídlo
+  Provázek (String)  [string]
+  Dehtová koule (Tar Ball)  [tar_ball]  · palivo 40 s
+  Hlava Karmínového muže (Crimson Man's Head)  [crimson_head]
+  Hardium  [hardium]
+  Celestium  [celestium]
+  Medová kulička (Honey Ball)  [honey_ball]  · jídlo
+  Žhavý prach (Ember dust)  [ember_dust]
+  Ocelová směs (Steel Mix)  [steel_mix]
+  Powerstonové jablko (Powerstone apple)  [powerstone_apple]  · jídlo
+  Kůže (Leather)  [leather]
+
+--- Vejce (24) ---
+  Vejce: prase (Pig Spawn Egg)  [pig_spawn_egg]
+  Vejce: ovce (Sheep Spawn Egg)  [sheep_spawn_egg]
+  Vejce: dýňový sliz (Pumpkin Slime Spawn Egg)  [pumpkin_slime_spawn_egg]
+  Vejce: zapomenutý muž (Forgotten Man Spawn Egg)  [forgotten_man_spawn_egg]
+  Vejce: slepice (Chicken Spawn Egg)  [chicken_spawn_egg]
+  Vejce: kráva (Cow Spawn Egg)  [cow_spawn_egg]
+  Vejce: vesničan (Villager Spawn Egg)  [villager_spawn_egg]
+  Vejce: pavouk (Spider Spawn Egg)  [spider_spawn_egg]
+  Vejce: netopýr (Bat Spawn Egg)  [bat_spawn_egg]
+  Vejce: TNT zombie (TNT Zombie Spawn Egg)  [tnt_zombie_spawn_egg]
+  Vejce: dehtová příšera (Tar Monster Spawn Egg)  [tar_monster_spawn_egg]
+  Vejce: Husking (Husking Spawn Egg)  [husking_spawn_egg]
+  Vejce: Prasák (Spawn Egg: Hogman)  [hogman_spawn_egg]
+  Vejce: Celestling (Spawn Egg: Celestling)  [celestling_spawn_egg]
+  Vejce: Reach Stalker (Spawn Egg: Reach Stalker)  [reach_stalker_spawn_egg]
+  Vejce: Sky Drifter (Spawn Egg: Sky Drifter)  [sky_drifter_spawn_egg]
+  Vejce: Úhelný golem (Spawn Egg: Cornerstone Golem)  [cornerstone_golem_spawn_egg]
+  Vejce: Mechový plaz (Spawn Egg: Moss Lurker)  [moss_lurker_spawn_egg]
+  Vejce: Sporovka (Spawn Egg: Sporeling)  [sporeling_spawn_egg]
+  Vejce: Žhavá můra (Spawn Egg: Ember Moth)  [ember_moth_spawn_egg]
+  Vejce: Popelavý lišák (Spawn Egg: Ash Fox)  [ash_fox_spawn_egg]
+  Vejce: Lišák (Spawn Egg: Fox)  [fox_spawn_egg]
+  Vejce: Duch (Spawn Egg: Ghost)  [ghost_spawn_egg]
+  Vejce: Sněhulák (Spawn Egg: Snowman)  [snowman_spawn_egg]
+
+--- Speciální bloky (5) ---
+  Líheň příšer (Monster Spawner)  [spawner]
+  Blok struktur (Structure Block)  [structure_block]
+  Bariéra (Barrier)  [barrier]
+  Příkazový blok (Command Block)  [command_block]
+  Konec světa (World End)  [world_end]
+
+--- Železnice (32) ---
+  Kolej (Rail)  [rail]
+  Šikmá kolej (Sloped rail)  [rail_slope]
+  Mírné stoupání koleje (Gentle Rail Slope)  [rail_gentle_slope]
+  Výhybka (Rail switch)  [rail_switch]
+  Točna (Turntable)  [turntable]
+  Urychlovač vlaku (Train booster)  [train_booster]
+  Přejezdový zvonek (Crossing chime)  [chime_maker]
+  Houkačka (Horn maker)  [horn_maker]
+  Přejezdové světlo (Crossing signal)  [crossing_signal]
+  Závora (Crossing gate)  [crossing_gate]
+  Zarážka (Buffer stop)  [buffer_stop]
+  Lokomotiva (Locomotive)  [locomotive]
+  Osobní vagon (Passenger wagon)  [passenger_wagon]
+  Nákladní vagon (Freight wagon)  [freight_wagon]
+  Vrtací vůz (Drill car)  [drill_car]
+  Čelo metra (Subway cab car)  [subway_locomotive]
+  Vůz metra (Subway car)  [subway_car]
+  Betonové kolejové lože (Concrete track bed)  [concrete_track_bed]
+  Nástupiště (Platform)  [platform]
+  Příhradový nosník (Lattice girder)  [lattice_girder]
+  Kolejové křížení (Track crossing)  [rail_crossing]
+  Šikmé kolejové křížení (Diagonal track crossing)  [rail_crossing_diagonal]
+  Obklad metra (Subway tiles)  [metro_tile]
+  Modrý obklad metra (Blue subway tiles)  [metro_tile_blue]
+  Popraskaný obklad (Cracked tiles)  [metro_tile_cracked]
+  Cedule stanice (Station sign)  [station_sign]
+  Lavička (Bench)  [bench]
+  Mapa metra (Subway map)  [metro_map]
+  Automat na jízdenky (Ticket Machine)  [ticket_machine]
+  Turniket (Turnstile)  [turnstile]
+  Jízdenka (Ticket)  [metro_ticket]
+  Celodenní jízdenka (Day Ticket)  [day_ticket]
+
+--- Bronz (23) ---
+  Bronzový blok (Bronze block)  [bronze_block]
+  Řezaný bronz (Cut bronze)  [cut_bronze]
+  Zdobený bronz (Chiseled bronze)  [chiseled_bronze]
+  Bronzová mřížka (Bronze grate)  [bronze_grate]
+  Bronzová žárovka (Bronze bulb)  [bronze_bulb]
+  Bronzový blok (zašlý) (Block of bronze (tarnished))  [tarnished_bronze_block]
+  Bronzový blok (rezavý) (Block of bronze (rusty))  [rusty_bronze_block]
+  Řezaný bronz (zašlý) (Cut bronze (tarnished))  [tarnished_cut_bronze]
+  Řezaný bronz (rezavý) (Cut bronze (rusty))  [rusty_cut_bronze]
+  Zdobený bronz (zašlý) (Chiseled bronze (tarnished))  [tarnished_chiseled_bronze]
+  Zdobený bronz (rezavý) (Chiseled bronze (rusty))  [rusty_chiseled_bronze]
+  Bronzová mřížka (zašlý) (Bronze grate (tarnished))  [tarnished_bronze_grate]
+  Bronzová mřížka (rezavý) (Bronze grate (rusty))  [rusty_bronze_grate]
+  Bronzový blok (voskovaný) (Block of bronze (waxed))  [waxed_bronze_block]
+  Řezaný bronz (voskovaný) (Cut bronze (waxed))  [waxed_cut_bronze]
+  Zdobený bronz (voskovaný) (Chiseled bronze (waxed))  [waxed_chiseled_bronze]
+  Bronzová mřížka (voskovaný) (Bronze grate (waxed))  [waxed_bronze_grate]
+  Bronzové schody (Bronze stairs)  [bronze_stairs]
+  Schody z řezaného bronzu (Cut bronze stairs)  [cut_bronze_stairs]
+  Bronzová deska (Bronze slab)  [bronze_slab]
+  Deska z řezaného bronzu (Cut bronze slab)  [cut_bronze_slab]
+  Bronzové dveře (Bronze door)  [bronze_door]
+  Bronzový poklop (Bronze trapdoor)  [bronze_trapdoor]
+
+Celkem: 576 položek.
+
+==================================================
+ 4. RECEPTY
+==================================================
+Tvarové recepty: mřížka řádek po řádku, '.' = prázdné políčko.
+
+Klacek (Stick) x4
+    A
+    A
+    A = Dubová prkna (Oak planks)
+
+Pracovní stůl (Crafting table) x1
+    AA
+    AA
+    A = Dubová prkna (Oak planks)
+
+Pec (Furnace) x1
+    AAA
+    A.A
+    AAA
+    A = Dlažební kámen (Cobblestone)
+
+Dřevěný krumpáč (Wooden pickaxe) x1
+    AAA
+    .B.
+    .B.
+    A = Dubová prkna (Oak planks)
+    B = Klacek (Stick)
+
+Kamenný krumpáč (Stone pickaxe) x1
+    AAA
+    .B.
+    .B.
+    A = Dlažební kámen (Cobblestone)
+    B = Klacek (Stick)
+
+Ocelový krumpáč (Steel pickaxe) x1
+    AAA
+    .B.
+    .B.
+    A = Ocelový ingot (Steel ingot)
+    B = Klacek (Stick)
+
+Dřevěná sekera (Wooden axe) x1
+    AA
+    AB
+    .B
+    A = Dubová prkna (Oak planks)
+    B = Klacek (Stick)
+
+Kamenná sekera (Stone axe) x1
+    AA
+    AB
+    .B
+    A = Dlažební kámen (Cobblestone)
+    B = Klacek (Stick)
+
+Ocelová sekera (Steel axe) x1
+    AA
+    AB
+    .B
+    A = Ocelový ingot (Steel ingot)
+    B = Klacek (Stick)
+
+Dřevěná lopata (Wooden shovel) x1
+    A
+    B
+    B
+    A = Dubová prkna (Oak planks)
+    B = Klacek (Stick)
+
+Kamenná lopata (Stone shovel) x1
+    A
+    B
+    B
+    A = Dlažební kámen (Cobblestone)
+    B = Klacek (Stick)
+
+Ocelová lopata (Steel shovel) x1
+    A
+    B
+    B
+    A = Ocelový ingot (Steel ingot)
+    B = Klacek (Stick)
+
+Bronzový krumpáč (Bronze pickaxe) x1
+    AAA
+    .B.
+    .B.
+    A = Bronzový ingot (Bronze ingot)
+    B = Klacek (Stick)
+
+Ocelový krumpáč (Steel pickaxe) x1
+    AAA
+    .B.
+    .B.
+    A = Ocelový ingot (Steel ingot)
+    B = Klacek (Stick)
+
+Rubínový krumpáč (Ruby pickaxe) x1
+    AAA
+    .B.
+    .B.
+    A = Rubín (Ruby)
+    B = Klacek (Stick)
+
+Bronzová sekera (Bronze axe) x1
+    AA
+    AB
+    .B
+    A = Bronzový ingot (Bronze ingot)
+    B = Klacek (Stick)
+
+Ocelová sekera (Steel axe) x1
+    AA
+    AB
+    .B
+    A = Ocelový ingot (Steel ingot)
+    B = Klacek (Stick)
+
+Rubínová sekera (Ruby axe) x1
+    AA
+    AB
+    .B
+    A = Rubín (Ruby)
+    B = Klacek (Stick)
+
+Bronzová lopata (Bronze shovel) x1
+    A
+    B
+    B
+    A = Bronzový ingot (Bronze ingot)
+    B = Klacek (Stick)
+
+Ocelová lopata (Steel shovel) x1
+    A
+    B
+    B
+    A = Ocelový ingot (Steel ingot)
+    B = Klacek (Stick)
+
+Rubínová lopata (Ruby shovel) x1
+    A
+    B
+    B
+    A = Rubín (Ruby)
+    B = Klacek (Stick)
+
+Dřevěná helma (Wooden helmet) x1
+    AAA
+    A.A
+    A = Dubová prkna (Oak planks)
+
+Dřevěný kyrys (Wooden chestplate) x1
+    A.A
+    AAA
+    AAA
+    A = Dubová prkna (Oak planks)
+
+Dřevěné nohavice (Wooden leggings) x1
+    AAA
+    A.A
+    A.A
+    A = Dubová prkna (Oak planks)
+
+Dřevěné boty (Wooden boots) x1
+    A.A
+    A.A
+    A = Dubová prkna (Oak planks)
+
+Kamenná helma (Stone helmet) x1
+    AAA
+    A.A
+    A = Dlažební kámen (Cobblestone)
+
+Kamenný kyrys (Stone chestplate) x1
+    A.A
+    AAA
+    AAA
+    A = Dlažební kámen (Cobblestone)
+
+Kamenné nohavice (Stone leggings) x1
+    AAA
+    A.A
+    A.A
+    A = Dlažební kámen (Cobblestone)
+
+Kamenné boty (Stone boots) x1
+    A.A
+    A.A
+    A = Dlažební kámen (Cobblestone)
+
+Bronzová helma (Bronze helmet) x1
+    AAA
+    A.A
+    A = Bronzový ingot (Bronze ingot)
+
+Bronzový kyrys (Bronze chestplate) x1
+    A.A
+    AAA
+    AAA
+    A = Bronzový ingot (Bronze ingot)
+
+Bronzové nohavice (Bronze leggings) x1
+    AAA
+    A.A
+    A.A
+    A = Bronzový ingot (Bronze ingot)
+
+Bronzové boty (Bronze boots) x1
+    A.A
+    A.A
+    A = Bronzový ingot (Bronze ingot)
+
+Ocelová helma (Steel helmet) x1
+    AAA
+    A.A
+    A = Ocelový ingot (Steel ingot)
+
+Ocelový kyrys (Steel chestplate) x1
+    A.A
+    AAA
+    AAA
+    A = Ocelový ingot (Steel ingot)
+
+Ocelové nohavice (Steel leggings) x1
+    AAA
+    A.A
+    A.A
+    A = Ocelový ingot (Steel ingot)
+
+Ocelové boty (Steel boots) x1
+    A.A
+    A.A
+    A = Ocelový ingot (Steel ingot)
+
+Rubínová helma (Ruby helmet) x1
+    AAA
+    A.A
+    A = Rubín (Ruby)
+
+Rubínový kyrys (Ruby chestplate) x1
+    A.A
+    AAA
+    AAA
+    A = Rubín (Ruby)
+
+Rubínové nohavice (Ruby leggings) x1
+    AAA
+    A.A
+    A.A
+    A = Rubín (Ruby)
+
+Rubínové boty (Ruby boots) x1
+    A.A
+    A.A
+    A = Rubín (Ruby)
+
+Bronzový blok (Bronze block) x1
+    AAA
+    AAA
+    AAA
+    A = Bronzový ingot (Bronze ingot)
+
+Ocelový blok (Steel block) x1
+    AAA
+    AAA
+    AAA
+    A = Ocelový ingot (Steel ingot)
+
+Rubínový blok (Ruby block) x1
+    AAA
+    AAA
+    AAA
+    A = Rubín (Ruby)
+
+Pískovec (Sandstone) x1
+    AA
+    AA
+    A = Písek (Sand)
+
+Kamenné cihly (Stone bricks) x4
+    AA
+    AA
+    A = Kámen (Stone)
+
+Knihovna (Bookshelf) x1
+    AAA
+    BBB
+    AAA
+    A = Dubová prkna (Oak planks)
+    B = Klacek (Stick)
+
+Truhla (Chest) x1
+    AAA
+    A.A
+    AAA
+    A = Dubová prkna (Oak planks)
+
+Plot (Fence) x3
+    ABA
+    ABA
+    A = Dubová prkna (Oak planks)
+    B = Klacek (Stick)
+
+Dubové dveře (Oak Door) x3
+    AA
+    AA
+    AA
+    A = Dubová prkna (Oak planks)
+
+Dubový poklop (Oak Trapdoor) x2
+    AAA
+    AAA
+    A = Dubová prkna (Oak planks)
+
+Loďka (Boat) x1
+    A.A
+    AAA
+    A = Dubová prkna (Oak planks)
+
+Postel (Bed) x1
+    AAA
+    BBB
+    A = Bílá vlna (White wool)
+    B = Dubová prkna (Oak planks)
+
+Prázdnotné cihly (Void Stone Bricks) x4
+    AA
+    AA
+    A = Prázdnotný kámen (Void Stone)
+
+Dřevěný meč (Wooden Sword) x1
+    A
+    A
+    B
+    A = Dubová prkna (Oak planks)
+    B = Klacek (Stick)
+
+Kamenný meč (Stone Sword) x1
+    A
+    A
+    B
+    A = Dlažební kámen (Cobblestone)
+    B = Klacek (Stick)
+
+Ocelový meč (Steel Sword) x1
+    A
+    A
+    B
+    A = Ocelový ingot (Steel ingot)
+    B = Klacek (Stick)
+
+Bronzový meč (Bronze Sword) x1
+    A
+    A
+    B
+    A = Bronzový ingot (Bronze ingot)
+    B = Klacek (Stick)
+
+Ocelový meč (Steel Sword) x1
+    A
+    A
+    B
+    A = Ocelový ingot (Steel ingot)
+    B = Klacek (Stick)
+
+Rubínový meč (Ruby Sword) x1
+    A
+    A
+    B
+    A = Rubín (Ruby)
+    B = Klacek (Stick)
+
+Kbelík (Bucket) x1
+    A.A
+    .A.
+    A = Ocelový ingot (Steel ingot)
+
+TNT x1
+    ABA
+    BAB
+    ABA
+    A = Písek (Sand)
+    B = Powerstonový prach (Powerstone Dust)
+
+Powerstonový blok (Powerstone Block) x1
+    AAA
+    AAA
+    AAA
+    A = Powerstonový prach (Powerstone Dust)
+
+Napájecí kabel (Power Cable) x8
+    AAA
+    A = Powerstonový prach (Powerstone Dust)
+
+Powerstonový čip (Powerstone Chip) x2
+    ABA
+    A = Powerstonový prach (Powerstone Dust)
+    B = Ocelový ingot (Steel ingot)
+
+Vypínač (Switch) x1
+    A
+    B
+    C
+    A = Powerstonový čip (Powerstone Chip)
+    B = Klacek (Stick)
+    C = Dlažební kámen (Cobblestone)
+
+Powerstonová lampa (Powerstone Lamp) x1
+    .A.
+    ABA
+    .A.
+    A = Sklo (Glass)
+    B = Powerstonový čip (Powerstone Chip)
+
+Powerstonové světlo (Powerstone Light) x2
+    A
+    B
+    A
+    A = Powerstonový prach (Powerstone Dust)
+    B = Sklo (Glass)
+
+Jaderné TNT (Nuke TNT) x1
+    AAA
+    ABA
+    AAA
+    A = TNT
+    B = Powerstonový blok (Powerstone Block)
+
+Dárek (Gift Box) x1
+    ABA
+    BCB
+    ABA
+    A = Bílá vlna (White wool)
+    B = Červená vlna (Red wool)
+    C = Truhla (Chest)
+
+Motyka (Hoe) x1
+    AA
+    .B
+    .B
+    A = Dubová prkna (Oak planks)
+    B = Klacek (Stick)
+
+Motyka (Hoe) x1
+    AA
+    .B
+    .B
+    A = Ocelový ingot (Steel ingot)
+    B = Klacek (Stick)
+
+Luk (Bow) x1
+    .AB
+    A.B
+    .AB
+    A = Klacek (Stick)
+    B = Provázek (String)
+
+Šíp (Arrow) x4
+    A
+    B
+    C
+    A = Pazourek (Flint)
+    B = Klacek (Stick)
+    C = Pírko (Feather)
+
+Chléb (Bread) x1
+    AAA
+    A = Pšenice (Wheat)
+
+Balík sena (Hay Bale) x1
+    AAA
+    AAA
+    AAA
+    A = Pšenice (Wheat)
+
+Dubové schody (Oak Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Dubová prkna (Oak planks)
+
+Smrkové schody (Spruce Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Smrková prkna (Spruce Planks)
+
+Prázdnotné schody (Void Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Prázdnotná prkna (Void Planks)
+
+Netherperkové schody (Cornerperk Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Netherperková prkna (Cornerperk Planks)
+
+Schody z dlažebního kamene (Cobblestone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Dlažební kámen (Cobblestone)
+
+Kamenné schody (Stone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Kámen (Stone)
+
+Schody z kamenných cihel (Stone Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Kamenné cihly (Stone bricks)
+
+Schody z mechového kamene (Mossy Cobblestone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Mechový dlažební kámen (Mossy cobblestone)
+
+Cihlové schody (Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Cihly (Bricks)
+
+Pískovcové schody (Sandstone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Pískovec (Sandstone)
+
+Schody z cihel úhelného kamene (Cornerstone Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Cihly z úhelného kamene (Cornerstone Bricks)
+
+Schody z prázdnotných cihel (Void Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Prázdnotné cihly (Void Stone Bricks)
+
+Dubová deska (Oak Slab) x6
+    AAA
+    A = Dubová prkna (Oak planks)
+
+Smrková deska (Spruce Slab) x6
+    AAA
+    A = Smrková prkna (Spruce Planks)
+
+Prázdnotná deska (Void Slab) x6
+    AAA
+    A = Prázdnotná prkna (Void Planks)
+
+Netherperková deska (Cornerperk Slab) x6
+    AAA
+    A = Netherperková prkna (Cornerperk Planks)
+
+Deska z dlažebního kamene (Cobblestone Slab) x6
+    AAA
+    A = Dlažební kámen (Cobblestone)
+
+Kamenná deska (Stone Slab) x6
+    AAA
+    A = Kámen (Stone)
+
+Deska z kamenných cihel (Stone Brick Slab) x6
+    AAA
+    A = Kamenné cihly (Stone bricks)
+
+Deska z mechového kamene (Mossy Cobblestone Slab) x6
+    AAA
+    A = Mechový dlažební kámen (Mossy cobblestone)
+
+Cihlová deska (Brick Slab) x6
+    AAA
+    A = Cihly (Bricks)
+
+Pískovcová deska (Sandstone Slab) x6
+    AAA
+    A = Pískovec (Sandstone)
+
+Deska z cihel úhelného kamene (Cornerstone Brick Slab) x6
+    AAA
+    A = Cihly z úhelného kamene (Cornerstone Bricks)
+
+Deska z prázdnotných cihel (Void Brick Slab) x6
+    AAA
+    A = Prázdnotné cihly (Void Stone Bricks)
+
+Bílé sklo (White Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Bílá vlna (White wool)
+
+Oranžové sklo (Orange Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Oranžová vlna (Orange wool)
+
+Purpurové sklo (Magenta Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Purpurová vlna (Magenta wool)
+
+Světle modré sklo (Light Blue Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Světle modrá vlna (Light blue wool)
+
+Žluté sklo (Yellow Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Žlutá vlna (Yellow wool)
+
+Limetkové sklo (Lime Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Limetková vlna (Lime wool)
+
+Růžové sklo (Pink Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Růžová vlna (Pink wool)
+
+Šedé sklo (Gray Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Šedá vlna (Gray wool)
+
+Světle šedé sklo (Light Gray Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Světle šedá vlna (Light gray wool)
+
+Azurové sklo (Cyan Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Azurová vlna (Cyan wool)
+
+Fialové sklo (Purple Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Fialová vlna (Purple wool)
+
+Modré sklo (Blue Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Modrá vlna (Blue wool)
+
+Hnědé sklo (Brown Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Hnědá vlna (Brown wool)
+
+Zelené sklo (Green Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Zelená vlna (Green wool)
+
+Červené sklo (Red Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Červená vlna (Red wool)
+
+Černé sklo (Black Stained Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Černá vlna (Black wool)
+
+Ztuhlý dehet (Hardened Tar) x1
+    AA
+    AA
+    A = Dehtová koule (Tar Ball)
+
+Krápníkový blok (Dripstone Block) x1
+    AA
+    AA
+    A = Krápník (Pointed Dripstone)
+
+Mapa (Map) x1
+    AAA
+    ABA
+    AAA
+    A = Pšenice (Wheat)
+    B = Uhlí (Coal)
+
+Slavnostní cihly (Festive Bricks) x8
+    AAA
+    ABA
+    AAA
+    A = Cihly (Bricks)
+    B = Žlutá vlna (Yellow wool)
+
+Logo VoxelCraftu (VoxelCraft Logo) x1
+    AAA
+    ABA
+    AAA
+    A = Slavnostní cihly (Festive Bricks)
+    B = Rubín (Ruby)
+
+Červený balónek (Red Balloon) x1
+    A
+    B
+    A = Červená vlna (Red wool)
+    B = Provázek (String)
+
+Modrý balónek (Blue Balloon) x1
+    A
+    B
+    A = Modrá vlna (Blue wool)
+    B = Provázek (String)
+
+Žlutý balónek (Yellow Balloon) x1
+    A
+    B
+    A = Žlutá vlna (Yellow wool)
+    B = Provázek (String)
+
+Slavnostní lucerna (Party Lantern) x2
+    A
+    B
+    A = Ocelový ingot (Steel ingot)
+    B = Powerstonový prach (Powerstone Dust)
+
+Červená prkna (Red Painted Planks) x8
+    AAA
+    ABA
+    AAA
+    A = Dubová prkna (Oak planks)
+    B = Červená vlna (Red wool)
+
+Modrá prkna (Blue Painted Planks) x8
+    AAA
+    ABA
+    AAA
+    A = Dubová prkna (Oak planks)
+    B = Modrá vlna (Blue wool)
+
+Žlutá prkna (Yellow Painted Planks) x8
+    AAA
+    ABA
+    AAA
+    A = Dubová prkna (Oak planks)
+    B = Žlutá vlna (Yellow wool)
+
+Zelená prkna (Green Painted Planks) x8
+    AAA
+    ABA
+    AAA
+    A = Dubová prkna (Oak planks)
+    B = Zelená vlna (Green wool)
+
+Powerstonové cihly (Powerstone Bricks) x2
+    AB
+    BA
+    A = Kamenné cihly (Stone bricks)
+    B = Powerstonový prach (Powerstone Dust)
+
+Zdobené powerstonové cihly (Chiseled Powerstone Bricks) x1
+    A
+    A
+    A = Powerstonová deska (Powerstone Slab)
+
+Powerstonové sklo (Powerstone Glass) x8
+    AAA
+    ABA
+    AAA
+    A = Sklo (Glass)
+    B = Powerstonový prach (Powerstone Dust)
+
+Powerstonové schody (Powerstone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Powerstonové cihly (Powerstone Bricks)
+
+Powerstonová deska (Powerstone Slab) x6
+    AAA
+    A = Powerstonové cihly (Powerstone Bricks)
+
+Zdobené cihly z úhelného kamene (Chiseled Cornerstone Bricks) x1
+    A
+    A
+    A = Deska z cihel úhelného kamene (Cornerstone Brick Slab)
+
+Smrkový plot (Spruce Fence) x3
+    ABA
+    ABA
+    A = Smrková prkna (Spruce Planks)
+    B = Klacek (Stick)
+
+Prázdnotný plot (Void Fence) x3
+    ABA
+    ABA
+    A = Prázdnotná prkna (Void Planks)
+    B = Klacek (Stick)
+
+Netherperkový plot (Cornerperk Fence) x3
+    ABA
+    ABA
+    A = Netherperková prkna (Cornerperk Planks)
+    B = Klacek (Stick)
+
+Plot z cihel úhelného kamene (Cornerstone Brick Fence) x6
+    AAA
+    AAA
+    A = Cihly z úhelného kamene (Cornerstone Bricks)
+
+Powerstonový plot (Powerstone Fence) x6
+    AAA
+    AAA
+    A = Powerstonové cihly (Powerstone Bricks)
+
+Štětec (Brusher) x1
+    A
+    B
+    C
+    A = Pírko (Feather)
+    B = Ocelový ingot (Steel ingot)
+    C = Klacek (Stick)
+
+Pochodeň (Torch) x4
+    A
+    B
+    A = Uhlí (Coal)
+    B = Klacek (Stick)
+
+Štít (Shield) x1
+    ABA
+    AAA
+    .A.
+    A = Dubová prkna (Oak planks)
+    B = Ocelový ingot (Steel ingot)
+
+Powerstonová lampa (Powerstone Lamp) x1
+    A
+    B
+    C
+    A = Powerstonový prach (Powerstone Dust)
+    B = Sklo (Glass)
+    C = Pochodeň (Torch)
+
+Powerstonová lampa (Powerstone Lamp) x4
+    .A.
+    ABA
+    .A.
+    A = Powerstonový čip (Powerstone Chip)
+    B = Powerstonový blok (Powerstone Block)
+
+Powerstonová pec (Powerstone Furnace) x1
+    AAA
+    ABA
+    CCC
+    A = Powerstonový čip (Powerstone Chip)
+    B = Pec (Furnace)
+    C = Powerstonové cihly (Powerstone Bricks)
+
+Cihly z hlubinného kamene (Deepstone Bricks) x4
+    AA
+    AA
+    A = Hlubinný kámen (Deepstone)
+
+Blok mechu (Moss Block) x1
+    AA
+    AA
+    A = Liány (Vines)
+
+Hardiový krumpáč (Hardium Pickaxe) x1
+    AAA
+    .B.
+    .B.
+    A = Hardium
+    B = Klacek (Stick)
+
+Nebeské kamenné cihly (Celestial Stone Bricks) x4
+    AA
+    AA
+    A = Nebeský duševní kámen (Celestial Soul Stone)
+
+Hardiový meč (Hardium Sword) x1
+    A
+    A
+    B
+    A = Hardium
+    B = Klacek (Stick)
+
+Hardiová sekera (Hardium Axe) x1
+    AA
+    AB
+    .B
+    A = Hardium
+    B = Klacek (Stick)
+
+Hardiová lopata (Hardium Shovel) x1
+    A
+    B
+    B
+    A = Hardium
+    B = Klacek (Stick)
+
+Hardiová helma (Hardium Helmet) x1
+    AAA
+    A.A
+    A = Hardium
+
+Hardiový kyrys (Hardium Chestplate) x1
+    A.A
+    AAA
+    AAA
+    A = Hardium
+
+Hardiové nohavice (Hardium Leggings) x1
+    AAA
+    A.A
+    A.A
+    A = Hardium
+
+Hardiové boty (Hardium Boots) x1
+    A.A
+    A.A
+    A = Hardium
+
+Karmínové schody (Crimson Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Karmínová prkna (Crimson Planks)
+
+Karmínová deska (Crimson Slab) x6
+    AAA
+    A = Karmínová prkna (Crimson Planks)
+
+Deepstonové schody (Deepstone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Hlubinný kámen (Deepstone)
+
+Deepstonová deska (Deepstone Slab) x6
+    AAA
+    A = Hlubinný kámen (Deepstone)
+
+Schody z deepstonových cihel (Deepstone Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Cihly z hlubinného kamene (Deepstone Bricks)
+
+Deska z deepstonových cihel (Deepstone Brick Slab) x6
+    AAA
+    A = Cihly z hlubinného kamene (Deepstone Bricks)
+
+Schody z mechových deepstonových cihel (Mossy Deepstone Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Mechové cihly z hlubinného kamene (Mossy Deepstone Bricks)
+
+Deska z mechových deepstonových cihel (Mossy Deepstone Brick Slab) x6
+    AAA
+    A = Mechové cihly z hlubinného kamene (Mossy Deepstone Bricks)
+
+Schody z prašného betonu (Dusty Concrete Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Prašný beton (Dusty Concrete)
+
+Deska z prašného betonu (Dusty Concrete Slab) x6
+    AAA
+    A = Prašný beton (Dusty Concrete)
+
+Schody z tvrzeného betonu (Hardened Concrete Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Tvrzený beton (Hardened Concrete)
+
+Deska z tvrzeného betonu (Hardened Concrete Slab) x6
+    AAA
+    A = Tvrzený beton (Hardened Concrete)
+
+Šedé dřevěné schody (Gray Wood Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Šedá prkna (Gray Planks)
+
+Šedá dřevěná deska (Gray Wood Slab) x6
+    AAA
+    A = Šedá prkna (Gray Planks)
+
+Nebeské schody (Celestial Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Nebeská prkna (Celestial Planks)
+
+Nebeská deska (Celestial Slab) x6
+    AAA
+    A = Nebeská prkna (Celestial Planks)
+
+Schody z nebeských cihel (Celestial Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Nebeské kamenné cihly (Celestial Stone Bricks)
+
+Deska z nebeských cihel (Celestial Brick Slab) x6
+    AAA
+    A = Nebeské kamenné cihly (Celestial Stone Bricks)
+
+Kamenořez (Stonecutter) x1
+    .A.
+    BBB
+    A = Ocelový ingot (Steel ingot)
+    B = Kámen (Stone)
+
+Barel (Barrel) x1
+    ABA
+    A.A
+    ABA
+    A = Dubová prkna (Oak planks)
+    B = Dubová deska (Oak Slab)
+
+Dřevořez (Wood Cutter) x1
+    .A.
+    BBB
+    A = Ocelový ingot (Steel ingot)
+    B = Dubová prkna (Oak planks)
+
+Schody z tvrzeného kamene (Hardened Stone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Tvrdý kámen (Hardened Stone)
+
+Deska z tvrzeného kamene (Hardened Stone Slab) x6
+    AAA
+    A = Tvrdý kámen (Hardened Stone)
+
+Schody z prázdnotného kamene (Void Stone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Prázdnotný kámen (Void Stone)
+
+Deska z prázdnotného kamene (Void Stone Slab) x6
+    AAA
+    A = Prázdnotný kámen (Void Stone)
+
+Netherrackové schody (Cornerstone Rock Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Úhelný kámen (Cornerstone)
+
+Netherracková deska (Cornerstone Rock Slab) x6
+    AAA
+    A = Úhelný kámen (Cornerstone)
+
+Obsidiánové schody (Obsidian Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Obsidián (Obsidian)
+
+Obsidiánová deska (Obsidian Slab) x6
+    AAA
+    A = Obsidián (Obsidian)
+
+Schody z karmínového kamene (Crimson Stone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Karmínový kámen (Crimson Stone)
+
+Deska z karmínového kamene (Crimson Stone Slab) x6
+    AAA
+    A = Karmínový kámen (Crimson Stone)
+
+Schody z duševního kamene (Souled Stone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Duševní kámen (Souled Stone)
+
+Deska z duševního kamene (Souled Stone Slab) x6
+    AAA
+    A = Duševní kámen (Souled Stone)
+
+Schody z nebeského kamene (Celestial Stone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Nebeský duševní kámen (Celestial Soul Stone)
+
+Deska z nebeského kamene (Celestial Stone Slab) x6
+    AAA
+    A = Nebeský duševní kámen (Celestial Soul Stone)
+
+Krápníkové schody (Dripstone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Krápníkový blok (Dripstone Block)
+
+Krápníková deska (Dripstone Slab) x6
+    AAA
+    A = Krápníkový blok (Dripstone Block)
+
+Schody z tvrdého dehtu (Tar Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Ztuhlý dehet (Hardened Tar)
+
+Deska z tvrdého dehtu (Tar Slab) x6
+    AAA
+    A = Ztuhlý dehet (Hardened Tar)
+
+Schody z popraskaných powerstonových cihel (Cracked Powerstone Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Popraskané powerstonové cihly (Cracked Powerstone Bricks)
+
+Deska z popraskaných powerstonových cihel (Cracked Powerstone Brick Slab) x6
+    AAA
+    A = Popraskané powerstonové cihly (Cracked Powerstone Bricks)
+
+Schody z popraskaných cihel úhelného kamene (Cracked Cornerstone Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Popraskané cihly z úhelného kamene (Cracked Cornerstone Bricks)
+
+Deska z popraskaných cihel úhelného kamene (Cracked Cornerstone Brick Slab) x6
+    AAA
+    A = Popraskané cihly z úhelného kamene (Cracked Cornerstone Bricks)
+
+Schody z popraskaných deepstonových cihel (Cracked Deepstone Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Popraskané cihly z hlubinného kamene (Cracked Deepstone Bricks)
+
+Deska z popraskaných deepstonových cihel (Cracked Deepstone Brick Slab) x6
+    AAA
+    A = Popraskané cihly z hlubinného kamene (Cracked Deepstone Bricks)
+
+Schody z trouchnivých prken (Rotten Plank Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Shnilá prkna (Rotten Planks)
+
+Deska z trouchnivých prken (Rotten Plank Slab) x6
+    AAA
+    A = Shnilá prkna (Rotten Planks)
+
+Schody z mechového deepstonu (Mossy Deepstone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Mechový hlubinný kámen (Mossy Deepstone)
+
+Deska z mechového deepstonu (Mossy Deepstone Slab) x6
+    AAA
+    A = Mechový hlubinný kámen (Mossy Deepstone)
+
+Schody z vytesaných powerstonových cihel (Chiseled Powerstone Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Zdobené powerstonové cihly (Chiseled Powerstone Bricks)
+
+Deska z vytesaných powerstonových cihel (Chiseled Powerstone Brick Slab) x6
+    AAA
+    A = Zdobené powerstonové cihly (Chiseled Powerstone Bricks)
+
+Cihly z roztříštěného kamene (Shattered Stone Bricks) x4
+    AA
+    AA
+    A = Roztříštěný kámen (Shattered Stone)
+
+Temný pískovec (Dark Sandstone) x1
+    AA
+    AA
+    A = Temný písek (Dark Sand)
+
+Blok prázdnotných střepů (Void Shard Block) x1
+    AA
+    AA
+    A = Prázdnotný střep (Void Shard)
+
+Crimsoniové schody (Crimsonium Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Crimsoniová prkna (Crimsonium Planks)
+
+Crimsoniová deska (Crimsonium Slab) x6
+    AAA
+    A = Crimsoniová prkna (Crimsonium Planks)
+
+Schody z roztříštěného kamene (Shattered Stone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Roztříštěný kámen (Shattered Stone)
+
+Deska z roztříštěného kamene (Shattered Stone Slab) x6
+    AAA
+    A = Roztříštěný kámen (Shattered Stone)
+
+Schody z cihel roztříštěného kamene (Shattered Brick Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Cihly z roztříštěného kamene (Shattered Stone Bricks)
+
+Deska z cihel roztříštěného kamene (Shattered Brick Slab) x6
+    AAA
+    A = Cihly z roztříštěného kamene (Shattered Stone Bricks)
+
+Schody z temného pískovce (Dark Sandstone Stairs) x4
+    A..
+    AA.
+    AAA
+    A = Temný pískovec (Dark Sandstone)
+
+Deska z temného pískovce (Dark Sandstone Slab) x6
+    AAA
+    A = Temný pískovec (Dark Sandstone)
+
+Bílý koberec (White Carpet) x3
+    AA
+    A = Bílá vlna (White wool)
+
+Oranžový koberec (Orange Carpet) x3
+    AA
+    A = Oranžová vlna (Orange wool)
+
+Purpurový koberec (Magenta Carpet) x3
+    AA
+    A = Purpurová vlna (Magenta wool)
+
+Světle modrý koberec (Light Blue Carpet) x3
+    AA
+    A = Světle modrá vlna (Light blue wool)
+
+Žlutý koberec (Yellow Carpet) x3
+    AA
+    A = Žlutá vlna (Yellow wool)
+
+Limetkový koberec (Lime Carpet) x3
+    AA
+    A = Limetková vlna (Lime wool)
+
+Růžový koberec (Pink Carpet) x3
+    AA
+    A = Růžová vlna (Pink wool)
+
+Šedý koberec (Gray Carpet) x3
+    AA
+    A = Šedá vlna (Gray wool)
+
+Světle šedý koberec (Light Gray Carpet) x3
+    AA
+    A = Světle šedá vlna (Light gray wool)
+
+Azurový koberec (Cyan Carpet) x3
+    AA
+    A = Azurová vlna (Cyan wool)
+
+Fialový koberec (Purple Carpet) x3
+    AA
+    A = Fialová vlna (Purple wool)
+
+Modrý koberec (Blue Carpet) x3
+    AA
+    A = Modrá vlna (Blue wool)
+
+Hnědý koberec (Brown Carpet) x3
+    AA
+    A = Hnědá vlna (Brown wool)
+
+Zelený koberec (Green Carpet) x3
+    AA
+    A = Zelená vlna (Green wool)
+
+Červený koberec (Red Carpet) x3
+    AA
+    A = Červená vlna (Red wool)
+
+Černý koberec (Black Carpet) x3
+    AA
+    A = Černá vlna (Black wool)
+
+Celestiový krumpáč (Celestium Pickaxe) x1
+    AAA
+    .B.
+    .B.
+    A = Celestium
+    B = Klacek (Stick)
+
+Celestiový meč (Celestium Sword) x1
+    A
+    A
+    B
+    A = Celestium
+    B = Klacek (Stick)
+
+Celestiová sekera (Celestium Axe) x1
+    AA
+    AB
+    .B
+    A = Celestium
+    B = Klacek (Stick)
+
+Celestiová lopata (Celestium Shovel) x1
+    A
+    B
+    B
+    A = Celestium
+    B = Klacek (Stick)
+
+Celestiový kyrys (Celestium Chestplate) x1
+    A.A
+    ABA
+    AAA
+    A = Celestium
+    B = Bledý krystal (Pale Crystal)
+
+Táborák (Campfire) x1
+    .A.
+    ABA
+    CCC
+    A = Klacek (Stick)
+    B = Uhlí (Coal)
+    C = Dubový kmen (Oak log)
+
+Medový blok (Honey Block) x1
+    AA
+    AA
+    A = Medová kulička (Honey Ball)
+
+Kolej (Rail) x16
+    A.A
+    ABA
+    A.A
+    A = Ocelový ingot (Steel ingot)
+    B = Smrkový kmen (Spruce Log)
+
+Šikmá kolej (Sloped rail) x3
+    ..A
+    .AB
+    ABB
+    A = Kolej (Rail)
+    B = Dlažební kámen (Cobblestone)
+
+Výhybka (Rail switch) x1
+    A.A
+    .B.
+    A..
+    A = Kolej (Rail)
+    B = Vypínač (Switch)
+
+Zarážka (Buffer stop) x1
+    AAA
+    A.A
+    BBB
+    A = Ocelový ingot (Steel ingot)
+    B = Kolej (Rail)
+
+Točna (Turntable) x1
+    AAA
+    ABA
+    ACA
+    A = Dlažební kámen (Cobblestone)
+    B = Kolej (Rail)
+    C = Powerstonový prach (Powerstone Dust)
+
+Urychlovač vlaku (Train booster) x2
+    ABA
+    BCB
+    ABA
+    A = Ocelový ingot (Steel ingot)
+    B = Powerstonový prach (Powerstone Dust)
+    C = Kolej (Rail)
+
+Přejezdový zvonek (Crossing chime) x1
+    AAA
+    ABA
+    AAA
+    A = Ocelový ingot (Steel ingot)
+    B = Powerstonový prach (Powerstone Dust)
+
+Houkačka (Horn maker) x1
+    AAA
+    ABA
+    AAA
+    A = Ocelový ingot (Steel ingot)
+    B = Powerstonový prach (Powerstone Dust)
+
+Přejezdové světlo (Crossing signal) x1
+    A.A
+    BCB
+    .C.
+    A = Bílá vlna (White wool)
+    B = Powerstonová lampa (Powerstone Lamp)
+    C = Ocelový ingot (Steel ingot)
+
+Závora (Crossing gate) x1
+    A..
+    BCD
+    B..
+    A = Powerstonová lampa (Powerstone Lamp)
+    B = Ocelový ingot (Steel ingot)
+    C = Červená vlna (Red wool)
+    D = Bílá vlna (White wool)
+
+Lokomotiva (Locomotive) x1
+    A.A
+    BCB
+    BBB
+    A = Ocelový ingot (Steel ingot)
+    B = Ocelový blok (Steel block)
+    C = Pec (Furnace)
+
+Osobní vagon (Passenger wagon) x1
+    AAA
+    BBB
+    CCC
+    A = Sklo (Glass)
+    B = Dubová prkna (Oak planks)
+    C = Ocelový ingot (Steel ingot)
+
+Nákladní vagon (Freight wagon) x1
+    A.A
+    ABA
+    CCC
+    A = Dubová prkna (Oak planks)
+    B = Truhla (Chest)
+    C = Ocelový ingot (Steel ingot)
+
+Řezaný bronz (Cut bronze) x4
+    AA
+    AA
+    A = Bronzový blok (Bronze block)
+
+Zdobený bronz (Chiseled bronze) x1
+    A
+    A
+    A = Řezaný bronz (Cut bronze)
+
+Bronzová mřížka (Bronze grate) x4
+    .A.
+    A.A
+    .A.
+    A = Bronzový blok (Bronze block)
+
+Bronzová žárovka (Bronze bulb) x4
+    .A.
+    ABA
+    .C.
+    A = Bronzový blok (Bronze block)
+    B = Pochodeň (Torch)
+    C = Powerstonový prach (Powerstone Dust)
+
+Vrtací vůz (Drill car) x1
+    ABA
+    ACA
+    ADA
+    A = Ocelový ingot (Steel ingot)
+    B = Ocelový blok (Steel block)
+    C = Pec (Furnace)
+    D = Kolej (Rail)
+
+Bronzové dveře (Bronze door) x3
+    AA.
+    AA.
+    AA.
+    A = Bronzový ingot (Bronze ingot)
+
+Bronzový poklop (Bronze trapdoor) x2
+    AAA
+    AAA
+    A = Bronzový ingot (Bronze ingot)
+
+Ledové cihly (Ice Bricks) x4
+    AA
+    AA
+    A = Led (Ice)
+
+Blok sněhových vloček (Snowflake Block) x2
+    A.A
+    .A.
+    A.A
+    A = Sněhový blok (Snow block)
+
+Tesaný úhelný kámen (Carved Cornerstone) x4
+    AA
+    AA
+    A = Úhelný kámen (Cornerstone)
+
+Zlacená dlažba (Gilded Cobble) x5
+    ABA
+    BAB
+    ABA
+    A = Úhelný kámen (Cornerstone)
+    B = Bronzový ingot (Bronze ingot)
+
+Rozhlas (Village Radio) x1
+    AAA
+    ABA
+    ACA
+    A = Ocelový ingot (Steel ingot)
+    B = Zvukový blok (Sound block)
+    C = Powerstonový prach (Powerstone Dust)
+
+Mírné stoupání koleje (Gentle Rail Slope) x4
+    A..
+    AA.
+    AAA
+    A = Kolej (Rail)
+
+Čelo metra (Subway cab car) x1
+    AAA
+    BCB
+    BDB
+    A = Sklo (Glass)
+    B = Ocelový ingot (Steel ingot)
+    C = Ocelový blok (Steel block)
+    D = Powerstonový prach (Powerstone Dust)
+
+Vůz metra (Subway car) x1
+    AAA
+    B.B
+    BBB
+    A = Sklo (Glass)
+    B = Ocelový ingot (Steel ingot)
+
+Betonové kolejové lože (Concrete track bed) x3
+    ABA
+    A = Tvrzený beton (Hardened Concrete)
+    B = Štěrk (Gravel)
+
+Nástupiště (Platform) x3
+    AAA
+    BBB
+    A = Žluté barvivo (Yellow Dye)
+    B = Tvrzený beton (Hardened Concrete)
+
+Příhradový nosník (Lattice girder) x4
+    A.A
+    .A.
+    A.A
+    A = Ocelový ingot (Steel ingot)
+
+Kolejové křížení (Track crossing) x1
+    .A.
+    AAA
+    .A.
+    A = Kolej (Rail)
+
+Šikmé kolejové křížení (Diagonal track crossing) x1
+    A.A
+    .A.
+    A.A
+    A = Kolej (Rail)
+
+Obklad metra (Subway tiles) x4
+    AA
+    AA
+    A = Tvrzený beton (Hardened Concrete)
+
+Cedule stanice (Station sign) x2
+    AAA
+    ABA
+    A = Obklad metra (Subway tiles)
+    B = Modré barvivo (Blue Dye)
+
+Lavička (Bench) x2
+    AAA
+    B.B
+    A = Smrková deska (Spruce Slab)
+    B = Smrková prkna (Spruce Planks)
+
+Pavučina (Cobweb) x1
+    A.A
+    .A.
+    A.A
+    A = Provázek (String)
+
+Náhrobek (Gravestone) x2
+    .A.
+    AAA
+    AAA
+    A = Dlažební kámen (Cobblestone)
+
+Vánoční stromek (Christmas tree) x1
+    .A.
+    BBB
+    BBB
+    A = Pampeliška (Dandelion)
+    B = Smrkové jehličí (Spruce Needles)
+
+Sáně (Sled) x1
+    A.A
+    AAA
+    B.B
+    A = Dubová prkna (Oak planks)
+    B = Ocelový ingot (Steel ingot)
+
+Peněženka (Wallet) x1
+    ABA
+    A.A
+    AAA
+    A = Kůže (Leather)
+    B = Provázek (String)
+
+Kožený batoh (Leather Backpack) x1
+    ABA
+    ACA
+    AAA
+    A = Kůže (Leather)
+    B = Provázek (String)
+    C = Truhla (Chest)
+
+Ocelový batoh (Steel Backpack) x1
+    .A.
+    ABA
+    .A.
+    A = Ocelový ingot (Steel ingot)
+    B = Kožený batoh (Leather Backpack)
+
+Ocelobronzový batoh (Steel-Bronze Backpack) x1
+    .A.
+    ABA
+    .A.
+    A = Bronzový ingot (Bronze ingot)
+    B = Ocelový batoh (Steel Backpack)
+
+Bronzorubínový batoh (Bronze-Ruby Backpack) x1
+    .A.
+    ABA
+    .A.
+    A = Rubín (Ruby)
+    B = Ocelobronzový batoh (Steel-Bronze Backpack)
+
+Hardiový batoh (Hardium Backpack) x1
+    .A.
+    ABA
+    .A.
+    A = Hardium
+    B = Bronzorubínový batoh (Bronze-Ruby Backpack)
+
+Celestiový batoh (Celestium Backpack) x1
+    .A.
+    ABA
+    .A.
+    A = Celestium
+    B = Hardiový batoh (Hardium Backpack)
+
+Automat na jízdenky (Ticket Machine) x1
+    AAA
+    ABA
+    ACA
+    A = Ocelový ingot (Steel ingot)
+    B = Sklo (Glass)
+    C = Powerstonový prach (Powerstone Dust)
+
+Turniket (Turnstile) x2
+    A.A
+    AAA
+    A.A
+    A = Ocelový ingot (Steel ingot)
+
+Powerstonové jablko (Powerstone apple) x1
+    AAA
+    ABA
+    AAA
+    A = Powerstonový prach (Powerstone Dust)
+    B = Jablko (Apple)
+
+Beztvaré recepty (stačí dát věci kamkoli do mřížky):
+  Dubová prkna (Oak planks) x4  <=  Dubový kmen (Oak log)
+  Křesadlo (Flint and steel) x1  <=  Pazourek (Flint) + Ocelový ingot (Steel ingot)
+  Bronzový ingot (Bronze ingot) x9  <=  Bronzový blok (Bronze block)
+  Ocelový ingot (Steel ingot) x9  <=  Ocelový blok (Steel block)
+  Rubín (Ruby) x9  <=  Rubínový blok (Ruby block)
+  Mechový dlažební kámen (Mossy cobblestone) x1  <=  Dlažební kámen (Cobblestone) + Dubové listí (Oak leaves)
+  Smrková prkna (Spruce Planks) x4  <=  Smrkový kmen (Spruce Log)
+  Dubová prkna (Oak planks) x1  <=  Smrková prkna (Spruce Planks)
+  Prázdnotná prkna (Void Planks) x4  <=  Prázdnotný kmen (Void Log)
+  Netherperková prkna (Cornerperk Planks) x4  <=  Netherperkový kmen (Cornerperk Log)
+  Dubová prkna (Oak planks) x1  <=  Prázdnotná prkna (Void Planks)
+  Dubová prkna (Oak planks) x1  <=  Netherperková prkna (Cornerperk Planks)
+  Cukrová hůlka (Candy Cane) x3  <=  Sněhový blok (Snow block) + Jablko (Apple)
+  Dort (Cake) x1  <=  Sněhový blok (Snow block) + Jablko (Apple) + Jablko (Apple) + Jablko (Apple)
+  Pšenice (Wheat) x9  <=  Balík sena (Hay Bale)
+  Provázek (String) x4  <=  Bílá vlna (White wool)
+  Blok konfet (Confetti Block) x4  <=  Bílá vlna (White wool) + Žlutá vlna (Yellow wool) + Modrá vlna (Blue wool) + Červená vlna (Red wool)
+  Výroční medaile (Anniversary Medal) x1  <=  Výroční žeton (Anniversary Token) + Výroční žeton (Anniversary Token) + Výroční žeton (Anniversary Token) + Výroční žeton (Anniversary Token) + Výroční žeton (Anniversary Token)
+  Vystřelovací konfety (Party Popper) x4  <=  Provázek (String) + Blok konfet (Confetti Block)
+  Powerstonový prach (Powerstone Dust) x2  <=  Starověká mince (Ancient Coin) + Starověká mince (Ancient Coin) + Starověká mince (Ancient Coin) + Starověká mince (Ancient Coin)
+  Karmínová prkna (Crimson Planks) x4  <=  Karmínový kmen (Crimson Log)
+  Dubová prkna (Oak planks) x1  <=  Karmínová prkna (Crimson Planks)
+  Kniha a brk (Book and Quill) x1  <=  Pírko (Feather) + Pšenice (Wheat) + Uhlí (Coal)
+  Mechový hlubinný kámen (Mossy Deepstone) x1  <=  Hlubinný kámen (Deepstone) + Liány (Vines)
+  Mechové cihly z hlubinného kamene (Mossy Deepstone Bricks) x1  <=  Cihly z hlubinného kamene (Deepstone Bricks) + Liány (Vines)
+  Klacek (Stick) x2  <=  Shnilá prkna (Rotten Planks)
+  Nebeská prkna (Celestial Planks) x4  <=  Nebeský kmen (Celestial Log)
+  Prašný beton (Dusty Concrete) x4  <=  Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel)
+  Šedá prkna (Gray Planks) x4  <=  Šedý kmen (Gray Log)
+  Crimsoniová prkna (Crimsonium Planks) x4  <=  Crimsoniový kmen (Crimsonium Log)
+  Bílé barvivo (White Dye) x2  <=  Jíl (Clay)
+  Oranžové barvivo (Orange Dye) x2  <=  Oranžové listí (Orange Leaves)
+  Žluté barvivo (Yellow Dye) x2  <=  Pampeliška (Dandelion)
+  Červené barvivo (Red Dye) x2  <=  Mák (Poppy)
+  Modré barvivo (Blue Dye) x2  <=  Powerstonový prach (Powerstone Dust)
+  Hnědé barvivo (Brown Dye) x2  <=  Hlína (Dirt)
+  Zelené barvivo (Green Dye) x2  <=  Kaktus (Cactus)
+  Černé barvivo (Black Dye) x2  <=  Uhlí (Coal)
+  Červené barvivo (Red Dye) x2  <=  Červené listí (Red Leaves)
+  Žluté barvivo (Yellow Dye) x2  <=  Žluté listí (Yellow Leaves)
+  Purpurové barvivo (Magenta Dye) x2  <=  Růžové barvivo (Pink Dye) + Fialové barvivo (Purple Dye)
+  Světle modré barvivo (Light Blue Dye) x2  <=  Bílé barvivo (White Dye) + Modré barvivo (Blue Dye)
+  Limetkové barvivo (Lime Dye) x2  <=  Bílé barvivo (White Dye) + Zelené barvivo (Green Dye)
+  Růžové barvivo (Pink Dye) x2  <=  Bílé barvivo (White Dye) + Červené barvivo (Red Dye)
+  Šedé barvivo (Gray Dye) x2  <=  Bílé barvivo (White Dye) + Černé barvivo (Black Dye)
+  Světle šedé barvivo (Light Gray Dye) x2  <=  Bílé barvivo (White Dye) + Šedé barvivo (Gray Dye)
+  Azurové barvivo (Cyan Dye) x2  <=  Modré barvivo (Blue Dye) + Zelené barvivo (Green Dye)
+  Fialové barvivo (Purple Dye) x2  <=  Modré barvivo (Blue Dye) + Červené barvivo (Red Dye)
+  Bílý betonový prášek (White Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Bílé barvivo (White Dye)
+  Oranžová vlna (Orange wool) x1  <=  Bílá vlna (White wool) + Oranžové barvivo (Orange Dye)
+  Oranžový betonový prášek (Orange Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Oranžové barvivo (Orange Dye)
+  Purpurová vlna (Magenta wool) x1  <=  Bílá vlna (White wool) + Purpurové barvivo (Magenta Dye)
+  Purpurový betonový prášek (Magenta Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Purpurové barvivo (Magenta Dye)
+  Světle modrá vlna (Light blue wool) x1  <=  Bílá vlna (White wool) + Světle modré barvivo (Light Blue Dye)
+  Světle modrý betonový prášek (Light Blue Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Světle modré barvivo (Light Blue Dye)
+  Žlutá vlna (Yellow wool) x1  <=  Bílá vlna (White wool) + Žluté barvivo (Yellow Dye)
+  Žlutý betonový prášek (Yellow Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Žluté barvivo (Yellow Dye)
+  Limetková vlna (Lime wool) x1  <=  Bílá vlna (White wool) + Limetkové barvivo (Lime Dye)
+  Limetkový betonový prášek (Lime Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Limetkové barvivo (Lime Dye)
+  Růžová vlna (Pink wool) x1  <=  Bílá vlna (White wool) + Růžové barvivo (Pink Dye)
+  Růžový betonový prášek (Pink Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Růžové barvivo (Pink Dye)
+  Šedá vlna (Gray wool) x1  <=  Bílá vlna (White wool) + Šedé barvivo (Gray Dye)
+  Šedý betonový prášek (Gray Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Šedé barvivo (Gray Dye)
+  Světle šedá vlna (Light gray wool) x1  <=  Bílá vlna (White wool) + Světle šedé barvivo (Light Gray Dye)
+  Světle šedý betonový prášek (Light Gray Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Světle šedé barvivo (Light Gray Dye)
+  Azurová vlna (Cyan wool) x1  <=  Bílá vlna (White wool) + Azurové barvivo (Cyan Dye)
+  Azurový betonový prášek (Cyan Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Azurové barvivo (Cyan Dye)
+  Fialová vlna (Purple wool) x1  <=  Bílá vlna (White wool) + Fialové barvivo (Purple Dye)
+  Fialový betonový prášek (Purple Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Fialové barvivo (Purple Dye)
+  Modrá vlna (Blue wool) x1  <=  Bílá vlna (White wool) + Modré barvivo (Blue Dye)
+  Modrý betonový prášek (Blue Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Modré barvivo (Blue Dye)
+  Hnědá vlna (Brown wool) x1  <=  Bílá vlna (White wool) + Hnědé barvivo (Brown Dye)
+  Hnědý betonový prášek (Brown Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Hnědé barvivo (Brown Dye)
+  Zelená vlna (Green wool) x1  <=  Bílá vlna (White wool) + Zelené barvivo (Green Dye)
+  Zelený betonový prášek (Green Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Zelené barvivo (Green Dye)
+  Červená vlna (Red wool) x1  <=  Bílá vlna (White wool) + Červené barvivo (Red Dye)
+  Červený betonový prášek (Red Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Červené barvivo (Red Dye)
+  Černá vlna (Black wool) x1  <=  Bílá vlna (White wool) + Černé barvivo (Black Dye)
+  Černý betonový prášek (Black Concrete Powder) x8  <=  Písek (Sand) + Písek (Sand) + Písek (Sand) + Písek (Sand) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Štěrk (Gravel) + Černé barvivo (Black Dye)
+  Medová kulička (Honey Ball) x4  <=  Medový blok (Honey Block)
+  Bronzový blok (voskovaný) (Block of bronze (waxed)) x1  <=  Bronzový blok (Bronze block) + Medová kulička (Honey Ball)
+  Řezaný bronz (voskovaný) (Cut bronze (waxed)) x1  <=  Medová kulička (Honey Ball) + Řezaný bronz (Cut bronze)
+  Zdobený bronz (voskovaný) (Chiseled bronze (waxed)) x1  <=  Medová kulička (Honey Ball) + Zdobený bronz (Chiseled bronze)
+  Bronzová mřížka (voskovaný) (Bronze grate (waxed)) x1  <=  Medová kulička (Honey Ball) + Bronzová mřížka (Bronze grate)
+  Modrý obklad metra (Blue subway tiles) x1  <=  Modré barvivo (Blue Dye) + Obklad metra (Subway tiles)
+  Popraskaný obklad (Cracked tiles) x1  <=  Štěrk (Gravel) + Obklad metra (Subway tiles)
+  Mapa metra (Subway map) x1  <=  Mapa (Map) + Kolej (Rail)
+  Svítící dýně (Jack o'lantern) x1  <=  Dýně (Pumpkin) + Pochodeň (Torch)
+  Svítící dýně (Jack o'lantern) x1  <=  Dýně (Pumpkin) + Uhlí (Coal) + Pochodeň (Torch)
+  Svítící dýně (Jack o'lantern) x1  <=  Dýně (Pumpkin) + Powerstonový prach (Powerstone Dust) + Pochodeň (Torch)
+  Svítící dýně (Jack o'lantern) x1  <=  Dýně (Pumpkin) + Klacek (Stick) + Pochodeň (Torch)
+  Netopýří lampion (Bat lantern) x2  <=  Černá vlna (Black wool) + Pochodeň (Torch)
+  Lízátko (Lollipop) x2  <=  Klacek (Stick) + Medová kulička (Honey Ball)
+  Karamel (Caramel) x3  <=  Medová kulička (Honey Ball) + Medová kulička (Honey Ball)
+  Světelný řetěz (String lights) x4  <=  Powerstonový prach (Powerstone Dust) + Provázek (String) + Pochodeň (Torch)
+  Vánoční punčocha (Christmas stocking) x1  <=  Bílá vlna (White wool) + Červená vlna (Red wool)
+  Perníček (Gingerbread) x2  <=  Pšenice (Wheat) + Medová kulička (Honey Ball)
+  Ocelová směs (Steel Mix) x1  <=  Uhlí (Coal) + Železný ingot (Iron ingot)
+
+Pec (co se z čeho vypálí):
+  Dlažební kámen (Cobblestone)  ->  Kámen (Stone)
+  Písek (Sand)  ->  Sklo (Glass)
+  Železná ruda (Iron ore)  ->  Železný ingot (Iron ingot)
+  Dubový kmen (Oak log)  ->  Uhlí (Coal)
+  Rudý písek (Red Sand)  ->  Sklo (Glass)
+  Powerstonová ruda (Powerstone Ore)  ->  Powerstonový prach (Powerstone Dust)
+  Jíl (Clay)  ->  Cihly (Bricks)
+  Úhelný kámen (Cornerstone)  ->  Cihly z úhelného kamene (Cornerstone Bricks)
+  Syrové kuře (Raw Chicken)  ->  Pečené kuře (Cooked Chicken)
+  Syrové hovězí (Raw Beef)  ->  Steak
+  Cihly z úhelného kamene (Cornerstone Bricks)  ->  Popraskané cihly z úhelného kamene (Cracked Cornerstone Bricks)
+  Smrkový kmen (Spruce Log)  ->  Uhlí (Coal)
+  Bronzová ruda (Bronze ore)  ->  Bronzový ingot (Bronze ingot)
+  Ocelová ruda (Steel ore)  ->  Ocelový ingot (Steel ingot)
+  Syrové vepřové (Raw Porkchop)  ->  Pečené vepřové (Cooked Porkchop)
+  Syrové skopové (Raw Mutton)  ->  Pečené skopové (Cooked Mutton)
+  Powerstonové cihly (Powerstone Bricks)  ->  Popraskané powerstonové cihly (Cracked Powerstone Bricks)
+  Cihly z hlubinného kamene (Deepstone Bricks)  ->  Popraskané cihly z hlubinného kamene (Cracked Deepstone Bricks)
+  Prašný beton (Dusty Concrete)  ->  Tvrzený beton (Hardened Concrete)
+  Železná ruda Cornerstone (Cornerstone iron ore)  ->  Železný ingot (Iron ingot)
+  Bronzová ruda Cornerstone (Cornerstone bronze ore)  ->  Bronzový ingot (Bronze ingot)
+  Ocelová ruda Cornerstone (Cornerstone steel ore)  ->  Ocelový ingot (Steel ingot)
+  Ocelová směs (Steel Mix)  ->  Ocelový ingot (Steel ingot)
+
+==================================================
+ 5. TVOROVÉ
+==================================================
+ Prase (Pig) -  životy 10, útok 0, rychlost 1.6, mírumilovný
+ Ovce (Sheep) -  životy 8, útok 0, rychlost 1.5, mírumilovný
+ Dýňový sliz (Pumpkin Slime) -  životy 12, útok 2, rychlost 3.6, nepřátelský
+ Zapomenutý muž (Forgotten Man) -  životy 20, útok 3, rychlost 2.6, nepřátelský
+ Karmínový muž (Crimson Man) -  životy 300, útok 9, rychlost 2.3, nepřátelský, BOSS
+ Slepice (Chicken) -  životy 4, útok 0, rychlost 1.4, mírumilovný
+ Kráva (Cow) -  životy 10, útok 0, rychlost 1.4, mírumilovný
+ Vesničan (Villager) -  životy 20, útok 0, rychlost 1.3, mírumilovný
+ Pavouk (Spider) -  životy 16, útok 2, rychlost 3.2, nepřátelský
+ Netopýr (Bat) -  životy 6, útok 0, rychlost 2.6, mírumilovný
+ TNT zombie (TNT Zombie) -  životy 20, útok 0, rychlost 2.5, nepřátelský
+ Dehtová příšera (Tar Monster) -  životy 30, útok 5, rychlost 1.9, nepřátelský
+ Husking -  životy 24, útok 4, rychlost 2.2, nepřátelský
+ Prasák (Hogman) -  životy 22, útok 5, rychlost 2.7, nepřátelský
+ Celestling -  životy 8, útok 0, rychlost 1.8, mírumilovný
+ Reach Stalker -  životy 26, útok 5, rychlost 3.0, nepřátelský
+ Sky Drifter -  životy 14, útok 0, rychlost 2.2, mírumilovný
+ Strážce Nebe (Sky Guardian) -  životy 260, útok 8, rychlost 2.6, nepřátelský, BOSS
+ Úhelný golem (Cornerstone Golem) -  životy 60, útok 7, rychlost 1.2, mírumilovný
+ Mechový plaz (Moss Lurker) -  životy 16, útok 3, rychlost 3.6, nepřátelský
+ Sporovka (Sporeling) -  životy 8, útok 0, rychlost 1.6, mírumilovný
+ Žhavá můra (Ember Moth) -  životy 4, útok 0, rychlost 2.2, mírumilovný
+ Popelavý lišák (Ash Fox) -  životy 12, útok 0, rychlost 2.6, mírumilovný
+ Lišák (Fox) -  životy 12, útok 0, rychlost 2.6, mírumilovný
+ Duch (Ghost) -  životy 10, útok 0, rychlost 1.6, mírumilovný
+ Sněhulák (Snowman) -  životy 20, útok 0, rychlost 0.0, mírumilovný
+
+--- Konec souboru. Vytvořil VoxelSoftworks (Hoppy_Hopsy21). ---

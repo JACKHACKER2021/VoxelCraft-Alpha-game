@@ -1,0 +1,44 @@
+==================================================
+ VOXELCRAFT – ČTI MĚ / OBSAH HRY
+==================================================
+Ahoj! Když jsi APK přejmenoval(a) na .zip nebo ji rozbalil(a),
+našel/našla jsi tenhle soubor. Je tu vysvětlené, co je v APK
+a co všechno hra obsahuje, v čitelné podobě – bez dekompilace.
+
+Hru dělá VoxelSoftworks (autor Hoppy_Hopsy21).
+Hra nepoužívá žádné obrázky ani zvuky z Minecraftu – vše je vlastní.
+Seznamy níže hra vypisuje sama ze svého kódu při sestavení.
+
+==================================================
+ 1. CO JE V APK (složky)
+==================================================
+  lib/            Hra samotná: kód v C++ zkompilovaný do .so souborů
+                  (proto je dekompilace nečitelná – jsou to strojové
+                  instrukce, ne text).
+  classes.dex     Malá část v Javě/Kotlinu: okno Androidu, klávesnice,
+                  zvuk a hudba, otevírání souborů.
+  assets/music/   Soundtrack (hudba v menu a ve hře).
+  assets/sounds/  Zvuky: kroky, bloky, tvorové, hlasy Dopplera…
+  assets/vc/      Data hry v JSON – dají se upravit v modech:
+                    blocks.json  bloky (název, tvrdost, textura)
+                    loot.json    co padá z bloků a tvorů
+                    models/      3D modely tvorů a předmětů
+                    shaders/     grafické shadery
+                    structures_examples/  ukázky staveb
+  assets/espeak-ng-data/  Hlasová syntéza (čtení textu nahlas).
+  res/            Ikona a obrázky Androidu.
+  META-INF/       Podpis APK (ověřuje, že hra je originál).
+
+==================================================
+ 2. JAK HRA FUNGUJE (krátce)
+==================================================
+  Režimy:  Přežití, Kreativní, Retro (stará generace světa).
+  Edice:   Normální verze a Preview (novinky dřív).
+  Mody:    Doplňky / modpacky se zapínají v menu "Doplňky".
+           Můžou přidat bloky, recepty, textury a modely.
+           Klíč v [hranatých závorkách] níže je jméno pro mody
+           a příkazy (např. /give).
+  Svět:    Uloží se v telefonu; aktualizace hry nemění tvoje
+           staré světy.
+  Chyby:   V nastavení "Nahlásit chybu" – hra přidá verzi
+           a polohu automaticky.
