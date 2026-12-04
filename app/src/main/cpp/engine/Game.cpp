@@ -501,6 +501,8 @@ void Game::rebuildFromPacks() {
             if (!theme::applyTheme(ts.str(), &terr)) packWarnings_.push_back(d + "/theme/theme.json: " + terr);
         }
     }
+    theme::captureBase();  // update 2: the menu colour is laid over the pack's colours
+    theme::applyTint(settings_.uiTint);
     setRecipes(packs_.buildRecipes(&packWarnings_));
     packs_.buildConfig(&packWarnings_);  // only to report problems; worlds snapshot it when created
     packSelected_ = std::clamp(packSelected_, 0, std::max(0, (int)packList_.size() - 1));
@@ -1048,6 +1050,7 @@ void Game::frame(double time) {
         languageSent_ = true;
     }
     updateMusic(dt);
+    theme::applyTint(settings_.uiTint);  // cheap when unchanged
     if (font_.tinyCaps() != (kFeatures220 && !kClassicEdition && settings_.tinyCaps) ||
         font_.voxel() != (!kClassicEdition && settings_.voxelFont) || font_.variant() != settings_.fontVariant) {  // 2.2.0 preview: the letters; 3.0.2: Voxel
         font_.setTinyCaps(kFeatures220 && !kClassicEdition && settings_.tinyCaps);
@@ -3317,6 +3320,10 @@ void Game::settingsScreen() {
         if (!kClassicEdition) check("Písmo Voxel", "Čitelné pixelové písmo s malými písmeny", settings_.voxelFont);
         if (kFeatures220 && !settings_.voxelFont) check("Písmo Tiny Caps", "Nové písmo z balíčku Specific txt", settings_.tinyCaps);
         {
+            row("Barva menu", "Zelená, modrá, fialová, červená, oranžová, šedá");
+            const char* tn[] = {"Zelená", "Modrá", "Fialová", "Červená", "Oranžová", "Šedá"};
+            if (ui_.dropdown(cx - 100, ry + 2, 100, 18, tn[settings_.uiTint])) settings_.uiTint = (settings_.uiTint + 1) % 6;
+            endRow();
             row("Styl písma", "Tučné, kurzíva nebo tenké");
             const char* fv[] = {"Normální", "Tučné", "Kurzíva", "Tenké"};
             if (ui_.dropdown(cx - 100, ry + 2, 100, 18, fv[settings_.fontVariant])) settings_.fontVariant = (settings_.fontVariant + 1) % 4;

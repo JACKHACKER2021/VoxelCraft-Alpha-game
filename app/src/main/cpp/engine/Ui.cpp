@@ -573,6 +573,49 @@ bool theme::applyTheme(const std::string& json, std::string* error) {
     return true;
 }
 
+namespace {
+Color* const kTintColors[] = {&theme::kBackdrop, &theme::kPanel, &theme::kPanelInner, &theme::kBorder, &theme::kBorderDark,
+                              &theme::kButton, &theme::kButtonDown, &theme::kGreen, &theme::kGreenDown, &theme::kGreenBorder,
+                              &theme::kAccent, &theme::kSeparator, &theme::kField};
+constexpr int kTintN = sizeof(kTintColors) / sizeof(kTintColors[0]);
+Color gTintBase[kTintN];
+bool gTintHave = false;
+int gTintApplied = -1;
+}  // namespace
+
+void theme::captureBase() {
+    for (int i = 0; i < kTintN; ++i) gTintBase[i] = *kTintColors[i];
+    gTintHave = true;
+    gTintApplied = -1;
+}
+
+void theme::applyTint(int preset) {
+    if (!gTintHave) captureBase();
+    preset = std::clamp(preset, 0, 5);
+    if (preset == gTintApplied) return;
+    gTintApplied = preset;
+    static const float kHue[6] = {0, 210, 275, 355, 25, 0};  // the target hue in degrees
+    for (int i = 0; i < kTintN; ++i) {
+        Color c = gTintBase[i];
+        if (preset != 0) {
+            const float mx = std::max({c.r, c.g, c.b}), mn = std::min({c.r, c.g, c.b}), v = mx;
+            float sat = mx > 0 ? (mx - mn) / mx : 0;
+            if (preset == 5) sat *= 0.12f;
+            float h = kHue[preset] / 60.0f;
+            const float f = h - std::floor(h), p = v * (1 - sat), q = v * (1 - sat * f), t = v * (1 - sat * (1 - f));
+            switch ((int)std::floor(h) % 6) {
+                case 0: c.r = v, c.g = t, c.b = p; break;
+                case 1: c.r = q, c.g = v, c.b = p; break;
+                case 2: c.r = p, c.g = v, c.b = t; break;
+                case 3: c.r = p, c.g = q, c.b = v; break;
+                case 4: c.r = t, c.g = p, c.b = v; break;
+                default: c.r = v, c.g = p, c.b = q; break;
+            }
+        }
+        *kTintColors[i] = c;
+    }
+}
+
 std::string theme::themeJson() {
     std::string out = "{\n  \"name\": \"VoxelCraft\",\n  \"colors\": {\n";
     char b[160];
