@@ -590,6 +590,15 @@ private:
     double lastJumpTap_ = -1;
     float portalTime_ = 0;
     bool portalCooldown_ = false;
+    // Portal view (test): the other world live inside a lit portal.
+    void portalView(Renderer& renderer, const Settings& settings);
+    std::vector<float> pvQuads_;
+    World* pvFar_ = nullptr;
+    bool pvAnchor_ = false, pvDraw_ = false;
+    Vec3 pvFarBase_, pvNearRef_;
+    int pvTick_ = 0, pvNear_[3] = {0, 0, 0};
+    bool pvHave_ = false;
+    int dbgPv_ = 0;  // debug line: 0 off, 1 no portal near, 2 waiting for chunks, 3 meshing, 4 showing
     int dbgIn_ = 0, dbgReady_ = -1, dbgTravels_ = 0, dbgNear_ = 0;  // portal debug line (test builds)
     float dbgLastTravel_ = -1;
     bool portalVoid_ = false;

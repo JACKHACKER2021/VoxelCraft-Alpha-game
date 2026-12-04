@@ -1411,7 +1411,7 @@ void Game::frame(double time) {
                 // to be announced as the Overworld).
                 const Dimension d = session_->currentWorld().dimension();
                 bool seamless = false;
-                if (settings_.immersivePortal && !kClassicEdition && session_->travelSeamless && settings_.perfTier != 1) {
+                if ((settings_.immersivePortal || settings_.portalView) && !kClassicEdition && session_->travelSeamless && settings_.perfTier != 1) {
                     // Update 5 (test): no loading screen when the far side is ready; otherwise the old way.
                     World& w = session_->currentWorld();
                     drawWorldOnce(w);
@@ -3423,6 +3423,7 @@ void Game::settingsScreen() {
     } else if (settingsTab_ == 6) {
         check("Mapa", "Vpravo nahoře, ťuknutím se zvětší", settings_.showMap);
         check("Skrýt GUI", "Jen svět, třeba na snímky", settings_.hideGui);
+        if (!kClassicEdition) check("Živý pohled portálem (zkušební)", "Druhý svět je vidět v portálu a cesta je plynulá", settings_.portalView);
         check("Ladění portálů (zkušební)", "Řádek na obrazovce se stavem portálu", settings_.portalDebug);
         if (!kClassicEdition) check("Plynulé portály (zkušební)", "Cesta bez načítací obrazovky, jinak jako dřív", settings_.immersivePortal);
         check("Padající listí", "Ze stromů se snáší listí", settings_.fallingLeaves);

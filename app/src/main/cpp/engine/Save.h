@@ -139,6 +139,7 @@ struct Settings {
     // update 4 (test): where the player moved the touch controls: pad, jump, fly-down, hotbar, map, top buttons.
     // Fractions of the screen width and height; all 0 = the old layout.
     float layoutOff[6][2] = {};
+    bool portalView = false;       // test: the other world seen live inside a lit portal (default off)
     bool portalDebug = false;      // test builds: a line on screen showing the portal state
     bool immersivePortal = false;  // update 5 (test, default OFF): travel through portals without the loading screen
     int uiTint = 0;             // update 2 (test): menu colour 0 default, 1 blue, 2 purple, 3 red, 4 orange, 5 grey

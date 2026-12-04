@@ -2558,3 +2558,5 @@
 {"Travel without a loading screen, otherwise as before", "Cesta bez načítací obrazovky, jinak jako dřív", "Viaje sin pantalla de carga, si no como antes", "Путешествие без экрана загрузки, иначе как раньше", "Reise ohne Ladebildschirm, sonst wie früher"},
 {"Portal debug (test)", "Ladění portálů (zkušební)", "Depuración de portales (prueba)", "Отладка порталов (тест)", "Portal-Debug (Test)"},
 {"A line on screen with the portal state", "Řádek na obrazovce se stavem portálu", "Una línea en pantalla con el estado del portal", "Строка на экране с состоянием портала", "Eine Zeile mit dem Portalstatus"},
+{"Live portal view (test)", "Živý pohled portálem (zkušební)", "Vista en vivo del portal (prueba)", "Живой вид портала (тест)", "Live-Portalblick (Test)"},
+{"The other world shows inside the portal and the trip is smooth", "Druhý svět je vidět v portálu a cesta je plynulá", "El otro mundo se ve dentro del portal y el viaje es fluido", "Другой мир виден в портале, переход плавный", "Die andere Welt ist im Portal zu sehen, die Reise ist flüssig"},

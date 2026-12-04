@@ -92,6 +92,18 @@ public:
     // 1.5.7: a torch in the player's hand lights the world around `pos` (strength 0 = none).
     void setHandLight(const Vec3& pos, float strength) { handLight_ = pos; handLightStrength_ = strength; }
 
+    // Portal view (test): the other dimension seen live inside a lit portal. A second set of meshes for the far
+    // world, drawn into a half-size off-screen picture that the portal faces then show. Everything here is optional:
+    // when portalViewInit() is false (no framebuffer, shader failed) the caller keeps the purple portal.
+    bool portalViewInit();
+    int updateMeshesFar(World& world, int budget, float focusX, float focusZ);
+    void clearFarMeshes();
+    int farMeshCount() const { return (int)meshes2_.size(); }
+    bool farHasMesh(int cx, int cz) const { return meshes2_.count(((int64_t)cx << 32) | (uint32_t)cz) > 0; }
+    void drawFarView(const Player& camera, Dimension dim, float renderDistance, float fovDegrees);
+    // Triangles (3 floats per vertex) of the portal faces, drawn after drawWorld with the far picture on them.
+    void drawPortalQuads(const std::vector<float>& xyz);
+
     int width() const { return width_; }
     int height() const { return height_; }
 
@@ -140,6 +152,13 @@ private:
     GLuint uiVao_ = 0, uiVbo_ = 0, lineVao_ = 0, lineVbo_ = 0;
     std::unordered_map<int64_t, GpuMesh> meshes_;
     ChunkMesh scratch_;
+    std::unordered_map<int64_t, GpuMesh> meshes2_;
+    std::unordered_map<int64_t, GpuMesh>* meshSrc_ = &meshes_;
+    bool farPass_ = false;
+    GLuint pvFbo_ = 0, pvTex_ = 0, pvDepth_ = 0, pvProg_ = 0, pvVao_ = 0, pvVbo_ = 0;
+    int pvW_ = 0, pvH_ = 0;
+    bool pvOk_ = false, pvTried_ = false;
+    GLint pvMvp_ = -1, pvScreen_ = -1, pvTexU_ = -1;
 };
 
 }  // namespace vc

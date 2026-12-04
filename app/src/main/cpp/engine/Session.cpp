@@ -4276,6 +4276,7 @@ void Session::update(float dt, double time, float guiW, float guiH, const Settin
     fov_ = settings.fov;
     sensitivity_ = settings.sensitivity;
     settings_ = settings;
+    if (settings_.portalView) settings_.immersivePortal = true;  // the live view crosses without a loading screen
     player_.autoJump = settings.autoJump;
     // Developer modes (Game passes them only for the developer account).
     // 1.9.5 build 3: honey is sticky underfoot.
@@ -4720,6 +4721,97 @@ void Session::updateCamera(float dt, bool walking) {
     }
 }
 
+void Session::portalView(Renderer& renderer, const Settings& settings) {
+    pvDraw_ = false;
+    dbgPv_ = 0;
+    const bool want = settings.portalView && settings.perfTier != 1 && !portalCelestial_ &&
+                      (world_ == &overworld_ || world_ == &nether_);
+    if (!want) {
+        if (pvFar_) renderer.clearFarMeshes();
+        pvFar_ = nullptr, pvAnchor_ = false, pvHave_ = false;
+        pvQuads_.clear();
+        return;
+    }
+    World* far = world_ == &overworld_ ? &nether_ : &overworld_;
+    if (pvFar_ != far) {
+        renderer.clearFarMeshes();
+        pvFar_ = far, pvAnchor_ = false, pvHave_ = false;
+        pvQuads_.clear();
+        pvTick_ = 0;
+    }
+    // Look for lit portal blocks around the player a few times a second.
+    if (pvTick_++ % 12 == 0) {
+        pvQuads_.clear();
+        pvHave_ = false;
+        const int px = (int)std::floor(player_.pos.x), py = (int)std::floor(player_.pos.y), pz = (int)std::floor(player_.pos.z);
+        int bestD = 1 << 30;
+        for (int x = px - 12; x <= px + 12; ++x)
+            for (int y = py - 5; y <= py + 7; ++y)
+                for (int z = pz - 12; z <= pz + 12; ++z) {
+                    if (world_->getBlock(x, y, z) != PORTAL) continue;
+                    const bool alongX = world_->getBlock(x + 1, y, z) == PORTAL || world_->getBlock(x - 1, y, z) == PORTAL;
+                    const float fx = (float)x, fy = (float)y, fz = (float)z;
+                    float q[4][3];
+                    if (alongX) {
+                        const float c[4][3] = {{fx, fy, fz + 0.5f}, {fx + 1, fy, fz + 0.5f}, {fx + 1, fy + 1, fz + 0.5f}, {fx, fy + 1, fz + 0.5f}};
+                        std::copy(&c[0][0], &c[0][0] + 12, &q[0][0]);
+                    } else {
+                        const float c[4][3] = {{fx + 0.5f, fy, fz}, {fx + 0.5f, fy, fz + 1}, {fx + 0.5f, fy + 1, fz + 1}, {fx + 0.5f, fy + 1, fz}};
+                        std::copy(&c[0][0], &c[0][0] + 12, &q[0][0]);
+                    }
+                    for (int i : {0, 1, 2, 0, 2, 3}) pvQuads_.insert(pvQuads_.end(), {q[i][0], q[i][1], q[i][2]});
+                    const int d = (x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz);
+                    if (d < bestD) {
+                        bestD = d;
+                        const int nx = x, ny = y, nz = z;
+                        if (!pvHave_ || nx != pvNear_[0] || ny != pvNear_[1] || nz != pvNear_[2]) pvAnchor_ = false;
+                        pvNear_[0] = nx, pvNear_[1] = ny, pvNear_[2] = nz;
+                        pvHave_ = true;
+                    }
+                }
+    }
+    if (!pvHave_ || pvQuads_.empty()) {
+        dbgPv_ = 1;
+        return;
+    }
+    // Only when it is close and in front.
+    const Vec3 toP = Vec3(pvNear_[0] + 0.5f, pvNear_[1] + 0.5f, pvNear_[2] + 0.5f) - player_.eye();
+    const float dist = std::sqrt(toP.x * toP.x + toP.y * toP.y + toP.z * toP.z);
+    const Vec3 fw = camera_.forward();
+    if (dist > 14 || (dist > 3 && (toP.x * fw.x + toP.y * fw.y + toP.z * fw.z) / std::max(dist, 0.01f) < -0.1f)) return;
+    // Where the trip would end: needs the far land around that spot.
+    const float factor = far == &nether_ ? 1.0f / 8 : 8.0f;
+    const int tx = (int)std::floor((pvNear_[0] + 0.5f) * factor), tz = (int)std::floor((pvNear_[2] + 0.5f) * factor);
+    const int tcx = floorDiv(tx, kChunkSize), tcz = floorDiv(tz, kChunkSize);
+    if (!pvAnchor_) {
+        far->ensureChunksAround(tcx, tcz, 3, 1);
+        for (int dx = -2; dx <= 2; ++dx)
+            for (int dz = -2; dz <= 2; ++dz)
+                if (!far->getChunk(tcx + dx, tcz + dz)) {
+                    dbgPv_ = 2;
+                    return;
+                }
+        pvFarBase_ = findOrBuildPortal(*far, tx, tz, false);
+        pvNearRef_ = Vec3(pvNear_[0] + 0.5f, (float)pvNear_[1], pvNear_[2] + 0.5f);
+        pvAnchor_ = true;
+    }
+    Player fc = camera_;
+    fc.pos = pvFarBase_ + (camera_.pos - pvNearRef_);
+    fc.headInWater = fc.headInLava = fc.headInTar = false;
+    renderer.updateMeshesFar(*far, 2, fc.pos.x, fc.pos.z);
+    const int fcx = floorDiv((int)std::floor(fc.pos.x), kChunkSize), fcz = floorDiv((int)std::floor(fc.pos.z), kChunkSize);
+    bool ready = true;
+    for (int dx = -1; dx <= 1; ++dx)
+        for (int dz = -1; dz <= 1; ++dz) ready = ready && renderer.farHasMesh(fcx + dx, fcz + dz);
+    if (!ready || !renderer.portalViewInit()) {
+        dbgPv_ = 3;
+        return;
+    }
+    renderer.drawFarView(fc, far->dimension(), std::min(settings.renderDistance, 4) * (float)kChunkSize, settings.fov);
+    pvDraw_ = true;
+    dbgPv_ = 4;
+}
+
 void Session::render(Renderer& renderer, Ui& ui, const Settings& settings, bool hud) {
     renderer.dropUnloadedMeshes(*world_);
     renderer.setMeshFocus(player_.pos.x, player_.pos.z);
@@ -4820,8 +4912,10 @@ void Session::render(Renderer& renderer, Ui& ui, const Settings& settings, bool 
     // 1.5.7: a torch in either hand lights up the dark around the player.
     const bool torchInHand = state_.inventory.slots[state_.selectedSlot].id == TORCH || state_.offhand.id == TORCH;
     renderer.setHandLight(player_.eye() - Vec3(0, 0.4f, 0), torchInHand ? 0.95f : 0.0f);
+    portalView(renderer, settings);
     renderer.drawWorld(camera_, world_->dimension(), target_, breakProgress_, settings.renderDistance * (float)kChunkSize,
                        settings.fov);
+    if (pvDraw_) renderer.drawPortalQuads(pvQuads_);
     if (particles_.count()) {
         Vec3 f = camera_.forward();
         Vec3 right = cross(f, {0, 1, 0}).normalized();
@@ -5438,12 +5532,12 @@ void Session::drawHud(Ui& ui) const {
     Layout l = layout();
     const float W = guiW_, H = guiH_;
 
-    if (portalTime_ > 0) ui.fill(0, 0, W, H, {0.45f, 0.1f, 0.75f, std::min(portalTime_ / kPortalDelay, 1.0f) * 0.75f});
+    if (portalTime_ > 0 && !pvDraw_) ui.fill(0, 0, W, H, {0.45f, 0.1f, 0.75f, std::min(portalTime_ / kPortalDelay, 1.0f) * 0.75f});
     if (settings_.portalDebug) {
         char b[160];
-        std::snprintf(b, sizeof b, "PORTAL in=%d near=%d cd=%d t=%.1f/%.0f ready=%d smooth=%d trips=%d last=%.0fs dim=%d", dbgIn_, dbgNear_,
+        std::snprintf(b, sizeof b, "PORTAL in=%d near=%d cd=%d t=%.1f/%.0f ready=%d smooth=%d trips=%d last=%.0fs dim=%d view=%d", dbgIn_, dbgNear_,
                       (int)portalCooldown_, portalTime_, kPortalDelay, dbgReady_, (int)settings_.immersivePortal, dbgTravels_, dbgLastTravel_,
-                      (int)world_->dimension());
+                      (int)world_->dimension(), dbgPv_);
         ui.fill(0, H - 60, W, 10, {0, 0, 0, 0.6f});
         ui.text(2, H - 59, b, {1, 1, 0.3f, 1}, 1, false);
     }
