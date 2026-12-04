@@ -46,7 +46,7 @@ std::string newTesterCode();
 namespace vc {
 
 namespace {
-const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 10" : "VoxelCraft 3.0.2";
+const char* kVersion = kClassicEdition ? "VoxelCraft Classic 0.0.3" : kPreviewEdition ? "VoxelCraft 3.1.0 Preview build 11" : "VoxelCraft 3.0.2";
 
 // Splash texts under the logo; a different one every time the title screen opens.
 const char* const kSplashes[] = {
@@ -1201,7 +1201,7 @@ void Game::frame(double time) {
                 } else if (checkDeveloperLogin(devLoginName_, text)) {
                     profile_.name = devLoginName_;
                     profile_.developer = true;
-                    profile_.skin = "developer";  // the developer's own skin
+                    if (devLoginName_ == Profile::kDeveloperName) profile_.skin = "developer";  // the developer's own skin
                     applySkin();
                     profile_.save(profilePath_);
                     devFailures_ = 0;
@@ -3797,51 +3797,41 @@ void Game::pauseScreen() {
     const bool creative = !session_->survival(), developer = profile_.isDeveloper();
     const bool client = lan_.role() == Multiplayer::Role::Client, hosting = lan_.role() == Multiplayer::Role::Host;
     const bool tester = profile_.tester;
-    const int buttons = 3 + (tester ? 3 : 0) + (creative ? 1 : 0) + (developer ? (kFeatures310 ? 2 : 1) : 0) + (client ? 0 : 1) + (kFeatures280 ? 1 : 0);
-    float pw = std::min(240.0f, W - 20), ph = 28 + buttons * 28, px = std::floor((W - pw) / 2), py = std::floor((H - ph) / 2);
+    const int buttons = 3 + (tester ? 1 : 0) + (creative ? 1 : 0) + (developer ? (kFeatures310 ? 2 : 1) : 0) + (client ? 0 : 1) + (kFeatures280 ? 1 : 0);
+    const float step = std::min(28.0f, std::floor((H - 40) / buttons));
+    float pw = std::min(240.0f, W - 20), ph = 28 + buttons * step, px = std::floor((W - pw) / 2), py = std::floor((H - ph) / 2);
     ui_.fill(px + 2, py + 2, pw, ph, {0, 0, 0, 0.5f});
     ui_.frame(px, py, pw, ph, kPanel, kBorder);
     ui_.textCentered(W / 2, py + 8, "Hra pozastavena", kTitle);
     float bx = px + 8, bw = pw - 16, by = py + 24;
     if (ui_.button(bx, by, bw, 22, "Pokračovat ve hře", true, true)) setScreen(Screen::Playing);
-    by += 28;
+    by += step;
     if (ui_.button(bx, by, bw, 22, "Nastavení")) {
         settingsReturn_ = Screen::Pause;
         setScreen(Screen::Settings);
     }
-    by += 28;
+    by += step;
     if (kFeatures280) {
         if (ui_.button(bx, by, bw, 22, "Deník")) journalPage_ = 0, setScreen(Screen::Journal);
-        by += 28;
+        by += step;
     }
     if (tester) {
-        // Tester mode: quick bug report, FPS/position line, day/night, leave.
         const float hw = (bw - 6) / 2;
         if (ui_.button(bx, by, hw, 22, tr("Nahlásit chybu")) && onTextPrompt)
             onTextPrompt(PromptBugTitle, tr("Co nefunguje? (krátce)"), "");
-        if (ui_.button(bx + hw + 6, by, hw, 22, settings_.showFps ? tr("FPS a pozice: zapnuto") : tr("FPS a pozice: vypnuto")))
-            settings_.showFps = !settings_.showFps;
-        by += 28;
-        const double t = std::fmod(session_->timeOfDay(), 24000.0);
-        if (ui_.button(bx, by, hw, 22, tr("Den / noc"))) session_->setTimeOfDay(t > 1000 && t < 12000 ? 14000.0f : 1000.0f);
         if (ui_.button(bx + hw + 6, by, hw, 22, tr("Tester menu"))) setScreen(Screen::Tester);
-        by += 28;
-        if (ui_.button(bx, by, bw, 22, tr("Ukončit tester režim"))) {
-            profile_.tester = false;
-            profile_.save(profilePath_);
-        }
-        by += 28;
+        by += step;
     }
     if (creative) {
         if (ui_.button(bx, by, bw, 22, "Struktury")) setScreen(Screen::Structures);
-        by += 28;
+        by += step;
     }
     if (developer) {
         if (ui_.button(bx, by, bw, 22, "Vývojář")) {
             devReturn_ = Screen::Pause;
             setScreen(Screen::Developer);
         }
-        by += 28;
+        by += step;
         if (kFeatures310) {
             // 3.1.0 preview: the spooky days on demand, and the add-on manager in the game (X brings it back).
             const float hw = (bw - 6) / 2;
@@ -3850,7 +3840,7 @@ void Game::pauseScreen() {
                 packsReturn_ = Screen::Pause;
                 setScreen(Screen::Packs);
             }
-            by += 28;
+            by += step;
         }
     }
     if (hosting) {
@@ -3862,10 +3852,10 @@ void Game::pauseScreen() {
         ui_.textCentered(bx + bw / 2, by + 2, trf("Pozvat hráče · hráčů: {0}", {std::to_string(lan_.playerCount())}), kTextBright);
         ui_.textCentered(bx + bw / 2, by + 12, code, {0.85f, 0.95f, 0.8f, 1});
         if (ui_.tapped(bx, by, bw, 22)) setScreen(Screen::Invite);
-        by += 28;
+        by += step;
     } else if (!client) {
         if (ui_.button(bx, by, bw, 22, "Otevřít pro LAN")) openToLan();
-        by += 28;
+        by += step;
     }
     if (lan_.active()) {
         // Who is playing: you and everyone connected.
@@ -4484,7 +4474,7 @@ void Game::loadSkins() {
 }
 
 int Game::skinIndex(const std::string& id) const {
-    if (id == "developer" && !profile_.isDeveloper()) return -1;  // nobody else may wear it
+    if (id == "developer" && !(profile_.isDeveloper() && profile_.name == Profile::kDeveloperName)) return -1;  // nobody else may wear it
     if (id.rfind("vip_", 0) == 0 && !isVip(profile_, nowSeconds())) return -1;  // VIP skins while VIP lasts
     for (size_t i = 0; i < skins_.size(); ++i)
         if (skins_[i].id == id) return (int)i;
@@ -6418,7 +6408,7 @@ void Game::testerScreen() {
     const float fps = session_->fps();
     const float W = ui_.width(), H = ui_.height();
     ui_.fill(0, 0, W, H, {0, 0, 0, 0.55f});
-    const float pw = std::min(W - 16, 470.0f), ph = std::min(H - 12, 260.0f);
+    const float pw = std::min(W - 16, std::max(300.0f, W * 0.62f)), ph = std::min(H - 12, std::max(190.0f, H * 0.72f));  // not over the whole screen
     const float px = std::floor((W - pw) / 2), py = std::floor((H - ph) / 2);
     ui_.frame(px, py, pw, ph, kPanel, kBorder);
     ui_.text(px + 8, py + 6, tr("Tester menu"), kTitle, 1, false);
@@ -6427,7 +6417,7 @@ void Game::testerScreen() {
         return;
     }
     // Left: the tasks, one page at a time.
-    const float lw = std::floor(pw * 0.62f), lx = px + 8;
+    const float lw = std::floor(pw * 0.5f), lx = px + 8;
     const int perPage = std::max(1, (int)((ph - 50) / 18));
     const int pages = (kTesterTaskCount + perPage - 1) / perPage;
     testerPage_ = std::clamp(testerPage_, 0, pages - 1);
@@ -6459,13 +6449,20 @@ void Game::testerScreen() {
     // Right: tools and measurements.
     const float rx = px + lw + 14, rw = pw - lw - 22;
     float ry = py + 22;
-    auto tool = [&](const std::string& label) {
-        const bool hit = ui_.button(rx, ry, rw, 18, label);
-        ry += 21;
+    int col = 0;
+    const float cw = (rw - 4) / 2;
+    auto tool = [&](const std::string& label) {  // two columns of small buttons
+        const bool hit = ui_.button(rx + col * (cw + 4), ry, cw, 18, label);
+        if (++col == 2) col = 0, ry += 21;
         return hit;
     };
     if (tool(settings_.devFly ? tr("Létání: ZAP") : tr("Létání: VYP"))) settings_.devFly = !settings_.devFly, saveSettings(settingsPath_, settings_);
     if (tool(settings_.devNoclip ? tr("Průchod bloky: ZAP") : tr("Průchod bloky: VYP"))) settings_.devNoclip = !settings_.devNoclip, saveSettings(settingsPath_, settings_);
+    if (tool(settings_.showFps ? tr("FPS a pozice: zapnuto") : tr("FPS a pozice: vypnuto"))) settings_.showFps = !settings_.showFps, saveSettings(settingsPath_, settings_);
+    if (tool(tr("Den / noc"))) {
+        const double t = std::fmod(session_->timeOfDay(), 24000.0);
+        session_->setTimeOfDay(t > 1000 && t < 12000 ? 14000.0f : 1000.0f);
+    }
     if (tool(tr("Teleport na spawn"))) session_->teleport(session_->spawnPoint()), setScreen(Screen::Playing);
     if (tool(session_->raining() ? tr("Počasí: déšť") : tr("Počasí: jasno"))) session_->setWeather(!session_->raining());
     if (kFeatures310 && tool(devSpooky_ ? "Strašidelné dny: ZAP" : "Strašidelné dny: VYP")) devSpooky_ = !devSpooky_;
@@ -6477,6 +6474,13 @@ void Game::testerScreen() {
                       (int)(session_->timeOfDay() / 24000.0) + 1);
         if (onEditText) onEditText(PromptTesterCode, tr("Údaje ze hry (zkopíruj ke screenshotu)"), buf);
     }
+    if (tool(tr("Ukončit tester režim"))) {
+        profile_.tester = false;
+        profile_.save(profilePath_);
+        setScreen(Screen::Pause);
+        return;
+    }
+    if (col) ry += 21;
     ry += 4;
     char m[64];
     std::snprintf(m, sizeof m, "FPS: %d", (int)fps);

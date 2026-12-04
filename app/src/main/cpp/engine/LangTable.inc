@@ -2523,4 +2523,6 @@
 {"Custom textures / mod models look right", "Vlastní textury / mod model se zobrazí správně", "Texturas / modelos de mods se ven bien", "Текстуры / модели модов в порядке", "Eigene Texturen / Modmodelle stimmen"},
 {"LAN game (if you have a second phone)", "Hra po LAN (pokud máš druhý telefon)", "Partida LAN (si tienes otro móvil)", "Игра по LAN (если есть второй телефон)", "LAN-Spiel (mit zweitem Handy)"},
 {"Settings: change language and graphics", "Nastavení: změň jazyk a grafiku", "Ajustes: cambia idioma y gráficos", "Настройки: смени язык и графику", "Einstellungen: Sprache und Grafik ändern"},
+{"FPS & position: on", "FPS a pozice: zapnuto", "FPS y posición: sí", "FPS и позиция: вкл", "FPS & Position: an"},
+{"FPS & position: off", "FPS a pozice: vypnuto", "FPS y posición: no", "FPS и позиция: выкл", "FPS & Position: aus"},
 {"3D preview (drag with a finger)", "3D náhled (táhni prstem)", "Vista 3D (arrastra con el dedo)", "3D-просмотр (тяни пальцем)", "3D-Vorschau (mit dem Finger ziehen)"},

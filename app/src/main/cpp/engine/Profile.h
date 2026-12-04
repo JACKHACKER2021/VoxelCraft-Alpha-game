@@ -32,7 +32,8 @@ struct Profile {
     std::vector<std::string> codes;           // anniversary codes won on the wheel
     static constexpr const char* kDeveloperName = "Hoppy_Hopsy21";
     // Developer tools are on only for the developer account's name.
-    bool isDeveloper() const { return developer && name == kDeveloperName; }
+    static constexpr const char* kCollaboratorName = "IMGMINE";  // second developer (3.0.2)
+    bool isDeveloper() const { return developer && (name == kDeveloperName || name == kCollaboratorName); }
 
     bool owns(const std::string& item) const { return owned.count(item) > 0; }
     // Gives the daily bonus once per calendar day. Returns the coins added.

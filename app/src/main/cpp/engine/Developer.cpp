@@ -52,8 +52,12 @@ std::string sha256Hex(const std::string& data) {
     return std::string(out, 64);
 }
 
+// Second developer account: IMGMINE (collaborator, joined 3.0.2).
+static const char* kCollaboratorHash = "3ffcf5ddee5599d2232c5f215eb77e41d699e5dfd9a223a1ba074638de37b767";
+
 bool checkDeveloperLogin(const std::string& name, const std::string& password) {
-    return sha256Hex("VoxelCraft-dev|" + name + "|" + password) == kDeveloperHash;
+    const std::string h = sha256Hex("VoxelCraft-dev|" + name + "|" + password);
+    return h == kDeveloperHash || (name == "IMGMINE" && h == kCollaboratorHash);
 }
 
 }  // namespace vc
