@@ -66,6 +66,7 @@ const uint8_t kArrowLeft[8] = {0x08, 0x0C, 0x7E, 0x7F, 0x7E, 0x0C, 0x08, 0};
 const uint8_t kArrowRight[8] = {0x08, 0x18, 0x3F, 0x7F, 0x3F, 0x18, 0x08, 0};
 #include "FontGlyphs.inc"
 #include "FontSilkscreen.inc"
+#include "FontVoxel.inc"
 #include "HudButtons.inc"
 
 // Cyrillic letters that look exactly like Latin ones reuse those glyphs.
@@ -113,6 +114,12 @@ int highestSetBit(uint8_t v) { int i = 7; while (i >= 0 && !(v >> i & 1)) --i; r
 
 Font::Font() { build(); }
 
+void Font::setVoxel(bool on) {
+    if (on == voxel_) return;
+    voxel_ = on;
+    build();
+}
+
 void Font::setTinyCaps(bool on) {
     if (on == tiny_) return;
     tiny_ = on;
@@ -120,15 +127,15 @@ void Font::setTinyCaps(bool on) {
 }
 
 void Font::build() {
-    std::memset(bits_, 0, sizeof bits_);
-    std::memset(widths_, 0, sizeof widths_);
+    std::memset(lo_, 0, sizeof lo_);
+    std::memset(loW_, 0, sizeof loW_);
     // Tiny Caps letters are 5 rows tall with 2 empty rows above: they sit at the top of the
     // cell's letter area, so the accents of composites go straight above them.
     auto ascii = [&](int c) -> const uint8_t* {
         return tiny_ ? kSilkscreen[c - 32] : reinterpret_cast<const uint8_t*>(font8x8_basic[c]);
     };
     for (int c = 32; c < 127; ++c) setGlyph(c, ascii(c), tiny_ ? 0 : 2);
-    widths_[' '] = 3;
+    loW_[' '] = 3;
 
     for (int i = 0; i < (int)(sizeof kComposites / sizeof kComposites[0]); ++i) {
         const Composite& comp = kComposites[i];
@@ -177,14 +184,14 @@ void Font::build() {
         int top = upper ? 0 : (accRows == 3 ? 1 : 2);
         if (comp.accent == Apostrophe) {
             int col = maxCol + 2;
-            bits_[g][2] |= (uint8_t)(1 << col);
-            bits_[g][3] |= (uint8_t)(1 << (col - 1));
-            widths_[g] = (uint8_t)(col + 1);
+            lo_[g][2] |= (uint8_t)(1 << col);
+            lo_[g][3] |= (uint8_t)(1 << (col - 1));
+            loW_[g] = (uint8_t)(col + 1);
             continue;
         }
         int shift = center - 2;  // (Tiny Caps adds 1 to centre a 3-wide accent)
         for (int r = 0; r < accRows; ++r)
-            bits_[g][top + r] |= (uint8_t)(shift >= 0 ? acc[r] << shift : acc[r] >> -shift);
+            lo_[g][top + r] |= (uint8_t)(shift >= 0 ? acc[r] << shift : acc[r] >> -shift);
     }
 
     for (int i = 0; i < (int)(sizeof kSymbols / sizeof kSymbols[0]); ++i) setGlyph(kFirstSymbol + i, kSymbols[i].rows);
@@ -217,9 +224,29 @@ void Font::build() {
     setGlyph(Cube, kCube);
     setGlyph(ExitDoor, kExitDoor);
     setGlyph(Solid, kSolid, 0);
-    for (int r = 0; r < kCellH; ++r) bits_[Solid][r] = 0xFF;
-    widths_[Solid] = 8;
+    for (int r = 0; r < kDrawH; ++r) lo_[Solid][r] = 0xFF;
+    loW_[Solid] = 8;
 
+    // The classic cells at twice the size...
+    std::memset(bits_, 0, sizeof bits_);
+    for (int g = 0; g < 256; ++g) {
+        widths_[g] = (uint8_t)(loW_[g] * 2);
+        for (int r = 0; r < kDrawH; ++r) {
+            uint16_t v = 0;
+            for (int c = 0; c < 8; ++c)
+                if (lo_[g][r] >> c & 1) v |= (uint16_t)(3u << (2 * c));
+            bits_[g][2 * r] = bits_[g][2 * r + 1] = v;
+        }
+    }
+    // ...and the Voxel letters over them (icons keep their classic look).
+    if (voxel_)
+        for (const VoxelGlyph& vg : kVoxelGlyphs) {
+            const int g = glyphFor(vg.cp);
+            if (g < 0 || g >= 200 || (vg.cp != '?' && g == '?')) continue;
+            if (vg.cp >= 0x400 && g < 128) continue;  // a Cyrillic twin of a Latin letter keeps the Latin one
+            std::memcpy(bits_[g], vg.rows, sizeof vg.rows);
+            widths_[g] = vg.width;
+        }
     rgba_.assign(kTexW * kTexH * 4, 0);
     for (int g = 0; g < 256; ++g) {
         int ox = (g % 16) * kCellW, oy = (g / 16) * kCellH;
@@ -242,11 +269,11 @@ void Font::build() {
 
 void Font::setGlyph(int index, const uint8_t rows[8], int topRow) {
     int maxCol = -1;
-    for (int r = 0; r < 8 && topRow + r < kCellH; ++r) {
-        bits_[index][topRow + r] = rows[r];
+    for (int r = 0; r < 8 && topRow + r < kDrawH; ++r) {
+        lo_[index][topRow + r] = rows[r];
         if (rows[r]) maxCol = std::max(maxCol, highestSetBit(rows[r]));
     }
-    widths_[index] = (uint8_t)(maxCol + 1);
+    loW_[index] = (uint8_t)(maxCol + 1);
 }
 
 int Font::glyphFor(uint32_t cp) const {
@@ -287,8 +314,8 @@ bool Font::codeColor(char code, float& r, float& g, float& b) {
     return true;
 }
 
-int Font::measure(const std::string& utf8) const {
-    int w = 0;
+float Font::measure(const std::string& utf8) const {
+    float w = 0;
     bool bold = false;
     float dummy;
     for (size_t i = 0; i < utf8.size();) {

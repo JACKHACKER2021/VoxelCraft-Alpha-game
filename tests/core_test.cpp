@@ -240,8 +240,14 @@ static int testFontAndItems() {
             for (int c = 0; c < Font::kCellW; ++c) ink += font.rgba()[((oy + r) * Font::kTexW + ox + c) * 4 + 3] > 0;
         return ink;
     };
-    CHECK(rowsWithInk(aa, 2, 3) > 0 && rowsWithInk(a, 2, 3) == 0);
-    CHECK(rowsWithInk(font.glyphFor(0x158), 0, 1) > 0);
+    CHECK(rowsWithInk(aa, 4, 7) > 0 && rowsWithInk(a, 4, 7) == 0);  // texture cells are 16x20 (3.0.2)
+    CHECK(rowsWithInk(font.glyphFor(0x158), 0, 3) > 0);
+    // 3.0.2: the Voxel letters keep the accents above the letters too, and have lowercase.
+    font.setVoxel(true);
+    CHECK(rowsWithInk(aa, 0, 5) > 0 && rowsWithInk(a, 0, 5) == 0 && rowsWithInk(a, 8, 16) > 0);
+    CHECK(rowsWithInk(font.glyphFor(0x416), 4, 16) > 0);  // Ж
+    CHECK(font.measure("Přežití") > font.measure("P") * 4);
+    font.setVoxel(false);
 
     Inventory inv;
     CHECK(inv.add(DIRT, 70) == 0);

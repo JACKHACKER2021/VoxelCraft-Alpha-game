@@ -137,7 +137,7 @@ void Ui::icon(float x, float y, int glyph, Color c, float scale) {
     float u0, v0, u1, v1;
     font_.uv(glyph, u0, v0, u1, v1);
     // Icons sit in rows 2..9 of the cell, like letters.
-    image(TexGui, x, y - 2 * scale, Font::kCellW * scale, Font::kCellH * scale, u0, v0, u1, v1, c);
+    image(TexGui, x, y - 2 * scale, Font::kDrawW * scale, Font::kDrawH * scale, u0, v0, u1, v1, c);
 }
 
 std::vector<std::string>* Ui::textLog = nullptr;
@@ -186,10 +186,10 @@ float Ui::drawText(float x, float y, const std::string& s, Color c, float scale,
         float u0, v0, u1, v1;
         font_.uv(g, u0, v0, u1, v1);
         // y is the top of the letters; the cell starts two rows higher for accents.
-        image(TexGui, x, y - 2 * scale, Font::kCellW * scale, Font::kCellH * scale, u0, v0, u1, v1, c);
+        image(TexGui, x, y - 2 * scale, Font::kDrawW * scale, Font::kDrawH * scale, u0, v0, u1, v1, c);
         float adv = font_.advance(g) * scale;
         if (bold) {
-            image(TexGui, x + scale, y - 2 * scale, Font::kCellW * scale, Font::kCellH * scale, u0, v0, u1, v1, c);
+            image(TexGui, x + scale, y - 2 * scale, Font::kDrawW * scale, Font::kDrawH * scale, u0, v0, u1, v1, c);
             adv += scale;
         }
         // The lines run under / through the letters (Tiny Caps letters are 5 rows tall, classic 7).

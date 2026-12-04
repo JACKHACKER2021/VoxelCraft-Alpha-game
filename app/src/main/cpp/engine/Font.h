@@ -6,10 +6,12 @@
 namespace vc {
 
 // GUI texture: an 8x8 bitmap font (ASCII + Czech letters) plus HUD icons.
-// Every glyph cell is 8x10 pixels; the two extra rows on top hold accents.
+// Every glyph is laid out on an 8x10 cell (the two extra rows on top hold accents); since 3.0.2
+// the texture holds each cell at twice that resolution (16x20) for the finer "Voxel" letters.
 class Font {
 public:
-    static constexpr int kCellW = 8, kCellH = 10;
+    static constexpr int kCellW = 16, kCellH = 20;  // texture pixels
+    static constexpr int kDrawW = 8, kDrawH = 10;    // layout units (one classic pixel)
     // 2.2.0: under the glyphs, 96 rows hold the nine 32 x 32 HUD buttons (rows of four).
     static constexpr int kGlyphRows = 16 * kCellH;
     static constexpr int kTexW = 16 * kCellW, kTexH = kGlyphRows + 96;
@@ -30,16 +32,19 @@ public:
     // of the classic 8x8 ones. Rebuilds the texture; the caller uploads rgba() again.
     void setTinyCaps(bool on);
     bool tinyCaps() const { return tiny_; }
-    float sizeFactor() const { return tiny_ ? 1.4f : 1.0f; }  // Tiny Caps are drawn as tall as the classic letters
+    float sizeFactor() const { return tiny_ && !voxel_ ? 1.4f : 1.0f; }
+    // 3.0.2: the "Voxel" letters: pixel letters with lowercase, made for reading (beats Tiny Caps).
+    void setVoxel(bool on);
+    bool voxel() const { return voxel_; }  // Tiny Caps are drawn as tall as the classic letters
     const std::vector<uint8_t>& rgba() const { return rgba_; }
 
     // Glyph index for a Unicode code point ('?' when unknown).
     int glyphFor(uint32_t cp) const;
-    int advance(int glyph) const { return widths_[glyph] + 1; }
+    float advance(int glyph) const { return (widths_[glyph] + 2) / 2.0f; }  // layout units
     void uv(int glyph, float& u0, float& v0, float& u1, float& v1) const;
 
-    // Width in font pixels (before scaling).
-    int measure(const std::string& utf8) const;
+    // Width in layout units (before scaling).
+    float measure(const std::string& utf8) const;
 
     // 2.2.0: the colour of a "§" code (0-9, a-f as in Minecraft); false for other characters.
     static bool codeColor(char code, float& r, float& g, float& b);
@@ -49,10 +54,12 @@ public:
 private:
     void setGlyph(int index, const uint8_t rows[8], int topRow = 2);
     void build();
-    bool tiny_ = false;
+    bool tiny_ = false, voxel_ = false;
     std::vector<uint8_t> rgba_;
-    uint8_t widths_[256] = {};
-    uint8_t bits_[256][kCellH] = {};  // row bitmaps, bit 0 = leftmost pixel
+    uint8_t loW_[256] = {};
+    uint8_t lo_[256][kDrawH] = {};     // classic 8x10 row bitmaps, bit 0 = leftmost pixel
+    uint8_t widths_[256] = {};         // texture pixels
+    uint16_t bits_[256][kCellH] = {};  // the 16x20 cells in the texture
 };
 
 }  // namespace vc

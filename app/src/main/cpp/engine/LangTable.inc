@@ -2525,4 +2525,6 @@
 {"Settings: change language and graphics", "Nastavení: změň jazyk a grafiku", "Ajustes: cambia idioma y gráficos", "Настройки: смени язык и графику", "Einstellungen: Sprache und Grafik ändern"},
 {"FPS & position: on", "FPS a pozice: zapnuto", "FPS y posición: sí", "FPS и позиция: вкл", "FPS & Position: an"},
 {"FPS & position: off", "FPS a pozice: vypnuto", "FPS y posición: no", "FPS и позиция: выкл", "FPS & Position: aus"},
+{"Voxel font", "Písmo Voxel", "Fuente Voxel", "Шрифт Voxel", "Voxel-Schrift"},
+{"Readable pixel letters with lowercase", "Čitelné pixelové písmo s malými písmeny", "Letras de píxel legibles con minúsculas", "Читаемые пиксельные буквы со строчными", "Lesbare Pixelbuchstaben mit Kleinbuchstaben"},
 {"3D preview (drag with a finger)", "3D náhled (táhni prstem)", "Vista 3D (arrastra con el dedo)", "3D-просмотр (тяни пальцем)", "3D-Vorschau (mit dem Finger ziehen)"},
