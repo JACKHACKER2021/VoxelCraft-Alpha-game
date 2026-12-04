@@ -380,6 +380,7 @@ Settings loadSettings(const std::string& path) {
     s.fallingLeaves = flag("fallingLeaves", true);
     s.tinyCaps = flag("tinyCaps", true);
     s.voxelFont = flag("voxelFont", true);
+    s.fontVariant = std::clamp((int)num(kv, "fontVariant", 0.0f), 0, 3);
     s.showFps = flag("showFps", false);
     s.classicFog = std::clamp((int)num(kv, "classicFog", 1), 0, 2);
     s.tutorialStep = (int)num(kv, "tutorialStep", 0);
@@ -399,7 +400,7 @@ void saveSettings(const std::string& path, const Settings& s) {
       << "\ndevGodMode=" << s.devGodMode << "\ndevFly=" << s.devFly << "\ndevInstantMine=" << s.devInstantMine
       << "\ndevDebug=" << s.devDebug << "\ndevNoclip=" << s.devNoclip << "\ndevSpeed=" << s.devSpeed
       << "\nexpDayNight=" << s.expDayNight << "\nexpFastFurnace=" << s.expFastFurnace << "\nexpOreMap=" << s.expOreMap << "\nexpFastGrowth=" << s.expFastGrowth << "\nexpLowGravity=" << s.expLowGravity
-      << "\nexpBigBoom=" << s.expBigBoom << "\ncalmMode=" << s.calmMode << "\nseasonalEvents=" << s.seasonalEvents << "\nseasonLook=" << s.seasonLook << "\nfallingLeaves=" << s.fallingLeaves << "\ntinyCaps=" << s.tinyCaps << "\nvoxelFont=" << s.voxelFont << "\nshowFps=" << s.showFps << "\nclassicFog=" << s.classicFog << "\ntutorialStep=" << s.tutorialStep << "\nmpPvp=" << s.mpPvp << "\nmpProtectSpawn=" << s.mpProtectSpawn
+      << "\nexpBigBoom=" << s.expBigBoom << "\nfontVariant=" << s.fontVariant << "\ncalmMode=" << s.calmMode << "\nseasonalEvents=" << s.seasonalEvents << "\nseasonLook=" << s.seasonLook << "\nfallingLeaves=" << s.fallingLeaves << "\ntinyCaps=" << s.tinyCaps << "\nvoxelFont=" << s.voxelFont << "\nshowFps=" << s.showFps << "\nclassicFog=" << s.classicFog << "\ntutorialStep=" << s.tutorialStep << "\nmpPvp=" << s.mpPvp << "\nmpProtectSpawn=" << s.mpProtectSpawn
       << "\n";
     writeFileAtomic(path, o.str());
 }

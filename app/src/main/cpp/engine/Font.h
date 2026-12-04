@@ -35,6 +35,9 @@ public:
     float sizeFactor() const { return tiny_ && !voxel_ ? 1.4f : 1.0f; }
     // 3.0.2: the "Voxel" letters: pixel letters with lowercase, made for reading (beats Tiny Caps).
     void setVoxel(bool on);
+    // Update 1 (test): a style laid over the chosen letters: 0 normal, 1 bold, 2 italic, 3 thin. Accents stay.
+    void setVariant(int v);
+    int variant() const { return variant_; }
     bool voxel() const { return voxel_; }  // Tiny Caps are drawn as tall as the classic letters
     const std::vector<uint8_t>& rgba() const { return rgba_; }
 
@@ -55,6 +58,7 @@ private:
     void setGlyph(int index, const uint8_t rows[8], int topRow = 2);
     void build();
     bool tiny_ = false, voxel_ = false;
+    int variant_ = 0;
     std::vector<uint8_t> rgba_;
     uint8_t loW_[256] = {};
     uint8_t lo_[256][kDrawH] = {};     // classic 8x10 row bitmaps, bit 0 = leftmost pixel

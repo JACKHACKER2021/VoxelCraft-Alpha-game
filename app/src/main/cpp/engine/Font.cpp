@@ -120,6 +120,13 @@ void Font::setVoxel(bool on) {
     build();
 }
 
+void Font::setVariant(int v) {
+    v = v < 0 || v > 3 ? 0 : v;
+    if (v == variant_) return;
+    variant_ = v;
+    build();
+}
+
 void Font::setTinyCaps(bool on) {
     if (on == tiny_) return;
     tiny_ = on;
@@ -246,6 +253,20 @@ void Font::build() {
             if (vg.cp >= 0x400 && g < 128) continue;  // a Cyrillic twin of a Latin letter keeps the Latin one
             std::memcpy(bits_[g], vg.rows, sizeof vg.rows);
             widths_[g] = vg.width;
+        }
+    // Update 1 (test): bold, italic or thin over whatever letters are chosen (icons >= 200 keep their look).
+    if (variant_ != 0)
+        for (int g = 32; g < 200; ++g) {
+            if (!widths_[g]) continue;
+            int extra = 0;
+            for (int r = 0; r < kCellH; ++r) {
+                uint16_t v = bits_[g][r];
+                if (variant_ == 1) v = (uint16_t)(v | (v << 1)), extra = 1;
+                else if (variant_ == 2) { const int sh = r <= 3 ? 2 : r <= 8 ? 1 : 0; v = (uint16_t)(v << sh); extra = 2; }
+                else v &= 0x5555;
+                bits_[g][r] = v;
+            }
+            widths_[g] = (uint8_t)std::min(16, widths_[g] + extra);
         }
     rgba_.assign(kTexW * kTexH * 4, 0);
     for (int g = 0; g < 256; ++g) {

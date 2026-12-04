@@ -136,6 +136,7 @@ struct Settings {
     bool fallingLeaves = true;  // 1.9.0 build 2: leaves drift down from the trees
     int classicFog = 1;         // Classic 0.0.3: 0 none, 1 normal, 2 far haze
     bool showFps = false;       // Classic 0.0.3: FPS and position in the corner
+    int fontVariant = 0;        // update 1 (test): 0 normal, 1 bold, 2 italic, 3 thin
     bool voxelFont = true;      // 3.0.2: the readable "Voxel" pixel letters (over Tiny Caps)
     bool tinyCaps = true;       // 2.2.0 preview: the Tiny Caps letters (preview edition only)
     Season season = Season::None;

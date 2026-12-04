@@ -1049,9 +1049,10 @@ void Game::frame(double time) {
     }
     updateMusic(dt);
     if (font_.tinyCaps() != (kFeatures220 && !kClassicEdition && settings_.tinyCaps) ||
-        font_.voxel() != (!kClassicEdition && settings_.voxelFont)) {  // 2.2.0 preview: the letters; 3.0.2: Voxel
+        font_.voxel() != (!kClassicEdition && settings_.voxelFont) || font_.variant() != settings_.fontVariant) {  // 2.2.0 preview: the letters; 3.0.2: Voxel
         font_.setTinyCaps(kFeatures220 && !kClassicEdition && settings_.tinyCaps);
         font_.setVoxel(!kClassicEdition && settings_.voxelFont);
+        font_.setVariant(settings_.fontVariant);
         renderer_.setGuiTexture(font_.rgba(), Font::kTexW, Font::kTexH);
     }
     // 2.2.0 preview: the prismatide pillars shimmer slowly through cyan, violet and pink.
@@ -3315,6 +3316,12 @@ void Game::settingsScreen() {
         check("Padající listí", "Ze stromů se snáší listí", settings_.fallingLeaves);
         if (!kClassicEdition) check("Písmo Voxel", "Čitelné pixelové písmo s malými písmeny", settings_.voxelFont);
         if (kFeatures220 && !settings_.voxelFont) check("Písmo Tiny Caps", "Nové písmo z balíčku Specific txt", settings_.tinyCaps);
+        {
+            row("Styl písma", "Tučné, kurzíva nebo tenké");
+            const char* fv[] = {"Normální", "Tučné", "Kurzíva", "Tenké"};
+            if (ui_.dropdown(cx - 100, ry + 2, 100, 18, fv[settings_.fontVariant])) settings_.fontVariant = (settings_.fontVariant + 1) % 4;
+            endRow();
+        }
     } else if (settingsTab_ == 5) {
         // 1.5.5: Classic or Enhanced graphics, and the shader pack that tunes Enhanced.
         // 1.5.7: the battery saver.
