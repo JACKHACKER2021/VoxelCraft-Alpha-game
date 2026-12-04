@@ -596,6 +596,7 @@ private:
     World* pvFar_ = nullptr;
     bool pvAnchor_ = false, pvDraw_ = false;
     Vec3 pvFarBase_, pvNearRef_;
+    float pvRotC_ = 1, pvRotS_ = 0, pvAn_[2] = {0, 1}, pvBn_[2] = {0, 1};
     int pvTick_ = 0, pvNear_[3] = {0, 0, 0};
     bool pvHave_ = false;
     int dbgPv_ = 0;  // debug line: 0 off, 1 no portal near, 2 waiting for chunks, 3 meshing, 4 showing

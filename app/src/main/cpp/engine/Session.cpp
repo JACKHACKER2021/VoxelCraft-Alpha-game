@@ -4721,6 +4721,37 @@ void Session::updateCamera(float dt, bool walking) {
     }
 }
 
+namespace {
+// A lit portal near a spot: its direction (along x, or along z), the middle of its width and its lowest row.
+bool portalCluster(const World& w, float sx, float sy, float sz, bool& alongX, Vec3& centre) {
+    const int px = (int)std::floor(sx), py = (int)std::floor(sy), pz = (int)std::floor(sz);
+    int bx = 0, by = 0, bz = 0, bestD = 1 << 30;
+    for (int x = px - 4; x <= px + 4; ++x)
+        for (int y = py - 3; y <= py + 4; ++y)
+            for (int z = pz - 4; z <= pz + 4; ++z)
+                if (w.getBlock(x, y, z) == PORTAL) {
+                    const int d = (x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz);
+                    if (d < bestD) bestD = d, bx = x, by = y, bz = z;
+                }
+    if (bestD == (1 << 30)) return false;
+    alongX = w.getBlock(bx + 1, by, bz) == PORTAL || w.getBlock(bx - 1, by, bz) == PORTAL;
+    float sum = 0;
+    int n = 0, minY = by;
+    for (int x = bx - 3; x <= bx + 3; ++x)
+        for (int y = by - 4; y <= by + 4; ++y)
+            for (int z = bz - 3; z <= bz + 3; ++z) {
+                if (w.getBlock(x, y, z) != PORTAL) continue;
+                if (alongX ? z != bz : x != bx) continue;
+                sum += alongX ? x + 0.5f : z + 0.5f;
+                ++n;
+                minY = std::min(minY, y);
+            }
+    const float mid = n ? sum / n : (alongX ? bx + 0.5f : bz + 0.5f);
+    centre = alongX ? Vec3(mid, (float)minY, bz + 0.5f) : Vec3(bx + 0.5f, (float)minY, mid);
+    return true;
+}
+}  // namespace
+
 void Session::portalView(Renderer& renderer, const Settings& settings) {
     pvDraw_ = false;
     dbgPv_ = 0;
@@ -4792,11 +4823,38 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
                     return;
                 }
         pvFarBase_ = findOrBuildPortal(*far, tx, tz, false);
-        pvNearRef_ = Vec3(pvNear_[0] + 0.5f, (float)pvNear_[1], pvNear_[2] + 0.5f);
+        // The portal is a window: the far camera stands behind the far portal and looks out through it, so what shows
+        // in the frame is the land in front of the far portal (turned 180 degrees about the portal, and by the
+        // difference of the two portals' directions).
+        bool nearX = true, farX = true;
+        Vec3 nc, fcen;
+        if (!portalCluster(*world_, pvNear_[0] + 0.5f, (float)pvNear_[1], pvNear_[2] + 0.5f, nearX, nc)) {
+            dbgPv_ = 5;
+            return;
+        }
+        if (!portalCluster(*far, pvFarBase_.x, pvFarBase_.y + 0.5f, pvFarBase_.z, farX, fcen)) {
+            dbgPv_ = 6;
+            return;
+        }
+        pvAn_[0] = nearX ? 0.0f : 1.0f, pvAn_[1] = nearX ? 1.0f : 0.0f;  // near plane normal (x, z)
+        pvBn_[0] = farX ? 0.0f : 1.0f, pvBn_[1] = farX ? 1.0f : 0.0f;    // far plane normal (x, z)
+        pvNearRef_ = nc;
+        pvFarBase_ = fcen;
         pvAnchor_ = true;
     }
     Player fc = camera_;
-    fc.pos = pvFarBase_ + (camera_.pos - pvNearRef_);
+    {
+        const Vec3 r = camera_.pos - pvNearRef_;
+        // From the front of the near portal the far camera looks out of the far portal's front, and the other way round.
+        const float side = (r.x * pvAn_[0] + r.z * pvAn_[1]) >= 0 ? -1.0f : 1.0f;
+        const float bx = side * pvBn_[0], bz = side * pvBn_[1];
+        pvRotC_ = pvAn_[0] * bx + pvAn_[1] * bz;
+        pvRotS_ = pvAn_[0] * bz - pvAn_[1] * bx;
+        fc.pos = Vec3(pvFarBase_.x + r.x * pvRotC_ - r.z * pvRotS_, pvFarBase_.y + r.y, pvFarBase_.z + r.x * pvRotS_ + r.z * pvRotC_);
+        const float hx = std::sin(camera_.yaw), hz = -std::cos(camera_.yaw);
+        const float rx = hx * pvRotC_ - hz * pvRotS_, rz = hx * pvRotS_ + hz * pvRotC_;
+        fc.yaw = std::atan2(rx, -rz);
+    }
     fc.headInWater = fc.headInLava = fc.headInTar = false;
     renderer.updateMeshesFar(*far, 2, fc.pos.x, fc.pos.z);
     const int fcx = floorDiv((int)std::floor(fc.pos.x), kChunkSize), fcz = floorDiv((int)std::floor(fc.pos.z), kChunkSize);
