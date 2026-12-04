@@ -1536,11 +1536,30 @@ void Game::frame(double time) {
         typingBar();
     }
 
+    if (creativeDrag_ != AIR && creativeDragLive_) {
+        drawStack(creativeDragX_ - 10, creativeDragY_ - 10, {creativeDrag_, 1, 0});
+    }
+    creativeDragLive_ = false;
     if (ghostValid_) {
         drawStack(ghostX_ - 10, ghostY_ - 10, ghostStack_);
         ghostValid_ = false;
     }
-    if (!ui_.anyDragging()) dragRef_ = {};
+    // Dragged out of the window: it falls into the world (test).
+    if (session_ && (dragRef_.valid() || creativeDrag_ != AIR) && ui_.dropOutside()) {
+        if (creativeDrag_ != AIR) {
+            session_->throwItem({creativeDrag_, (uint8_t)maxStack(creativeDrag_), 0});
+        } else if (ItemStack* from = stackAt(dragRef_)) {
+            if (!from->empty()) {
+                ItemStack thrown = *from;
+                thrown.count = (uint8_t)std::clamp(dragAmt_, 1, (int)from->count);
+                from->count = (uint8_t)(from->count - thrown.count);
+                if (from->count == 0) *from = {};
+                session_->throwItem(thrown);
+            }
+        }
+        held_ = {};
+    }
+    if (!ui_.anyDragging()) dragRef_ = {}, creativeDrag_ = AIR, holdRef_ = {};
     if (splash) splashScreen(dt);  // fading out over the title
     renderer_.drawUi(ui_.list(), W, H);
     ui_.endFrame();
@@ -5307,27 +5326,70 @@ void Game::drawStack(float x, float y, const ItemStack& s) {
     }
 }
 
+int Game::holdAmount(float seconds, int count) {
+    // Smooth and precise: starts at 1 and speeds up the longer the finger stays down.
+    const float t = std::max(0.0f, seconds - 0.3f);
+    return std::clamp(1 + (int)(t * 4 + t * t * 5), 1, std::max(1, count));
+}
+
 void Game::slot(float x, float y, SlotRef ref) {
     ItemStack* s = stackAt(ref);
     ui_.slotFrame(x, y, kSlot, held_.valid() && held_ == ref);
     if (s) drawStack(x, y, *s);
+    const bool pickable = s && !s->empty() && ref.area != SlotArea::Result && ref.area != SlotArea::FurnaceOutput;
+    // Hold-to-pick (test): keep a finger on a stack and the amount grows; a count shows while holding.
+    if (pickable && !held_.valid() && s->count > 1) {
+        const float hs = ui_.holdSeconds(x, y, kSlot, kSlot);
+        if (hs > 0.3f) {
+            holdRef_ = ref, holdAmt_ = holdAmount(hs, s->count);
+            const std::string n = std::to_string(holdAmt_) + "/" + std::to_string((int)s->count);
+            const float bw = ui_.textWidth(n) + 6;
+            ui_.fill(x + kSlot / 2 - bw / 2, y - 12, bw, 11, {0, 0, 0, 0.85f});
+            ui_.text(x + kSlot / 2 - bw / 2 + 3, y - 11, n, {1, 1, 0.3f, 1}, 1, false);
+        }
+    }
     // Update 3 (test): drag an item from one slot to another. The same rules as tap, then tap (tapSlot does the move).
     float dpx = 0, dpy = 0;
-    if (s && !s->empty() && ref.area != SlotArea::Result && ref.area != SlotArea::FurnaceOutput && ui_.dragFrom(x, y, kSlot, kSlot, dpx, dpy)) {
-        dragRef_ = ref, ghostStack_ = *s, ghostX_ = dpx, ghostY_ = dpy, ghostValid_ = true;
+    if (pickable && ui_.dragFrom(x, y, kSlot, kSlot, dpx, dpy)) {
+        if (!(dragRef_ == ref)) dragAmt_ = holdRef_ == ref && holdAmt_ > 0 ? std::min(holdAmt_, (int)s->count) : s->count;
+        dragRef_ = ref, ghostStack_ = *s, ghostStack_.count = (uint8_t)dragAmt_, ghostX_ = dpx, ghostY_ = dpy, ghostValid_ = true;
     }
     if (dragRef_.valid() && !(dragRef_ == ref) && ui_.dropIn(x, y, kSlot, kSlot)) {
         if (ItemStack* from = stackAt(dragRef_)) {
             if (!from->empty()) {
                 held_ = dragRef_;
-                heldAmount_ = from->count;
+                heldAmount_ = std::clamp(dragAmt_, 1, (int)from->count);
                 tapSlot(ref);
             }
         }
         held_ = {};
         dragRef_ = {};
+        holdRef_ = {};
     }
-    if (ui_.tapped(x, y, kSlot, kSlot)) tapSlot(ref);
+    // A creative item dropped on a slot.
+    if (creativeDrag_ != AIR && ref.area != SlotArea::Result && ref.area != SlotArea::FurnaceOutput && ui_.dropIn(x, y, kSlot, kSlot)) {
+        creativeDropOn(ref);
+    }
+    const float tapSec = ui_.tapSeconds(x, y, kSlot, kSlot);
+    if (ui_.tapped(x, y, kSlot, kSlot)) {
+        // A tap after a long hold picks exactly the amount the hold reached; then tap the target slot.
+        const bool wasHeld = held_.valid();
+        tapSlot(ref);
+        if (!wasHeld && pickable && held_ == ref && tapSec > 0.3f && s->count > 1) heldAmount_ = holdAmount(tapSec, s->count);
+        holdRef_ = {};
+    }
+}
+
+void Game::creativeDropOn(SlotRef ref) {
+    // Creative: an item dragged from the catalogue lands in the slot (a full stack; armour only in its own slot).
+    ItemId id = creativeDrag_;
+    if (id == AIR) return;
+    ItemStack st{id, (uint8_t)maxStack(id), 0};
+    if (ItemStack* t = stackAt(ref)) {
+        if (ref.area == SlotArea::Armor && armorPiece(id) != ref.index) return;
+        *t = st;
+        creativeDrag_ = AIR;
+    }
 }
 
 void Game::tapSlot(SlotRef ref) {
@@ -6404,6 +6466,7 @@ void Game::creativeInventoryScreen() {
         if (a.empty()) ui_.tile(sideX + 2, sy + 2, kSlot - 4, T_FIRST_ARMOR + i, {1, 1, 1, 0.35f});
         drawStack(sideX, sy, a);
         ItemStack& h = inv.slots[selected];
+        if (creativeDrag_ != AIR && ui_.dropIn(sideX, sy, kSlot, kSlot)) creativeDropOn({SlotArea::Armor, i});
         if (ui_.tapped(sideX, sy, kSlot, kSlot) && (h.empty() || armorPiece(h.id) == i)) std::swap(a, h);
     }
     ui_.frame(figX, figY, figW, figH, kField, kSeparator);
@@ -6414,6 +6477,7 @@ void Game::creativeInventoryScreen() {
         ui_.slotFrame(ox, oy, kSlot, false);
         if (o.empty()) ui_.tile(ox + 2, oy + 2, kSlot - 4, T_SHIELD, {1, 1, 1, 0.35f});
         drawStack(ox, oy, o);
+        if (creativeDrag_ != AIR && ui_.dropIn(ox, oy, kSlot, kSlot)) creativeDropOn({SlotArea::Offhand, 0});
         if (ui_.tapped(ox, oy, kSlot, kSlot)) std::swap(o, inv.slots[selected]);
         ui_.text(figX + 2, oy + 6, "Ruka", kTextDim, 1, false, figW - 2);
     }
@@ -6448,7 +6512,7 @@ void Game::creativeInventoryScreen() {
     }
     const float gridH = visRows * kSlot;
     const int rows = ((int)items.size() + cols - 1) / cols;
-    creativeScroll_ -= ui_.dragY(gx, gy, cols * kSlot, gridH);
+    if (creativeDrag_ == AIR) creativeScroll_ -= ui_.dragY(gx, gy, cols * kSlot, gridH);
     creativeScroll_ = std::clamp(creativeScroll_, 0.0f, std::max(0.0f, rows * kSlot - gridH));
     for (int i = 0; i < (int)items.size(); ++i) {
         float x = gx + (i % cols) * kSlot, y = gy + (i / cols) * kSlot - creativeScroll_;
@@ -6468,6 +6532,17 @@ void Game::creativeInventoryScreen() {
             continue;
         }
         if (ui_.held(x, y, kSlot, kSlot)) creativeHint_ = itemName(id);
+        {
+            // Test: press and drag sideways (or hold a moment, then drag) to carry the item to a hotbar, armour or hand slot,
+            // or out of the window to drop it into the world. Dragging up and down still scrolls.
+            float cdx = 0, cdy = 0;
+            const bool hold = ui_.holdSeconds(x, y, kSlot, kSlot) > 0.25f;
+            if (ui_.dragFrom(x, y, kSlot, kSlot, cdx, cdy) && (creativeDrag_ == id || std::fabs(cdx - (x + kSlot / 2)) > std::fabs(cdy - (y + kSlot / 2)) || creativeHold_ == id)) {
+                creativeDrag_ = id, creativeDragX_ = cdx, creativeDragY_ = cdy, creativeDragLive_ = true;
+            }
+            if (hold) creativeHold_ = id;
+            else if (ui_.holdSeconds(x, y, kSlot, kSlot) < 0 && !ui_.anyDragging()) creativeHold_ = AIR;
+        }
         if (ui_.tapped(x, y, kSlot, kSlot)) {
             // A full stack into the selected hotbar slot.
             inv.slots[selected] = {id, (uint8_t)maxStack(id), 0};
@@ -6481,6 +6556,7 @@ void Game::creativeInventoryScreen() {
         float x = gx + i * kSlot;
         ui_.slotFrame(x, hy, kSlot, i == selected);
         drawStack(x, hy, inv.slots[i]);
+        if (creativeDrag_ != AIR && ui_.dropIn(x, hy, kSlot, kSlot)) creativeDropOn({SlotArea::Inventory, i}), selected = i;
         if (ui_.tapped(x, hy, kSlot, kSlot)) selected = i;
     }
     if (ui_.button(sideX, hy, sideW, kSlot, "Vyprázdnit", !inv.slots[selected].empty()))

@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -109,6 +110,24 @@ public:
             if (!t.consumed && inside(t.x, t.y, x, y, w, h)) { t.consumed = true; return true; }
         return false;
     }
+    // Hold-to-pick (test): seconds a finger that started inside the box has been down without moving (-1 if none).
+    float holdSeconds(float x, float y, float w, float h) const;
+    // Seconds the finger of a finished, unconsumed tap inside the box was down (-1 if none). Does not consume.
+    float tapSeconds(float x, float y, float w, float h) const {
+        for (const Tap& t : taps_)
+            if (!t.consumed && inside(t.sx, t.sy, x, y, w, h) && inside(t.x, t.y, x, y, w, h)) return t.dur;
+        return -1;
+    }
+    // A moved finger was lifted this frame outside every big window drawn this frame (taken once): the drop goes to the world.
+    bool dropOutside() {
+        for (Tap& t : drops_) {
+            if (t.consumed) continue;
+            bool in = false;
+            for (const auto& r : bigRects_) in = in || inside(t.x, t.y, r[0], r[1], r[2], r[3]);
+            if (!in) { t.consumed = true; return true; }
+        }
+        return false;
+    }
     bool anyDragging() const {
         for (const Pointer& p : pointers_)
             if (p.id >= 0 && p.moved) return true;
@@ -181,11 +200,15 @@ private:
         int id = -1;
         float x = 0, y = 0, startX = 0, startY = 0, frameDy = 0, frameDx = 0;
         bool moved = false;
+        double t0 = 0;
     };
     struct Tap {
         float sx, sy, x, y;
         bool consumed = false;
+        float dur = 0;
     };
+    std::vector<std::array<float, 4>> bigRects_;
+    void noteRect(float x, float y, float w, float h) { if (w >= 100 && h >= 70) bigRects_.push_back({x, y, w, h}); }
     static bool inside(float px, float py, float x, float y, float w, float h) {
         return px >= x && py >= y && px < x + w && py < y + h;
     }

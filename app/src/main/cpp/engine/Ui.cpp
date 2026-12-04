@@ -1,4 +1,5 @@
 #include "Ui.h"
+#include <chrono>
 
 #include <cctype>
 
@@ -18,6 +19,9 @@ namespace vc {
 namespace {
 constexpr float kAtlasTile = kTileUv;
 constexpr float kDragThreshold = 6;
+double nowSeconds() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 }  // namespace
 
 void Ui::begin(float width, float height) {
@@ -25,6 +29,7 @@ void Ui::begin(float width, float height) {
     h_ = height;
     list_.verts.clear();
     list_.runs.clear();
+    bigRects_.clear();
 }
 
 void Ui::endFrame() {
@@ -36,7 +41,9 @@ void Ui::endFrame() {
 void Ui::touchDown(int id, float x, float y) {
     for (Pointer& p : pointers_)
         if (p.id < 0) {
-            p = {id, x, y, x, y, 0, false};
+            p = Pointer();
+            p.id = id, p.x = x, p.y = y, p.startX = x, p.startY = y;
+            p.t0 = nowSeconds();
             return;
         }
 }
@@ -55,7 +62,11 @@ void Ui::touchMove(int id, float x, float y) {
 void Ui::touchUp(int id, float x, float y) {
     for (Pointer& p : pointers_)
         if (p.id == id) {
-            if (!p.moved) taps_.push_back({p.startX, p.startY, x, y});
+            if (!p.moved) {
+                Tap t{p.startX, p.startY, x, y};
+                t.dur = (float)(nowSeconds() - p.t0);
+                taps_.push_back(t);
+            }
             else drops_.push_back({p.startX, p.startY, x, y});
             p.id = -1;
         }
@@ -215,6 +226,7 @@ void Ui::bevel(float x, float y, float w, float h, Color face, Color light, Colo
 }
 
 void Ui::panel(float x, float y, float w, float h) {
+    noteRect(x, y, w, h);
     if (preAlpha) {
         // The light grey window of 0.3.
         fill(x, y, w, h, {0, 0, 0, 1});
@@ -248,6 +260,12 @@ bool Ui::tapped(float x, float y, float w, float h) {
     return false;
 }
 
+float Ui::holdSeconds(float x, float y, float w, float h) const {
+    for (const Pointer& p : pointers_)
+        if (p.id >= 0 && !p.moved && inside(p.startX, p.startY, x, y, w, h)) return (float)(nowSeconds() - p.t0);
+    return -1;
+}
+
 bool Ui::held(float x, float y, float w, float h) const {
     for (const Pointer& p : pointers_)
         if (p.id >= 0 && inside(p.startX, p.startY, x, y, w, h) && inside(p.x, p.y, x, y, w, h)) return true;
@@ -269,6 +287,7 @@ float Ui::dragY(float x, float y, float w, float h) const {
 }
 
 void Ui::frame(float x, float y, float w, float h, Color face, Color border) {
+    noteRect(x, y, w, h);
     if (preAlpha) {
         // Square corners, a black edge, and the dark menus see-through over the world.
         fill(x, y, w, h, {0, 0, 0, std::max(0.6f, face.a)});

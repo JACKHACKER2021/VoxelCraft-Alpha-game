@@ -478,6 +478,15 @@ private:
     ItemStack ghostStack_;
     float ghostX_ = 0, ghostY_ = 0;
     bool ghostValid_ = false;
+    SlotRef holdRef_;          // hold-to-pick (test): the slot a finger is holding down
+    int holdAmt_ = 0;          // how many that hold has picked so far
+    int dragAmt_ = 0;          // how many a drag from a slot carries
+    ItemId creativeHold_ = AIR;
+    ItemId creativeDrag_ = AIR;  // a catalogue item being dragged in the creative screen
+    float creativeDragX_ = 0, creativeDragY_ = 0;
+    bool creativeDragLive_ = false;
+    static int holdAmount(float seconds, int count);
+    void creativeDropOn(SlotRef ref);
     int heldAmount_ = 0;  // how many of the held stack move with the next tap (split stacks)
     std::string slotHint_;
     void selectionPanel(float x, float y, float w, float h);
