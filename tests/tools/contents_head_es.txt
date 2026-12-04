@@ -1,0 +1,44 @@
+==================================================
+ VOXELCRAFT – LÉEME / CONTENIDO DEL JUEGO
+==================================================
+¡Hola! Si cambiaste el APK a .zip o lo descomprimiste, encontraste
+este archivo. Explica qué hay dentro del APK y todo lo que contiene
+el juego, de forma legible – sin descompilar.
+
+El juego lo hace VoxelSoftworks (autor Hoppy_Hopsy21).
+No usa imágenes ni sonidos de Minecraft – todo es propio.
+Las listas de abajo las escribe el propio juego desde su código.
+
+==================================================
+ 1. QUÉ HAY EN EL APK (carpetas)
+==================================================
+  lib/            El juego: código C++ compilado en archivos .so
+                  (por eso al descompilar no se entiende – es
+                  código máquina, no texto).
+  classes.dex     Una parte pequeña en Java/Kotlin: la ventana de
+                  Android, el teclado, sonido y música, abrir archivos.
+  assets/music/   La banda sonora (menú y juego).
+  assets/sounds/  Sonidos: pasos, bloques, criaturas, la voz de Doppler…
+  assets/vc/      Datos del juego en JSON – los mods pueden cambiarlos:
+                    blocks.json  bloques (nombre, dureza, textura)
+                    loot.json    qué sueltan bloques y criaturas
+                    models/      modelos 3D de criaturas y objetos
+                    shaders/     shaders gráficos
+                    structures_examples/  construcciones de ejemplo
+  assets/espeak-ng-data/  Síntesis de voz (leer texto en voz alta).
+  res/            Icono e imágenes de Android.
+  META-INF/       La firma del APK (prueba que el juego es original).
+
+==================================================
+ 2. CÓMO FUNCIONA EL JUEGO (breve)
+==================================================
+  Modos:    Supervivencia, Creativo, Retro (generación antigua).
+  Ediciones: Normal y Preview (novedades antes).
+  Mods:     Los complementos / modpacks se activan en "Complementos".
+            Pueden añadir bloques, recetas, texturas y modelos.
+            La [clave] de abajo es el nombre para mods y comandos
+            (por ejemplo /give).
+  Mundos:   Se guardan en tu teléfono; las actualizaciones nunca
+            cambian tus mundos antiguos.
+  Errores:  "Informar de un error" en ajustes – el juego añade la
+            versión y la posición automáticamente.

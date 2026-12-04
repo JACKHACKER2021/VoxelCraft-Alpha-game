@@ -9,6 +9,9 @@ Hru dělá VoxelSoftworks (autor Hoppy_Hopsy21).
 Hra nepoužívá žádné obrázky ani zvuky z Minecraftu – vše je vlastní.
 Seznamy níže hra vypisuje sama ze svého kódu při sestavení.
 
+Další jazyky: READ_ME_GAME_CONTENTS_en.txt (English),
+_es.txt (Español), _ru.txt (Русский), _de.txt (Deutsch).
+
 ==================================================
  1. CO JE V APK (složky)
 ==================================================

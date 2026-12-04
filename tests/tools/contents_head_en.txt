@@ -1,0 +1,47 @@
+==================================================
+ VOXELCRAFT – READ ME / GAME CONTENTS
+==================================================
+Hi! If you renamed the APK to .zip or unpacked it, you found this
+file. It explains what is inside the APK and everything the game
+contains, in readable form – no decompiling needed.
+
+The game is made by VoxelSoftworks (author Hoppy_Hopsy21).
+It uses no pictures or sounds from Minecraft – everything is our own.
+The lists below are written by the game itself from its code.
+
+Other languages: CTI_ME_OBSAH_HRY.txt (Čeština),
+READ_ME_GAME_CONTENTS_es.txt, _ru.txt, _de.txt (same folder).
+
+==================================================
+ 1. WHAT IS IN THE APK (folders)
+==================================================
+  lib/            The game itself: C++ code compiled into .so files
+                  (that is why decompiling gives unreadable output –
+                  it is machine code, not text).
+  classes.dex     A small Java/Kotlin part: the Android window,
+                  keyboard, sound and music, opening files.
+  assets/music/   The soundtrack (menu and in-game music).
+  assets/sounds/  Sounds: steps, blocks, creatures, Doppler's voice…
+  assets/vc/      Game data in JSON – mods can change it:
+                    blocks.json  blocks (name, hardness, texture)
+                    loot.json    what blocks and creatures drop
+                    models/      3D models of creatures and items
+                    shaders/     graphics shaders
+                    structures_examples/  example buildings
+  assets/espeak-ng-data/  Speech synthesis (reading text aloud).
+  res/            Android icon and pictures.
+  META-INF/       The APK signature (proves the game is original).
+
+==================================================
+ 2. HOW THE GAME WORKS (short)
+==================================================
+  Modes:    Survival, Creative, Retro (old world generation).
+  Editions: Normal and Preview (new things earlier).
+  Mods:     Add-ons / modpacks are turned on in "Add-ons".
+            They can add blocks, recipes, textures and models.
+            The [key] below is the name for mods and commands
+            (for example /give).
+  Worlds:   Saved on your phone; game updates never change
+            your old worlds.
+  Bugs:     "Report a bug" in the settings – the game adds the
+            version and position automatically.

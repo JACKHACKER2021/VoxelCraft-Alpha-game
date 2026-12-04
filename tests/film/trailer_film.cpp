@@ -7710,3 +7710,165 @@ SHOT(t33_spooky) {
     d.frames(2);
     d.shot("t33_jumpscare");
 }
+
+// ---------------------------------------------------------------- atlas: every biome, structure, depth
+static int atlasN = 0;
+static std::string atlasName(const std::string& what) {
+    char b[16];
+    std::snprintf(b, sizeof b, "atlas_%02d_", ++atlasN);
+    return b + what;
+}
+static void snap(Director& d, const std::string& name) {
+    d.shot(name);
+    d.frames(1);
+    d.cut();
+}
+static void atlasLook(Director& d, int bx, int bz, float yaw) {
+    Session& s = d.s();
+    World& w = s.currentWorld();
+    Player& p = s.player();
+    w.ensureChunksAround(floorDiv(bx, 16), floorDiv(bz, 16), 2, 1000);
+    int top = 0;
+    for (int dx = -16; dx <= 16; dx += 4)
+        for (int dz = -16; dz <= 16; dz += 4) top = std::max(top, w.skyHeight(bx + dx, bz + dz));
+    p.flying = true;
+    travel(d, Vec3(bx + 0.5f, (float)top + 8, bz + 0.5f));
+    p.flying = true;
+    p.yaw = yaw, p.pitch = -0.3f;
+    d.idle(30);
+}
+SHOT(atlas_biomes) {
+    Director d(out, "atb");
+    d.openWorld("Atlas", 4242, GameMode::Creative);
+    d.settings().hideGui = true;
+    d.settings().graphics = GraphicsMode::Enhanced;
+    Session& s = d.s();
+    s.setTimeOfDay(5000);
+    std::vector<std::string> ids;
+    for (const BiomeDef& b : s.currentWorld().config().biomes) ids.push_back(b.id);
+    int k = 0;
+    for (const std::string& id : ids) {
+        int bx, bz;
+        if (!findBiome(s.currentWorld(), id, bx, bz)) { std::printf("no biome %s\n", id.c_str()); continue; }
+        atlasLook(d, bx, bz, 0.6f + k++ * 0.9f);
+        s.setTimeOfDay(5000);
+        snap(d, atlasName("biome_" + id));
+        s.player().yaw += 3.1f;
+        s.setTimeOfDay(12300);
+        d.idle(8);
+        snap(d, atlasName("biome_" + id + "_sunset"));
+    }
+    // World depth: a cut through the ground from the sky down to the bedrock.
+    const char* cuts[] = {"plains", "mountains", "desert"};
+    for (const char* id : cuts) {
+        int bx, bz;
+        if (!findBiome(s.currentWorld(), id, bx, bz)) continue;
+        World& w = s.currentWorld();
+        w.ensureChunksAround(floorDiv(bx, 16), floorDiv(bz, 16), 3, 1000);
+        const int top = w.skyHeight(bx, bz) + 20;
+        for (int x = bx - 30; x <= bx + 30; ++x)
+            for (int z = bz - 40; z < bz; ++z)
+                for (int y = 1; y <= top + 20; ++y) w.setBlock(x, y, z, AIR);
+        Player& p = s.player();
+        p.flying = true, p.noclip = true;
+        p.pos = Vec3(bx + 0.5f, top * 0.5f, bz - 38.5f);
+        p.yaw = 0, p.pitch = 0;
+        d.idle(30);
+        snap(d, atlasName(std::string("depth_") + id));
+        p.pos = Vec3(bx + 0.5f, 14.0f, bz - 12.5f);
+        p.pitch = -0.1f;
+        d.idle(10);
+        snap(d, atlasName(std::string("depth_bottom_") + id));
+        p.noclip = false;
+    }
+}
+SHOT(atlas_structures) {
+    Director d(out, "ats");
+    atlasN = 40;
+    d.openWorld("AtlasS", 4242, GameMode::Creative, [](GenConfig& g) { g.flat = true; });
+    d.settings().hideGui = true;
+    d.settings().graphics = GraphicsMode::Enhanced;
+    Session& s = d.s();
+    World& w = s.currentWorld();
+    Player& p = s.player();
+    s.mobs().mobs().clear();
+    int ox = (int)p.pos.x;
+    const int oz = (int)p.pos.z, gy = feetY(w, ox, oz);
+    for (int k = 0; k < (int)WorldStructure::Count; ++k) {
+        if ((WorldStructure)k == WorldStructure::BossArena) continue;
+        Structure st = buildWorldStructure((WorldStructure)k, 4242);
+        if (!st.valid()) continue;
+        ox += 200;
+        w.ensureChunksAround(floorDiv(ox, 16), floorDiv(oz, 16), 6, 2000);
+        std::vector<BlockChange> undo;
+        std::string err;
+        placeStructure(w, st, ox, gy, oz, undo, err);
+        const float span = (float)std::max({st.sx, st.sz, st.sy});
+        const float cx = ox + st.sx * 0.5f, cz = oz + st.sz * 0.5f;
+        p.flying = true;
+        travel(d, Vec3(cx - span * 0.75f, gy + st.sy * 0.6f + span * 0.35f, cz + span * 0.9f));
+        s.mobs().mobs().clear();
+        s.setTimeOfDay(5000);
+        d.lookNow(Vec3(cx, gy + st.sy * 0.35f, cz));
+        d.frames(3, [&](int) { d.lookNow(Vec3(cx, gy + st.sy * 0.35f, cz)); });
+        std::string nm = worldStructureName((WorldStructure)k);
+        snap(d, atlasName("structure_" + (nm.empty() ? std::to_string(k) : nm)));
+    }
+}
+SHOT(atlas_dimensions) {
+    Director d(out, "atd");
+    atlasN = 64;
+    d.openWorld("AtlasD", 4242, GameMode::Creative);
+    d.settings().hideGui = true;
+    Session& s = d.s();
+    Player& p = s.player();
+    goNether(d);
+    p.flying = true;
+    p.pos.y += 6, p.pitch = -0.2f;
+    d.idle(30);
+    snap(d, atlasName("nether"));
+    int bx, by, bz;
+    if (findNetherWasteland(d, bx, by, bz)) { travel(d, Vec3(bx + 0.5f, by + 8.0f, bz + 0.5f)); p.pitch = -0.3f; d.idle(20); snap(d, atlasName("nether_wasteland")); }
+    goVoid(d);
+    p.flying = true;
+    p.pos.y += 6, p.pitch = -0.2f;
+    d.idle(30);
+    snap(d, atlasName("crimson_void"));
+    p.yaw += 2.5f;
+    d.idle(10);
+    snap(d, atlasName("crimson_void_2"));
+}
+SHOT(atlas_more) {
+    Director d(out, "atm");
+    atlasN = 68;
+    {
+        d.openWorld("AtlasC", 1234, GameMode::Creative);
+        d.settings().hideGui = true;
+        Session& s = d.s();
+        Player& p = s.player();
+        for (int tar = 0; tar < 2; ++tar) {
+            int x, y, z;
+            if (!findCavern(d, x, y, z, tar == 1)) continue;
+            p.flying = true;
+            travel(d, Vec3(x + 0.5f, (float)y + 0.5f, z + 0.5f));
+            s.mobs().mobs().clear();
+            p.pitch = -0.1f;
+            d.idle(10);
+            snap(d, atlasName(tar ? "cave_tar" : "cave"));
+        }
+    }
+}
+SHOT(atlas_retro) {
+    Director d(out, "atr");
+    atlasN = 70;
+    d.openWorld("AtlasR", 4242, GameMode::Creative, [](GenConfig& g) { g.oldWorld = true; });
+    d.settings().hideGui = true;
+    Session& s = d.s();
+    Player& p = s.player();
+    p.flying = true;
+    for (int k = 0; k < 3; ++k) {
+        atlasLook(d, (int)p.pos.x + k * 300, (int)p.pos.z + k * 150, 0.8f + k * 2.0f);
+        s.setTimeOfDay(5000);
+        snap(d, atlasName("retro_world_" + std::to_string(k + 1)));
+    }
+}

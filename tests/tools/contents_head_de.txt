@@ -1,0 +1,44 @@
+==================================================
+ VOXELCRAFT – LIES MICH / SPIELINHALT
+==================================================
+Hallo! Wenn du die APK in .zip umbenannt oder entpackt hast, hast du
+diese Datei gefunden. Sie erklärt lesbar, was in der APK steckt und
+was das Spiel alles enthält – ohne Dekompilieren.
+
+Das Spiel macht VoxelSoftworks (Autor Hoppy_Hopsy21).
+Es nutzt keine Bilder oder Sounds aus Minecraft – alles ist eigen.
+Die Listen unten schreibt das Spiel selbst aus seinem Code.
+
+==================================================
+ 1. WAS IN DER APK IST (Ordner)
+==================================================
+  lib/            Das Spiel selbst: C++-Code, kompiliert in .so-Dateien
+                  (darum ist Dekompilieren unlesbar – das ist
+                  Maschinencode, kein Text).
+  classes.dex     Ein kleiner Java/Kotlin-Teil: Android-Fenster,
+                  Tastatur, Ton und Musik, Dateien öffnen.
+  assets/music/   Der Soundtrack (Menü- und Spielmusik).
+  assets/sounds/  Geräusche: Schritte, Blöcke, Kreaturen, Dopplers Stimme…
+  assets/vc/      Spieldaten in JSON – Mods können sie ändern:
+                    blocks.json  Blöcke (Name, Härte, Textur)
+                    loot.json    was Blöcke und Kreaturen fallen lassen
+                    models/      3D-Modelle von Kreaturen und Gegenständen
+                    shaders/     Grafik-Shader
+                    structures_examples/  Beispielbauten
+  assets/espeak-ng-data/  Sprachausgabe (Text vorlesen).
+  res/            Android-Symbol und Bilder.
+  META-INF/       Die APK-Signatur (beweist, dass das Spiel original ist).
+
+==================================================
+ 2. WIE DAS SPIEL FUNKTIONIERT (kurz)
+==================================================
+  Modi:     Überleben, Kreativ, Retro (alte Weltgenerierung).
+  Editionen: Normal und Preview (Neues früher).
+  Mods:     Add-ons / Modpacks schaltet man unter „Add-ons“ an.
+            Sie können Blöcke, Rezepte, Texturen und Modelle hinzufügen.
+            Der [Schlüssel] unten ist der Name für Mods und Befehle
+            (zum Beispiel /give).
+  Welten:   Auf dem Handy gespeichert; Updates ändern
+            deine alten Welten nie.
+  Fehler:   „Fehler melden“ in den Einstellungen – das Spiel fügt
+            Version und Position automatisch hinzu.

@@ -9,6 +9,9 @@ Hru dělá VoxelSoftworks (autor Hoppy_Hopsy21).
 Hra nepoužívá žádné obrázky ani zvuky z Minecraftu – vše je vlastní.
 Seznamy níže hra vypisuje sama ze svého kódu při sestavení.
 
+Další jazyky: READ_ME_GAME_CONTENTS_en.txt (English),
+_es.txt (Español), _ru.txt (Русский), _de.txt (Deutsch).
+
 ==================================================
  1. CO JE V APK (složky)
 ==================================================
@@ -46,7 +49,7 @@ Seznamy níže hra vypisuje sama ze svého kódu při sestavení.
 ==================================================
  3. VŠECHNY BLOKY A PŘEDMĚTY (podle kategorií)
 ==================================================
-Formát: Český název (anglický název)  [klíč pro mody / příkazy]
+Formát: Název (anglický název)  [klíč pro mody / příkazy]
 
 --- Stavební bloky (189) ---
   Kámen (Stone)  [stone]
@@ -78,11 +81,11 @@ Formát: Český název (anglický název)  [klíč pro mody / příkazy]
   Tvrdý kámen (Hardened Stone)  [hardened_stone]
   Prázdnotné cihly (Void Stone Bricks)  [void_stone_bricks]
   Prázdnotná prkna (Void Planks)  [void_planks]  · palivo 15 s
-  Netherperková prkna (Cornerperk Planks)  [netherperk_planks]  · palivo 15 s
+  Úhelníková prkna (Cornerperk Planks)  [netherperk_planks]  · palivo 15 s
   Dubové schody (Oak Stairs)  [oak_stairs]
   Smrkové schody (Spruce Stairs)  [spruce_stairs]
   Prázdnotné schody (Void Stairs)  [void_stairs]
-  Netherperkové schody (Cornerperk Stairs)  [netherperk_stairs]
+  Úhelníkové schody (Cornerperk Stairs)  [netherperk_stairs]
   Schody z dlažebního kamene (Cobblestone Stairs)  [cobblestone_stairs]
   Kamenné schody (Stone Stairs)  [stone_stairs]
   Schody z kamenných cihel (Stone Brick Stairs)  [stone_brick_stairs]
@@ -94,7 +97,7 @@ Formát: Český název (anglický název)  [klíč pro mody / příkazy]
   Dubová deska (Oak Slab)  [oak_slab]
   Smrková deska (Spruce Slab)  [spruce_slab]
   Prázdnotná deska (Void Slab)  [void_slab]
-  Netherperková deska (Cornerperk Slab)  [netherperk_slab]
+  Úhelníková deska (Cornerperk Slab)  [netherperk_slab]
   Deska z dlažebního kamene (Cobblestone Slab)  [cobblestone_slab]
   Kamenná deska (Stone Slab)  [stone_slab]
   Deska z kamenných cihel (Stone Brick Slab)  [stone_brick_slab]
@@ -202,7 +205,7 @@ Formát: Český název (anglický název)  [klíč pro mody / příkazy]
   Černý koberec (Black Carpet)  [black_carpet]
   Schody z tvrzeného kamene (Hardened Stone Stairs)  [hardened_stone_stairs]
   Schody z prázdnotného kamene (Void Stone Stairs)  [void_stone_stairs]
-  Netherrackové schody (Cornerstone Rock Stairs)  [netherrack_stairs]
+  Schody z úhelného kamene (Cornerstone Rock Stairs)  [netherrack_stairs]
   Obsidiánové schody (Obsidian Stairs)  [obsidian_stairs]
   Schody z karmínového kamene (Crimson Stone Stairs)  [crimson_stone_stairs]
   Schody z duševního kamene (Souled Stone Stairs)  [souled_stone_stairs]
@@ -215,7 +218,7 @@ Formát: Český název (anglický název)  [klíč pro mody / příkazy]
   Schody z mechového deepstonu (Mossy Deepstone Stairs)  [mossy_deepstone_stairs]
   Deska z tvrzeného kamene (Hardened Stone Slab)  [hardened_stone_slab]
   Deska z prázdnotného kamene (Void Stone Slab)  [void_stone_slab]
-  Netherracková deska (Cornerstone Rock Slab)  [netherrack_slab]
+  Deska z úhelného kamene (Cornerstone Rock Slab)  [netherrack_slab]
   Obsidiánová deska (Obsidian Slab)  [obsidian_slab]
   Deska z karmínového kamene (Crimson Stone Slab)  [crimson_stone_slab]
   Deska z duševního kamene (Souled Stone Slab)  [souled_stone_slab]
@@ -228,7 +231,7 @@ Formát: Český název (anglický název)  [klíč pro mody / příkazy]
   Deska z mechového deepstonu (Mossy Deepstone Slab)  [mossy_deepstone_slab]
   Prázdnotný kmen (Void Log)  [void_log]  · palivo 15 s
   Oční kmen (Eye Log)  [eye_log]  · palivo 30 s
-  Netherperkový kmen (Cornerperk Log)  [netherperk_log]  · palivo 15 s
+  Úhelníkový kmen (Cornerperk Log)  [netherperk_log]  · palivo 15 s
   Karmínový kmen (Crimson Log)  [crimson_log]
   Nebeský kmen (Celestial Log)  [celestial_log]
   Šedý kmen (Gray Log)  [gray_log]
@@ -295,11 +298,11 @@ Formát: Český název (anglický název)  [klíč pro mody / příkazy]
   Rudý písek (Red Sand)  [red_sand]
   Karmínové kořeny (Crimson Roots)  [crimson_roots]
   Dýně (Pumpkin)  [pumpkin]
-  Netherperková koruna (Cornerperk Cap)  [netherperk_cap]
+  Úhelníková koruna (Cornerperk Cap)  [netherperk_cap]
   Dubová sazenice (Oak Sapling)  [oak_sapling]
   Borová sazenice (Pine Sapling)  [pine_sapling]
   Prázdnotná sazenice (Void Sapling)  [void_sapling]
-  Netherperková sazenice (Cornerperk Sapling)  [netherperk_sapling]
+  Úhelníková sazenice (Cornerperk Sapling)  [netherperk_sapling]
   Powerstonová ruda (Powerstone Ore)  [powerstone_ore]
   Ornice (Farmland)  [farmland]
   Semínka pšenice (Wheat Seeds)  [wheat_seeds]
@@ -381,7 +384,7 @@ Formát: Český název (anglický název)  [klíč pro mody / příkazy]
   Balík sena (Hay Bale)  [hay_block]
   Smrkový plot (Spruce Fence)  [spruce_fence]  · palivo 15 s
   Prázdnotný plot (Void Fence)  [void_fence]
-  Netherperkový plot (Cornerperk Fence)  [netherperk_fence]
+  Úhelníkový plot (Cornerperk Fence)  [netherperk_fence]
   Plot z cihel úhelného kamene (Cornerstone Brick Fence)  [nether_brick_fence]
   Lebka kostlivce (Skeleton Head)  [skeleton_head]
   Sedák (Cushion)  [cushion]
@@ -652,7 +655,7 @@ Formát: Český název (anglický název)  [klíč pro mody / příkazy]
   Bronzové dveře (Bronze door)  [bronze_door]
   Bronzový poklop (Bronze trapdoor)  [bronze_trapdoor]
 
-Celkem: 576 položek.
+Celkem položek: 576
 
 ==================================================
  4. RECEPTY
@@ -1148,11 +1151,11 @@ Prázdnotné schody (Void Stairs) x4
     AAA
     A = Prázdnotná prkna (Void Planks)
 
-Netherperkové schody (Cornerperk Stairs) x4
+Úhelníkové schody (Cornerperk Stairs) x4
     A..
     AA.
     AAA
-    A = Netherperková prkna (Cornerperk Planks)
+    A = Úhelníková prkna (Cornerperk Planks)
 
 Schody z dlažebního kamene (Cobblestone Stairs) x4
     A..
@@ -1214,9 +1217,9 @@ Prázdnotná deska (Void Slab) x6
     AAA
     A = Prázdnotná prkna (Void Planks)
 
-Netherperková deska (Cornerperk Slab) x6
+Úhelníková deska (Cornerperk Slab) x6
     AAA
-    A = Netherperková prkna (Cornerperk Planks)
+    A = Úhelníková prkna (Cornerperk Planks)
 
 Deska z dlažebního kamene (Cobblestone Slab) x6
     AAA
@@ -1490,10 +1493,10 @@ Prázdnotný plot (Void Fence) x3
     A = Prázdnotná prkna (Void Planks)
     B = Klacek (Stick)
 
-Netherperkový plot (Cornerperk Fence) x3
+Úhelníkový plot (Cornerperk Fence) x3
     ABA
     ABA
-    A = Netherperková prkna (Cornerperk Planks)
+    A = Úhelníková prkna (Cornerperk Planks)
     B = Klacek (Stick)
 
 Plot z cihel úhelného kamene (Cornerstone Brick Fence) x6
@@ -1744,13 +1747,13 @@ Deska z prázdnotného kamene (Void Stone Slab) x6
     AAA
     A = Prázdnotný kámen (Void Stone)
 
-Netherrackové schody (Cornerstone Rock Stairs) x4
+Schody z úhelného kamene (Cornerstone Rock Stairs) x4
     A..
     AA.
     AAA
     A = Úhelný kámen (Cornerstone)
 
-Netherracková deska (Cornerstone Rock Slab) x6
+Deska z úhelného kamene (Cornerstone Rock Slab) x6
     AAA
     A = Úhelný kámen (Cornerstone)
 
@@ -2390,9 +2393,9 @@ Beztvaré recepty (stačí dát věci kamkoli do mřížky):
   Smrková prkna (Spruce Planks) x4  <=  Smrkový kmen (Spruce Log)
   Dubová prkna (Oak planks) x1  <=  Smrková prkna (Spruce Planks)
   Prázdnotná prkna (Void Planks) x4  <=  Prázdnotný kmen (Void Log)
-  Netherperková prkna (Cornerperk Planks) x4  <=  Netherperkový kmen (Cornerperk Log)
+  Úhelníková prkna (Cornerperk Planks) x4  <=  Úhelníkový kmen (Cornerperk Log)
   Dubová prkna (Oak planks) x1  <=  Prázdnotná prkna (Void Planks)
-  Dubová prkna (Oak planks) x1  <=  Netherperková prkna (Cornerperk Planks)
+  Dubová prkna (Oak planks) x1  <=  Úhelníková prkna (Cornerperk Planks)
   Cukrová hůlka (Candy Cane) x3  <=  Sněhový blok (Snow block) + Jablko (Apple)
   Dort (Cake) x1  <=  Sněhový blok (Snow block) + Jablko (Apple) + Jablko (Apple) + Jablko (Apple)
   Pšenice (Wheat) x9  <=  Balík sena (Hay Bale)
