@@ -97,8 +97,17 @@ public:
     // when portalViewInit() is false (no framebuffer, shader failed) the caller keeps the purple portal.
     bool portalViewInit();
     void setPortalViewDiv(int d) { pvDiv_ = d < 1 ? 1 : d; }  // the picture is 1/d of the screen size
-    int updateMeshesFar(World& world, int budget, float focusX, float focusZ);
+    // A mesh the warm-up thread built for the far world (see FarWarm.h): only the GPU upload happens here.
+    void uploadFarMesh(int cx, int cz, const ChunkMesh& mesh);
+    // After a trip: the far meshes become the meshes of the world the player is in, and the other way round, so the
+    // new surroundings are on screen on the first frame and the old ones are ready for the view back.
+    void swapMeshSets() { std::swap(meshes_, meshes2_); }
+    bool hasMesh(int cx, int cz) const { return meshes_.count(((int64_t)cx << 32) | (uint32_t)cz) > 0; }
+    // While the live view shows the other world in the portals, the purple blocks within this distance (0: none are
+    // hidden) of the player are not drawn: the picture is in their place, and from inside a block they would fill the screen.
+    void setHidePortals(float distance) { hidePortalDist_ = distance; }
     void clearFarMeshes();
+    void dropFarMesh(int cx, int cz);
     int farMeshCount() const { return (int)meshes2_.size(); }
     bool farHasMesh(int cx, int cz) const { return meshes2_.count(((int64_t)cx << 32) | (uint32_t)cz) > 0; }
     void drawFarView(const Player& camera, Dimension dim, float renderDistance, float fovDegrees);
@@ -111,8 +120,8 @@ public:
 private:
     float meshFocusX_ = 0, meshFocusZ_ = 0;
     struct GpuMesh {
-        GLuint vao[2] = {}, vbo[2] = {};
-        GLsizei count[2] = {};
+        GLuint vao[3] = {}, vbo[3] = {};
+        GLsizei count[3] = {};  // 0 solid, 1 see-through, 2 portal blocks
     };
     void uploadPart(GpuMesh& m, int part, const std::vector<Vertex>& verts);
     void freeMesh(GpuMesh& m);
@@ -156,6 +165,7 @@ private:
     std::unordered_map<int64_t, GpuMesh> meshes2_;
     std::unordered_map<int64_t, GpuMesh>* meshSrc_ = &meshes_;
     bool farPass_ = false;
+    float hidePortalDist_ = 0;
     GLuint pvFbo_ = 0, pvTex_ = 0, pvDepth_ = 0, pvProg_ = 0, pvVao_ = 0, pvVbo_ = 0;
     int pvW_ = 0, pvH_ = 0, pvDiv_ = 2;
     bool pvOk_ = false, pvTried_ = false;

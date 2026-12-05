@@ -173,6 +173,21 @@ Chunk* World::generateChunk(int cx, int cz) {
     return raw;
 }
 
+Chunk* World::adoptChunk(std::unique_ptr<Chunk> c) {
+    const int64_t k = key(c->cx, c->cz);
+    auto it = chunks_.find(k);
+    if (it != chunks_.end()) return it->second.get();
+    c->dirty = true;
+    Chunk* raw = c.get();
+    chunks_[k] = std::move(c);
+    return raw;
+}
+
+void World::putChunk(std::unique_ptr<Chunk> c) {
+    const int64_t k = key(c->cx, c->cz);
+    chunks_[k] = std::move(c);
+}
+
 // 1.8.0 Old World: the Overworld generator of VoxelCraft 0.1-0.3 (commit 5686078, "Menus, world
 // saves ..."), carried over line by line: one height formula from two noises, stone, three blocks
 // of dirt, grass, sand on the shores, sea at 62, worm caves, and round oaks in forest patches.

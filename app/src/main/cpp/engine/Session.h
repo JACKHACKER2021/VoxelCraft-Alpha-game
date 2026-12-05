@@ -12,6 +12,7 @@
 #include "Mobs.h"
 #include "Trees.h"
 #include "Drops.h"
+#include "FarWarm.h"
 #include "FirstPerson.h"
 #include "Loot.h"
 #include "Items.h"
@@ -142,6 +143,11 @@ public:
     bool wantsChest = false;     // tapped a chest, see openChest
     bool travelSeamless = false;  // update 5 (test): the far side was ready, so no loading screen is needed
     bool travelled = false;      // went through a portal (the game shows the loading screen)
+    // Portal view: after a trip the renderer swapped its two mesh sets; the session turns the far side round to match.
+    bool canAdoptFar(const World* now) const { return warm_ && pvFar_ == now && pvGenReady_; }
+    void afterMeshSwap();
+    // Frame time readout (portal debug): the game tells how long each frame really took.
+    void noteFrame(float rawDt);
     bool musicOff = false;       // 2.6.0: /music off: no songs in the world until /music on
     int wantsTrade = -1;         // a villager was tapped: index into mobs() for the trading screen
     // 1.5.7 book and quill: the books of this world (the item's `damage` is the number).
@@ -602,6 +608,19 @@ private:
     float pvPrevS_ = 0;
     bool pvPrevOk_ = false;
     bool pvHave_ = false;
+    // The far side is made ready by a worker thread (FarWarm.h); the frame thread only moves things in and out.
+    std::unique_ptr<FarWarm> warm_;
+    bool pvGenReady_ = false;                    // the land round the arrival and the far camera is all there
+    int pvScanX_ = -1, pvScanC_[3] = {0, 0, 0};  // the search for portal blocks goes a slab per frame
+    std::vector<float> pvAcc_;
+    int pvAccBest_ = 1 << 30, pvAccNear_[3] = {0, 0, 0};
+    void pvScan(int px, int py, int pz, int x0, int x1, int radius);
+    void pvClearFar(Renderer& renderer);
+    // Frame time numbers for the debug lines.
+    float ftNow_ = 0, ftAvg_ = 16, ftMax_ = 0, ftMaxShown_ = 0, ftWin_ = 0, ftLastStall_ = 0, ftSinceStall_ = -1, ftRenderMs_ = 0, ftUploadMs_ = 0;
+    int ftStalls_ = 0;
+    float pvSlowT_ = 0;
+    bool pvCheap_ = false;  // the frame time stayed bad with the live view on, and the setting allows the cheap mode
     int dbgTier_ = 0, dbgSet_ = 0;
     int dbgPv_ = 0;  // debug line: 0 off, 1 no portal near, 2 waiting for chunks, 3 meshing, 4 showing
     int dbgIn_ = 0, dbgReady_ = -1, dbgTravels_ = 0, dbgNear_ = 0;  // portal debug line (test builds)

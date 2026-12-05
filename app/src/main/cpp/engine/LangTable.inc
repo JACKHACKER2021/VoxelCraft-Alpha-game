@@ -2556,6 +2556,8 @@
 {"Buttons", "Tlačítka", "Botones", "Кнопки", "Tasten"},
 {"Smooth portals (experimental)", "Plynulé portály (zkušební)", "Portales fluidos (experimental)", "Плавные порталы (эксперимент)", "Fließende Portale (experimentell)"},
 {"Travel without a loading screen, otherwise as before", "Cesta bez načítací obrazovky, jinak jako dřív", "Viaje sin pantalla de carga, si no como antes", "Путешествие без экрана загрузки, иначе как раньше", "Reise ohne Ladebildschirm, sonst wie früher"},
+{"Portal: cheap mode when slow (test)", "Portál: úsporný režim při zpomalení (zkušební)", "Portal: modo ligero si va lento (prueba)", "Портал: лёгкий режим при тормозах (тест)", "Portal: Sparmodus bei Ruckeln (Test)"},
+{"The live view switches itself off when the game slows down", "Když hra zpomalí, živý pohled se sám vypne", "La vista en vivo se apaga sola si el juego va lento", "Живой вид сам отключается, если игра тормозит", "Die Live-Ansicht schaltet sich bei Ruckeln selbst ab"},
 {"Portal debug (test)", "Ladění portálů (zkušební)", "Depuración de portales (prueba)", "Отладка порталов (тест)", "Portal-Debug (Test)"},
 {"A line on screen with the portal state", "Řádek na obrazovce se stavem portálu", "Una línea en pantalla con el estado del portal", "Строка на экране с состоянием портала", "Eine Zeile mit dem Portalstatus"},
 {"Live portal view (test)", "Živý pohled portálem (zkušební)", "Vista en vivo del portal (prueba)", "Живой вид портала (тест)", "Live-Portalblick (Test)"},

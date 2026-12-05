@@ -190,6 +190,12 @@ public:
     // Persistence: modified chunks are stored as files in this directory and
     // loaded instead of generated. Empty = nothing is saved (menu background).
     void setStorageDir(const std::string& dir) { storageDir_ = dir; }
+    const std::string& storageDir() const { return storageDir_; }
+    // Portal view: a chunk made elsewhere (the warm-up thread) joins this world; nothing happens if it already is here.
+    // The neighbours are not marked dirty: their meshes were built with these chunks already present.
+    Chunk* adoptChunk(std::unique_ptr<Chunk> c);
+    // Replaces (or adds) a chunk without any marking: a worker's private copy of a world only.
+    void putChunk(std::unique_ptr<Chunk> c);
     void saveModifiedChunks();  // also writes the region files
     uint32_t seed() const { return seed_; }
 

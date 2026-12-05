@@ -20,7 +20,8 @@ inline int vertexWave(float block) { return (int)(block * 0.5f); }  // 0 none, 1
 
 struct ChunkMesh {
     std::vector<Vertex> opaque;       // solid + alpha-tested (leaves, glass), lava
-    std::vector<Vertex> translucent;  // water and portals, drawn after opaque with blending
+    std::vector<Vertex> translucent;  // water and other see-through blocks, drawn after opaque with blending
+    std::vector<Vertex> portal;       // portal blocks: their own part, so the live portal view can hide them near the player
 };
 
 // A chunk can only be meshed once its four neighbours exist, otherwise

@@ -246,6 +246,7 @@ bool g_meshSkipPortals = false;
 void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out) {
     out.opaque.clear();
     out.translucent.clear();
+    out.portal.clear();
     const int baseX = chunk.cx * kChunkSize, baseZ = chunk.cz * kChunkSize;
     const bool nether = world.dimension() == Dimension::Nether;
     const Neighbourhood n(world, chunk);
@@ -272,9 +273,8 @@ void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out) {
             for (int y = 0; y < kChunkHeight; ++y) {
                 ItemId id = chunk.get(x, y, z);
                 if (id == AIR || id == BARRIER) continue;  // 1.9.5: barriers are invisible
-                if (g_meshSkipPortals && isPortal(id)) continue;
                 int wx = baseX + x, wz = baseZ + z;
-                auto& dst = isTranslucent(id) ? out.translucent : out.opaque;
+                auto& dst = isPortal(id) ? out.portal : isTranslucent(id) ? out.translucent : out.opaque;
 
                 if (isCrossingSignal(id) || isCrossingGate(id)) {
                     // 2.1.0 preview build 3: a level-crossing signal (post, crossed boards, two lamps) or

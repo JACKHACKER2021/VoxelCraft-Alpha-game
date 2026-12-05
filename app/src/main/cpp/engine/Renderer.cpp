@@ -333,7 +333,7 @@ void Renderer::uploadPart(GpuMesh& m, int part, const std::vector<Vertex>& verts
 }
 
 void Renderer::freeMesh(GpuMesh& m) {
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 3; ++i) {
         if (m.vao[i]) glDeleteVertexArrays(1, &m.vao[i]);
         if (m.vbo[i]) glDeleteBuffers(1, &m.vbo[i]);
     }
@@ -363,6 +363,7 @@ int Renderer::updateMeshes(World& world, int budget) {
         GpuMesh& m = meshes_[key];
         uploadPart(m, 0, scratch_.opaque);
         uploadPart(m, 1, scratch_.translucent);
+        uploadPart(m, 2, scratch_.portal);
         chunk->dirty = false;
         ++built;
     }
@@ -640,7 +641,9 @@ void Renderer::drawWorld(const Player& player, Dimension dim, const RayHit& sele
     }
 
     std::vector<const GpuMesh*> visible;
+    std::vector<float> visibleHoriz;
     visible.reserve(meshSrc_->size());
+    visibleHoriz.reserve(meshSrc_->size());
     for (auto& [key, m] : *meshSrc_) {
         int cx = (int)(key >> 32), cz = (int32_t)(uint32_t)key;
         Vec3 center(cx * kChunkSize + 8.0f, eye.y, cz * kChunkSize + 8.0f);
@@ -650,6 +653,7 @@ void Renderer::drawWorld(const Player& player, Dimension dim, const RayHit& sele
         // Cheap culling: skip chunks clearly behind the camera.
         if (horiz > 24 && dot(rel, Vec3(fwd.x, 0, fwd.z)) < -12) continue;
         visible.push_back(&m);
+        visibleHoriz.push_back(horiz);
     }
 
     glUniform1f(uAlpha_, 1.0f);
@@ -679,6 +683,16 @@ void Renderer::drawWorld(const Player& player, Dimension dim, const RayHit& sele
             glBindVertexArray(m->vao[1]);
             glDrawArrays(GL_TRIANGLES, 0, m->count[1]);
         }
+    if (!farPass_) {
+        // The portal blocks (the far side's own are never drawn in the picture: the camera stands in one).
+        const float hide = hidePortalDist_;
+        for (size_t i = 0; i < visible.size(); ++i) {
+            const GpuMesh* m = visible[i];
+            if (!m->count[2] || (hide > 0 && visibleHoriz[i] <= hide)) continue;
+            glBindVertexArray(m->vao[2]);
+            glDrawArrays(GL_TRIANGLES, 0, m->count[2]);
+        }
+    }
     glEnable(GL_CULL_FACE);
     glDepthMask(GL_TRUE);
 
@@ -786,27 +800,19 @@ void main() { oColor = vec4(texture(uTex, gl_FragCoord.xy / uScreen).rgb, 1.0); 
     return true;
 }
 
-int Renderer::updateMeshesFar(World& world, int budget, float focusX, float focusZ) {
-    int built = 0;
-    std::vector<std::pair<float, decltype(&*world.chunks().begin())>> todo;
-    for (auto& kv : world.chunks()) {
-        if (meshes2_.count(kv.first) || !canMesh(world, kv.second->cx, kv.second->cz)) continue;
-        const float dx = kv.second->cx * 16 + 8 - focusX, dz = kv.second->cz * 16 + 8 - focusZ;
-        todo.push_back({dx * dx + dz * dz, &kv});
-    }
-    std::sort(todo.begin(), todo.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
-    for (auto& [dist, kv] : todo) {
-        if (built >= budget) break;
-        g_meshSkipPortals = true;
-        buildChunkMesh(world, *kv->second, scratch_);
-        g_meshSkipPortals = false;
-        GpuMesh& m = meshes2_[kv->first];
-        uploadPart(m, 0, scratch_.opaque);
-        uploadPart(m, 1, scratch_.translucent);
-        ++built;
-    }
+void Renderer::uploadFarMesh(int cx, int cz, const ChunkMesh& mesh) {
+    GpuMesh& m = meshes2_[((int64_t)cx << 32) | (uint32_t)cz];
+    uploadPart(m, 0, mesh.opaque);
+    uploadPart(m, 1, mesh.translucent);
+    uploadPart(m, 2, mesh.portal);
     glBindVertexArray(0);
-    return built;
+}
+
+void Renderer::dropFarMesh(int cx, int cz) {
+    auto it = meshes2_.find(((int64_t)cx << 32) | (uint32_t)cz);
+    if (it == meshes2_.end()) return;
+    freeMesh(it->second);
+    meshes2_.erase(it);
 }
 
 void Renderer::clearFarMeshes() {

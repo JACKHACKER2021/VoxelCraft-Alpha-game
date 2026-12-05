@@ -103,16 +103,22 @@ Vec3 findOrBuildPortal(World& world, int x, int z, bool voidPortal) {
     // 1) Reuse a nearby portal: pick the closest lowest portal block.
     int bestDist = 1 << 30;
     Vec3 best;
+    // (Reads the chunk arrays directly: this was 200 000 hash lookups, a visible stall on a phone.)
     for (int dx = -kSearchRadius; dx <= kSearchRadius; ++dx)
-        for (int dz = -kSearchRadius; dz <= kSearchRadius; ++dz)
+        for (int dz = -kSearchRadius; dz <= kSearchRadius; ++dz) {
+            const int wx = x + dx, wz = z + dz;
+            const Chunk* c = world.getChunk(floorDiv(wx, kChunkSize), floorDiv(wz, kChunkSize));
+            if (!c) continue;
+            const int lx = floorMod(wx, kChunkSize), lz = floorMod(wz, kChunkSize);
             for (int y = 1; y < kChunkHeight - 1; ++y) {
-                if (world.getBlock(x + dx, y, z + dz) != portal || world.getBlock(x + dx, y - 1, z + dz) == portal) continue;
+                if (c->get(lx, y, lz) != portal || c->get(lx, y - 1, lz) == portal) continue;
                 int dist = dx * dx + dz * dz;
                 if (dist < bestDist) {
                     bestDist = dist;
                     best = Vec3(x + dx + 0.5f, (float)y, z + dz + 0.5f);
                 }
             }
+        }
     if (bestDist < (1 << 30)) return best;
 
     // 2) Find a safe place close to the target, scanning outward ring by ring.

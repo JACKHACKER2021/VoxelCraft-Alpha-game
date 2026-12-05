@@ -1006,7 +1006,9 @@ void Game::updateMenuBackground(float dt) {
 void Game::frame(double time) {
     if (!hasSurface_) return;
     float dt = lastTime_ > 0 ? (float)std::min(time - lastTime_, 0.1) : 0.016f;
+    const double rawDt = lastTime_ > 0 ? time - lastTime_ : 0.016;
     lastTime_ = now_ = time;
+    if (session_ && rawDt > 0) session_->noteFrame((float)std::min(rawDt, 2.0));
     {
         const Settings eff = playSettings();
         if (shadersDirty_ || eff.graphics != appliedGraphics_) applyShaders();
@@ -1412,19 +1414,32 @@ void Game::frame(double time) {
                 const Dimension d = session_->currentWorld().dimension();
                 bool seamless = false;
                 if (((settings_.immersivePortal && settings_.perfTier != 1) || settings_.portalView) && !kClassicEdition && session_->travelSeamless) {
-                    // Update 5 (test): no loading screen when the far side is ready; otherwise the old way.
                     World& w = session_->currentWorld();
-                    drawWorldOnce(w);
                     const Vec3 pp = session_->player().pos;
                     const int pcx = floorDiv((int)std::floor(pp.x), kChunkSize), pcz = floorDiv((int)std::floor(pp.z), kChunkSize);
-                    w.ensureChunksAround(pcx, pcz, 2, 25);
-                    for (int i = 0; i < 6; ++i) renderer_.updateMeshes(w, 8);
-                    seamless = true;
-                    for (int dx = -1; dx <= 1; ++dx)
-                        for (int dz = -1; dz <= 1; ++dz) {
-                            Chunk* c = w.getChunk(pcx + dx, pcz + dz);
-                            if (!c || c->dirty) seamless = false;
-                        }
+                    if (settings_.portalView && meshedWorld_ != &w && session_->canAdoptFar(&w) && renderer_.farMeshCount() > 0) {
+                        // Live portal view: the far side was made and meshed in the background while he walked up. Its meshes
+                        // simply become the meshes of this world (and the old ones the far side's): no clearing, no rebuilding.
+                        renderer_.swapMeshSets();
+                        for (auto& [k, c] : w.chunks()) c->dirty = !renderer_.hasMesh(c->cx, c->cz);
+                        meshedWorld_ = &w;
+                        session_->afterMeshSwap();
+                        seamless = true;
+                        for (int dx = -1; dx <= 1; ++dx)
+                            for (int dz = -1; dz <= 1; ++dz)
+                                if (!w.getChunk(pcx + dx, pcz + dz) || !renderer_.hasMesh(pcx + dx, pcz + dz)) seamless = false;
+                    } else {
+                        // Update 5 (test): no loading screen when the far side is ready; otherwise the old way.
+                        drawWorldOnce(w);
+                        w.ensureChunksAround(pcx, pcz, 2, 25);
+                        for (int i = 0; i < 6; ++i) renderer_.updateMeshes(w, 8);
+                        seamless = true;
+                        for (int dx = -1; dx <= 1; ++dx)
+                            for (int dz = -1; dz <= 1; ++dz) {
+                                Chunk* c = w.getChunk(pcx + dx, pcz + dz);
+                                if (!c || c->dirty) seamless = false;
+                            }
+                    }
                 }
                 if (!seamless) startLoading(d == Dimension::Nether && session_->oldMode() ? (kClassicEdition ? "Vstup do Corneru" : "Vstup do Netheru")
                              : d == Dimension::Nether   ? "Vstup do dimenze úhelného kamene"
@@ -3467,6 +3482,7 @@ void Game::settingsScreen() {
         check("Mapa", "Vpravo nahoře, ťuknutím se zvětší", settings_.showMap);
         check("Skrýt GUI", "Jen svět, třeba na snímky", settings_.hideGui);
         if (!kClassicEdition) check("Živý pohled portálem (zkušební)", "Druhý svět je vidět v portálu a cesta je plynulá", settings_.portalView);
+        if (!kClassicEdition) check("Portál: úsporný režim při zpomalení (zkušební)", "Když hra zpomalí, živý pohled se sám vypne", settings_.portalAutoCheap);
         check("Ladění portálů (zkušební)", "Řádek na obrazovce se stavem portálu", settings_.portalDebug);
         if (!kClassicEdition) check("Plynulé portály (zkušební)", "Cesta bez načítací obrazovky, jinak jako dřív", settings_.immersivePortal);
         check("Padající listí", "Ze stromů se snáší listí", settings_.fallingLeaves);
