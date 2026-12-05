@@ -3463,6 +3463,21 @@ static int testUpdate14() {
                 for (const VcPart& part : fm->parts) legs += part.swing != 0;
                 CHECK(fm && fm->animated && legs == 4);
             }
+            {
+                // 2.8.0: a Wavefront .obj block model (one texture, groups as parts, obj v flips to the atlas' top-left).
+                std::ofstream(root / "vcm/models/lamp.obj") <<
+                    "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n"
+                    "vt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\n"
+                    "g shade\nf 1/1 2/2 3/3 4/4\n";
+                std::ofstream(root / "vcm/content.json") << R"({"namespace": "vcm", "blocks": [{"id": "lamp2", "texture": "lamp.png", "model": "lamp.obj"}]})";
+                std::vector<std::string> w3;
+                mods.load({(root / "vcm").string()}, (root / "mod_ids.txt").string(), &w3);
+                const ModBlock* ob = mods.block(itemFromKey("vcm:lamp2"));
+                CHECK(w3.empty() && ob && ob->model >= 0);
+                const VcModel* om = mods.model(ob->model);
+                CHECK(om && om->parts.size() == 1 && om->parts[0].name == "shade" && om->parts[0].tris.size() == 30);
+                CHECK(om && std::abs(om->parts[0].tris[4] - 1.0f) < 1e-6f && std::abs(om->parts[0].tris[29]) < 1e-6f);
+            }
         }
         {
             // 2.8.0 preview: every creature is a GLB file (assets/vc/models/mobs), read into the atlas, animated.

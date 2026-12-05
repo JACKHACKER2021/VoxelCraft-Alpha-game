@@ -138,7 +138,8 @@ void ModRegistry::load(const std::vector<std::string>& packDirs, const std::stri
             return tileFor(tex + file);
         };
         // 2.8.0 (VC language): a model file of the pack and its texture -> models_ and a block of atlas tiles.
-        auto loadModel = [&](const std::string& mf, const std::string& tf, int& index, VcTexRect& rect) {
+        // triCap keeps weak phones safe: a heavier model is skipped (a plain cube / the base body) with a warning.
+        auto loadModel = [&](const std::string& mf, const std::string& tf, int triCap, int& index, VcTexRect& rect) {
             if (mf.empty() || mf.find("..") != std::string::npos) return;
             Json md;
             std::string err;
@@ -156,11 +157,25 @@ void ModRegistry::load(const std::vector<std::string>& packDirs, const std::stri
                     if (!g.animated) guessVcLegs(g);
                     found.push_back(std::move(g));
                 }
+            } else if (in && mf.size() > 4 && mf.compare(mf.size() - 4, 4, ".obj") == 0) {
+                // 2.8.0: a Wavefront obj (one texture, materials skipped); the same conventions as a GLB.
+                VcModel g;
+                if ((read = parseVcObj(ss.str(), g, err))) {
+                    guessVcLegs(g);
+                    found.push_back(std::move(g));
+                }
             } else {
                 read = in && Json::parse(ss.str(), md, err) && parseVcModels(md, found, err);
             }
+            int tris = 0;
+            if (read) {
+                tris = found[0].cubeCount() * 12;
+                for (const VcPart& p : found[0].parts) tris += (int)p.tris.size() / 15;
+            }
             if (!read) {
                 warn(trf("Model {0} nejde načíst: {1}", {ns + "/" + mf, err}));
+            } else if (tris > triCap) {
+                warn(trf("Model {0} má příliš trojúhelníků ({1})", {ns + "/" + mf, std::to_string(tris)}));
             } else if (tf.empty() || tf.find("..") != std::string::npos || !imageSize(tex + tf, tw, th) || !tileBlockFor(tex + tf, tw, th, rect)) {
                 warn(trf("Textura modelu {0} chybí nebo se nevejde", {ns + "/" + tf}));
             } else {
@@ -192,7 +207,7 @@ void ModRegistry::load(const std::vector<std::string>& packDirs, const std::stri
             m.light = b["light"].boolean(false);
             m.drop = b["drop"].str("");
             // 2.8.0: a block with its own shape (VcModel); it never hides its neighbours' faces.
-            loadModel(b["model"].str(""), b["model_texture"].str(b["texture"].str("")), m.model, m.modelTex);
+            loadModel(b["model"].str(""), b["model_texture"].str(b["texture"].str("")), 1500, m.model, m.modelTex);
             if (m.model >= 0) m.transparent = true;
             const ItemId at = idFor(m.key);
             if (at == AIR) continue;
@@ -233,8 +248,8 @@ void ModRegistry::load(const std::vector<std::string>& packDirs, const std::stri
             m.skin = texture(mb["texture"], -1);
             m.face = texture(mb["face"], -1);
             m.health = std::clamp((float)mb["health"].num(mobInfo(m.base).health), 1.0f, 500.0f);
-            // 2.8.0: its own model (a geo.json or .vcmodel.json in models/) with its texture as a block of tiles.
-            loadModel(mb["model"].str(""), mb["texture"].str(""), m.model, m.modelTex);
+            // 2.8.0: its own model (a GLB, obj, geo.json or .vcmodel.json in models/) with its texture as a block of tiles.
+            loadModel(mb["model"].str(""), mb["texture"].str(""), 6000, m.model, m.modelTex);
             m.spawn = std::clamp((float)mb["spawn"].num(0.1), 0.0f, 1.0f);
             const Json& drops = mb["drops"];
             for (size_t k = 0; k < drops.size(); ++k)

@@ -79,6 +79,9 @@ bool parseVcModels(const Json& doc, std::vector<VcModel>& out, std::string& erro
 bool parseVcGlb(const uint8_t* data, size_t size, VcModel& out, std::vector<uint8_t>* png, std::string& error);
 // Marks the low parts standing on the ground as legs (grouped into columns, each turning round its top).
 void guessVcLegs(VcModel& model);
+// 2.8.0: reads a Wavefront .obj (v/vt/f, groups or objects as parts; one texture, so materials are skipped).
+// Same conventions as the GLB reader: y up, 1 unit = 1 block, the head towards -z; obj v flips to the atlas' top-left uv.
+bool parseVcObj(const std::string& text, VcModel& out, std::string& error);
 // How much of the texture's height the model uses (0..1), to keep only that part in the atlas.
 float vcUsedTextureHeight(const VcModel& model);
 

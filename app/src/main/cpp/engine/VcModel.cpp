@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <sstream>
 
 #include "Json.h"
 #include "Blocks.h"
@@ -181,6 +182,63 @@ bool parseVcGlb(const uint8_t* data, size_t size, VcModel& out, std::vector<uint
         if (!ex["flapSpeed"].isNumber()) continue;
         out.flapSpeed = (float)ex["flapSpeed"].num(0), out.flapAmp = (float)ex["flapAmp"].num(0), out.flapRest = (float)ex["flapRest"].num(out.flapAmp);
         out.animated = true;
+    }
+    return true;
+}
+
+bool parseVcObj(const std::string& text, VcModel& out, std::string& error) {
+    std::vector<float> pos, uvs;
+    VcPart cur;
+    cur.name = "obj";
+    auto flush = [&] {
+        if (!cur.tris.empty()) out.parts.push_back(cur);
+        cur = VcPart();
+    };
+    auto index = [](long i, size_t n) -> long { return i > 0 ? i - 1 : (long)n + i; };  // obj indices start at 1; negative count back
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.size() < 2 || line[0] == '#') continue;
+        std::istringstream ls(line);
+        std::string tag;
+        ls >> tag;
+        if (tag == "v") {
+            float x = 0, y = 0, z = 0;
+            ls >> x >> y >> z;
+            pos.insert(pos.end(), {x, y, z});
+        } else if (tag == "vt") {
+            float u = 0, v = 0;
+            ls >> u >> v;
+            uvs.insert(uvs.end(), {u, 1.0f - v});  // obj counts v from the bottom, the atlas from the top
+        } else if (tag == "g" || tag == "o") {
+            flush();
+            ls >> cur.name;
+            if (cur.name.empty()) cur.name = tag;
+        } else if (tag == "f") {
+            long v[64], t[64];
+            int n = 0;
+            std::string tok;
+            while (n < 64 && ls >> tok) {
+                const size_t s1 = tok.find('/');
+                v[n] = index(std::atol(tok.c_str()), pos.size() / 3);
+                t[n] = s1 == std::string::npos ? -1 : index(std::atol(tok.c_str() + s1 + 1), uvs.size() / 2);
+                ++n;  // normals are not read
+            }
+            for (int k = 1; k + 1 < n; ++k) {  // a polygon becomes a fan of triangles
+                const int corner[3] = {0, k, k + 1};
+                for (int c : corner) {
+                    if (v[c] < 0 || v[c] >= (long)(pos.size() / 3)) continue;
+                    const float u = t[c] >= 0 && t[c] < (long)(uvs.size() / 2) ? uvs[(size_t)t[c] * 2] : 0.0f;
+                    const float tv = t[c] >= 0 && t[c] < (long)(uvs.size() / 2) ? uvs[(size_t)t[c] * 2 + 1] : 0.0f;
+                    cur.tris.insert(cur.tris.end(), {pos[(size_t)v[c] * 3], pos[(size_t)v[c] * 3 + 1], pos[(size_t)v[c] * 3 + 2], u, tv});
+                }
+            }
+        }
+    }
+    flush();
+    if (out.parts.empty()) {
+        error = "no faces";
+        return false;
     }
     return true;
 }
