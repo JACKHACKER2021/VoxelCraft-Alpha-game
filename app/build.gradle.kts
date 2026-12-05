@@ -13,10 +13,10 @@ android {
         targetSdk = 36
         versionCode = 43
         versionName = "3.0.2"
-        // Test builds (test-build.yml sets VC_TEST_VERSION): own app id ".test" so they sit beside the real game
+        // Test builds (test-build.yml sets VC_TEST_VERSION): own app id ".imgmine" so they sit beside the real game
         // with separate worlds, and a rising versionCode so each test APK updates over the one before.
         System.getenv("VC_TEST_VERSION")?.let { v ->
-            applicationIdSuffix = ".test"
+            applicationIdSuffix = ".imgmine"
             versionCode = 9000 + v.toInt()
         }
     }
