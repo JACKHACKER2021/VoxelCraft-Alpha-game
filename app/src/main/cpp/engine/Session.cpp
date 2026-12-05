@@ -4712,15 +4712,22 @@ void Session::update(float dt, double time, float guiW, float guiH, const Settin
     pcx = floorDiv((int)std::floor(player_.pos.x), kChunkSize);
     pcz = floorDiv((int)std::floor(player_.pos.z), kChunkSize);
     if (kFeatures270) {
-        // 2.7.0: new chunks as long as the frame has time (about 4 ms; 2.5 ms on a weak device), at least one:
-        // the world fills in faster on a good phone and never stutters a weak one. A weak device keeps fewer
-        // chunks in memory.
-        const auto t0 = std::chrono::steady_clock::now();
-        const double budget = settings.perfTier == 1 ? 2.5 : 4.0;
-        for (int k = 0; k < 8; ++k) {
-            if (!world_->ensureChunksAround(pcx, pcz, settings.renderDistance + 1, 1)) break;
-            if (std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() > budget) break;
+        // Chunks now come from a worker thread: it makes them in its own copy of the world (same seed and
+        // settings, so the same land) and the frame thread only moves the finished chunks in. One chunk made
+        // here used to cost a whole frame on a weak phone, and the old "as long as the frame has time" loop
+        // overshot its budget with every single chunk. Only the small circle under the player's feet may
+        // still be made on this thread, one at a time, so there is never a hole to stand on.
+        if (!explore_) explore_ = std::make_unique<FarWarm>();
+        if (exploreWorld_ != world_) { explore_->reset(*world_); exploreWorld_ = world_; }
+        if (!pvFar_) {  // a portal warm-up is time-critical; it goes first
+            explore_->request(*world_, pcx, pcz, settings.renderDistance + 1, -1, [](int, int) { return true; });
+            if (explore_->heldChunks() > 400) explore_->reset(*world_);
         }
+        {
+            std::vector<FarWarm::MeshOut> outs;  // meshes stay with the time-boxed updateMeshes
+            explore_->drain(*world_, outs, 0);
+        }
+        world_->ensureChunksAround(pcx, pcz, 1, 1);
         world_->unloadFarChunks(pcx, pcz, settings.renderDistance + (settings.perfTier == 1 ? 2 : 3));
     } else {
         world_->ensureChunksAround(pcx, pcz, settings.renderDistance + 1, 2);

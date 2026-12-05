@@ -610,6 +610,10 @@ private:
     bool pvHave_ = false;
     // The far side is made ready by a worker thread (FarWarm.h); the frame thread only moves things in and out.
     std::unique_ptr<FarWarm> warm_;
+    // The same kind of worker makes the chunks round the player while exploring, so walking never waits
+    // for generateChunk on the frame thread. Paused while a portal warm-up runs (one busy worker at a time).
+    std::unique_ptr<FarWarm> explore_;
+    World* exploreWorld_ = nullptr;  // which world explore_ holds its copy of
     bool pvGenReady_ = false;                    // the land round the arrival and the far camera is all there
     int pvScanX_ = -1, pvScanC_[3] = {0, 0, 0};  // the search for portal blocks goes a slab per frame
     std::vector<float> pvAcc_;
