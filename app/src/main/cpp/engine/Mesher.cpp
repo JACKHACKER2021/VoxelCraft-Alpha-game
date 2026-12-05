@@ -241,6 +241,8 @@ bool canMesh(const World& world, int cx, int cz) {
            world.getChunk(cx, cz - 1) && world.getChunk(cx, cz + 1);
 }
 
+bool g_meshSkipPortals = false;
+
 void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out) {
     out.opaque.clear();
     out.translucent.clear();
@@ -270,6 +272,7 @@ void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out) {
             for (int y = 0; y < kChunkHeight; ++y) {
                 ItemId id = chunk.get(x, y, z);
                 if (id == AIR || id == BARRIER) continue;  // 1.9.5: barriers are invisible
+                if (g_meshSkipPortals && isPortal(id)) continue;
                 int wx = baseX + x, wz = baseZ + z;
                 auto& dst = isTranslucent(id) ? out.translucent : out.opaque;
 

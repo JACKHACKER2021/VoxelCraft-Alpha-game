@@ -26,6 +26,8 @@ struct ChunkMesh {
 // A chunk can only be meshed once its four neighbours exist, otherwise
 // border faces would be wrong.
 bool canMesh(const World& world, int cx, int cz);
+// Portal view: the far-side meshes leave out portal blocks, so the purple film does not cover the picture.
+extern bool g_meshSkipPortals;
 void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out);
 
 }  // namespace vc

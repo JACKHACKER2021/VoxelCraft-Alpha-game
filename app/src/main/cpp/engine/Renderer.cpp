@@ -797,7 +797,9 @@ int Renderer::updateMeshesFar(World& world, int budget, float focusX, float focu
     std::sort(todo.begin(), todo.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     for (auto& [dist, kv] : todo) {
         if (built >= budget) break;
+        g_meshSkipPortals = true;
         buildChunkMesh(world, *kv->second, scratch_);
+        g_meshSkipPortals = false;
         GpuMesh& m = meshes2_[kv->first];
         uploadPart(m, 0, scratch_.opaque);
         uploadPart(m, 1, scratch_.translucent);
