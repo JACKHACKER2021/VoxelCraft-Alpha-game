@@ -249,6 +249,21 @@ private:
         return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
     }
 
+    // A weak phone shares its heat and memory bus between this worker and the game thread, so a worker
+    // running flat out costs the game frames even on another core. Rest a little after each job: about
+    // 70% of one core at most, and the scheduler always gets a chance to run the render thread first.
+    static void throttle(double jobMs) {
+        if (jobMs <= 0) return;
+        std::this_thread::sleep_for(std::chrono::microseconds((int)(std::min(jobMs, 250.0) * 1000.0 * restFrac_.load())));
+    }
+
+public:
+    // 0.4 means: after a job, rest 40% of its length (about 70% of one core). Tests may set 0 to measure the worst case.
+    static void setRestFraction(double f) { restFrac_ = f; }
+
+private:
+    static std::atomic<double> restFrac_;
+
     void run() {
         std::unique_ptr<World> priv;
         for (;;) {
@@ -302,6 +317,7 @@ private:
                 std::lock_guard<std::mutex> lock(mu_);
                 if (j.epoch == epoch_) meshes_.push_back(std::move(out));
             }
+            throttle(nowMs() - t0);
         }
     }
 
@@ -325,5 +341,7 @@ private:
     std::atomic<float> lastGenMs_{0}, lastMeshMs_{0};
     std::atomic<int> doneGen_{0}, doneMesh_{0};
 };
+
+inline std::atomic<double> FarWarm::restFrac_{0.4};
 
 }  // namespace vc

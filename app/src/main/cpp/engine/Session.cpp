@@ -4949,7 +4949,9 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
     const int tcx = floorDiv(tx, kChunkSize), tcz = floorDiv(tz, kChunkSize);
     auto hasMesh = [&](int cx, int cz) { return renderer.farHasMesh(cx, cz); };
     if (!pvAnchor_) {
-        warm_->request(*far, tcx, tcz, 2, -1, hasMesh);
+        // r=3: the circle must cover the whole 5x5 chunk square that portal() waits for (r=2 leaves the
+        // corners out and the warm-up would wait for them forever).
+        warm_->request(*far, tcx, tcz, 3, -1, hasMesh);
         Vec3 base;
         if (!warm_->portal(tx, tz, base)) {
             dbgPv_ = 2;
