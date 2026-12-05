@@ -4073,14 +4073,6 @@ void Session::updatePortal(float dt) {
     }
     portalVoid_ = player_.touchesBlock(*world_, VOID_PORTAL);
     dbgIn_ = portalVoid_ || player_.touchesBlock(*world_, PORTAL);
-    if (settings_.portalDebug) {
-        dbgNear_ = 0;
-        const int px = (int)std::floor(player_.pos.x), py = (int)std::floor(player_.pos.y), pz = (int)std::floor(player_.pos.z);
-        for (int x = px - 2; x <= px + 2; ++x)
-            for (int y = py - 1; y <= py + 3; ++y)
-                for (int z = pz - 2; z <= pz + 2; ++z)
-                    if (world_->getBlock(x, y, z) == PORTAL || world_->getBlock(x, y, z) == VOID_PORTAL) ++dbgNear_;
-    }
     if (dbgLastTravel_ >= 0) dbgLastTravel_ += dt;
     // 3.0.2 test: with the live view on, the trip happens the moment the body crosses the portal's plane (no 2 s wait,
     // no cut): the player lands on the far side exactly where the picture showed, with the same direction and speed.
@@ -4924,6 +4916,35 @@ void Session::pvScan(int px, int py, int pz, int x0, int x1, int radius) {
             }
 }
 
+void Session::pvFloodWindow() {
+    // pvAccNear_/pvAccBlock_ name one lit portal block the sweep just found beside the player: grow the whole
+    // window from it at once (bounded), so the picture is complete without waiting for the sweep's far columns.
+    const ItemId pb = pvAccBlock_;
+    pvAcc_.clear();
+    std::set<std::tuple<int, int, int>> seen;
+    std::vector<std::tuple<int, int, int>> todo;
+    todo.push_back({pvAccNear_[0], pvAccNear_[1], pvAccNear_[2]});
+    while (!todo.empty() && seen.size() < 600) {
+        const auto [x, y, z] = todo.back();
+        todo.pop_back();
+        if (!seen.insert({x, y, z}).second || world_->getBlock(x, y, z) != pb) continue;
+        todo.push_back({x + 1, y, z}), todo.push_back({x - 1, y, z});
+        todo.push_back({x, y + 1, z}), todo.push_back({x, y - 1, z});
+        todo.push_back({x, y, z + 1}), todo.push_back({x, y, z - 1});
+        const bool alongX = world_->getBlock(x + 1, y, z) == pb || world_->getBlock(x - 1, y, z) == pb;
+        const float fx = (float)x, fy = (float)y, fz = (float)z;
+        float q[4][3];
+        if (alongX) {
+            const float c[4][3] = {{fx, fy, fz + 0.5f}, {fx + 1, fy, fz + 0.5f}, {fx + 1, fy + 1, fz + 0.5f}, {fx, fy + 1, fz + 0.5f}};
+            std::copy(&c[0][0], &c[0][0] + 12, &q[0][0]);
+        } else {
+            const float c[4][3] = {{fx + 0.5f, fy, fz}, {fx + 0.5f, fy, fz + 1}, {fx + 0.5f, fy + 1, fz + 1}, {fx + 0.5f, fy + 1, fz}};
+            std::copy(&c[0][0], &c[0][0] + 12, &q[0][0]);
+        }
+        for (int i : {0, 1, 2, 0, 2, 3}) pvAcc_.insert(pvAcc_.end(), {q[i][0], q[i][1], q[i][2]});
+    }
+}
+
 void Session::pvClearFar(Renderer& renderer) {
     renderer.clearFarMeshes();
     pvFarDrawn_ = false;
@@ -5039,8 +5060,24 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
             pvAcc_.clear();
             pvAccBest_ = 1 << 30;
         }
-        const int x = pvScanC_[0] - R + pvScanX_;
+        // Columns go from the player outwards (0, +1, -1, +2, ...): the portal he stands at is found in the
+        // first frames of a sweep instead of after half of it.
+        const int off = (pvScanX_ + 1) / 2 * ((pvScanX_ & 1) ? 1 : -1);
+        const int x = pvScanC_[0] + off;
         pvScan(pvScanC_[0], pvScanC_[1], pvScanC_[2], x, x, R);
+        // Fast latch: a portal right beside the player commits the moment its column is scanned (the whole
+        // window, flood-filled), not when the sweep ends. The full sweep still refines it at the end.
+        if (!pvHave_ && pvAccBest_ <= 64) {
+            pvFloodWindow();
+            if (pvAccBlock_ != pvNearBlock_) pvAnchor_ = false, pvFar_ = nullptr;  // a different portal: resolve its far side again
+            pvNear_[0] = pvAccNear_[0], pvNear_[1] = pvAccNear_[1], pvNear_[2] = pvAccNear_[2];
+            pvNearBlock_ = pvAccBlock_;
+            pvHave_ = true;
+            pvGoneFrames_ = 0;
+            pvQuads_.swap(pvAcc_);
+            pvAcc_.clear();
+            pvAccBest_ = 1 << 30;
+        }
         if (++pvScanX_ > 2 * R) {
             pvScanX_ = -1;
             pvQuads_.swap(pvAcc_);
@@ -5918,22 +5955,6 @@ void Session::drawHud(Ui& ui) const {
     const float W = guiW_, H = guiH_;
 
     if (portalTime_ > 0 && !pvDraw_) ui.fill(0, 0, W, H, {0.45f, 0.1f, 0.75f, std::min(portalTime_ / kPortalDelay, 1.0f) * 0.75f});
-    if (settings_.portalDebug) {
-        char b[160], c[160];
-        std::snprintf(b, sizeof b, "PORTAL in=%d near=%d cd=%d t=%.1f/%.0f ready=%d trips=%d last=%.0fs dim=%d", dbgIn_, dbgNear_, (int)portalCooldown_,
-                      portalTime_, kPortalDelay, dbgReady_, dbgTravels_, dbgLastTravel_, (int)world_->dimension());
-        std::snprintf(c, sizeof c, "VIEW=%d (1 none near,2 chunks,3 mesh,4 live,5/6 geom,7 far/behind,10 off,12 celestial,13 void,14 cheap) set=%d smooth=%d tier=%d", dbgPv_,
-                      dbgSet_, (int)settings_.immersivePortal, dbgTier_);
-        char d[200];
-        std::snprintf(d, sizeof d, "FRAME now=%.0f avg=%.0f max2s=%.0f ms  stalls>50ms=%d last=%.0fms %.0fs ago | warm gen q=%d mesh q=%d done g=%d m=%d lastG=%.0f lastM=%.0f up=%.1fms held=%d",
-                      ftNow_, ftAvg_, ftMaxShown_, ftStalls_, ftLastStall_, ftSinceStall_ < 0 ? 0.0f : ftSinceStall_, warm_ ? warm_->pendingGen() : 0,
-                      warm_ ? warm_->pendingMesh() : 0, warm_ ? warm_->doneGen() : 0, warm_ ? warm_->doneMesh() : 0, warm_ ? warm_->lastGenMs() : 0.0f,
-                      warm_ ? warm_->lastMeshMs() : 0.0f, ftUploadMs_, warm_ ? warm_->heldChunks() : 0);
-        ui.fill(0, 26, W, 30, {0, 0, 0, 0.6f});
-        ui.text(2, 27, b, {1, 1, 0.3f, 1}, 1, false, W - 4);
-        ui.text(2, 37, c, {1, 1, 0.3f, 1}, 1, false, W - 4);
-        ui.text(2, 47, d, {0.5f, 1, 0.6f, 1}, 1, false, W - 4);
-    }
     if (state_.inventory.slots[state_.selectedSlot].id == BOSS_COMPASS) {
         // The arena compass: an arrow towards the nearest arena whose boss still lives.
         const float cx = W / 2, cy = 52, r = 13;

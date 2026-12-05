@@ -28,6 +28,9 @@ jobs:
         with:
           packages: "platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1"
 
+      - name: Stamp the build tag
+        run: printf '#pragma once\n// Stamped by the test-build workflow with the short commit hash; "dev" for local builds.\n#define VC_BUILD_TAG "%s"\n' "${GITHUB_SHA::7}" > app/src/main/cpp/engine/Build.h
+
       - name: Build the normal edition (debug key)
         run: |
           chmod +x gradlew

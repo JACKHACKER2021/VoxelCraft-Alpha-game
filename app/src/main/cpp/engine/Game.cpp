@@ -26,6 +26,7 @@
 #include "Achievements.h"
 #include "Commands.h"
 #include "Developer.h"
+#include "Build.h"
 #include "ItemModel.h"
 #include "Lang.h"
 #include "Rewards.h"
@@ -3490,10 +3491,9 @@ void Game::settingsScreen() {
     } else if (settingsTab_ == 6) {
         check("Mapa", "Vpravo nahoře, ťuknutím se zvětší", settings_.showMap);
         check("Skrýt GUI", "Jen svět, třeba na snímky", settings_.hideGui);
+        // 3.0.3 test: one switch for the live portal view - the simple picture for weak devices and the
+        // seamless trip come with it by themselves, and the debug lines are gone from player builds.
         if (!kClassicEdition) check("Živý pohled portálem (zkušební)", "Druhý svět je vidět v portálu a cesta je plynulá", settings_.portalView);
-        if (!kClassicEdition) check("Portál: jednoduchý živý pohled (zkušební)", "Menší a pomalejší obraz v portálu pro slabá zařízení", settings_.portalAutoCheap);
-        check("Ladění portálů (zkušební)", "Řádek na obrazovce se stavem portálu", settings_.portalDebug);
-        if (!kClassicEdition) check("Plynulé portály (zkušební)", "Cesta bez načítací obrazovky, jinak jako dřív", settings_.immersivePortal);
         check("Padající listí", "Ze stromů se snáší listí", settings_.fallingLeaves);
         {
             const bool was = settings_.fastLeaves;
@@ -3658,7 +3658,7 @@ void Game::settingsScreen() {
     {
         // 2.5.0: report a bug: a short title, then the description; it opens as a new GitHub issue.
         const float bw = std::max(90.0f, ui_.textWidth(tr("Nahlásit chybu")) + 12);
-        ui_.text(px + 8, y + h - 18, std::string(kVersion), kTextDim, 1, false, pw - 100 - bw);
+        ui_.text(px + 8, y + h - 18, std::string(kVersion) + " · " + VC_BUILD_TAG, kTextDim, 1, false, pw - 100 - bw);
         if (ui_.button(px + pw - 72 - bw, y + h - 26, bw, 20, "Nahlásit chybu") && onTextPrompt)
             onTextPrompt(PromptBugTitle, tr("Co nefunguje? (krátce)"), "");
     }
@@ -6563,20 +6563,61 @@ void Game::creativeInventoryScreen() {
         ui_.text(figX + 2, oy + 6, "Ruka", kTextDim, 1, false, figW - 2);
     }
     // 3.0.3: the search looks through every category at once (variants unfolded), by the item's name
-    // in the game's language and in Czech, ignoring ASCII case.
+    // in the game's language and in Czech, ignoring ASCII case. Half-typed words still match: every typed
+    // word must appear in the name (any order), and a small typo survives (a letter off, two for long words).
     if (!creativeSearch_.empty() && creativeSearchBuilt_ != creativeSearch_) {
         creativeSearchBuilt_ = creativeSearch_;
         creativeSearchItems_.clear();
-        std::string needle = creativeSearch_;
-        for (char& c : needle) c = (char)std::tolower((unsigned char)c);
-        auto named = [&](ItemId id, std::string name) {
-            for (char& c : name) c = (char)std::tolower((unsigned char)c);
-            return name.find(needle) != std::string::npos;
+        auto lower = [](std::string s) {
+            for (char& c : s) c = (char)std::tolower((unsigned char)c);
+            return s;
         };
+        const std::string needle = lower(creativeSearch_);
+        std::vector<std::string> words;
+        std::istringstream ws(needle);
+        for (std::string w; ws >> w;) words.push_back(w);
+        // Edit distance from a typed word to a piece of the name, with free start and end: the word can sit
+        // anywhere in the name and be off by a letter or two. Short words stay exact (too many chance hits).
+        auto fuzzyHas = [](const std::string& name, const std::string& w) {
+            if (w.size() < 4) return false;
+            const int slack = w.size() >= 7 ? 2 : 1;
+            const int n = (int)name.size(), m = (int)w.size();
+            std::vector<int> prev(m + 1), cur(m + 1);
+            for (int j = 0; j <= m; ++j) prev[j] = j;
+            int best = m;
+            for (int i = 1; i <= n; ++i) {
+                cur[0] = 0;  // the match may start anywhere in the name
+                for (int j = 1; j <= m; ++j)
+                    cur[j] = std::min({prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (name[(size_t)i - 1] == w[(size_t)j - 1] ? 0 : 1)});
+                best = std::min(best, cur[m]);
+                prev.swap(cur);
+            }
+            return best <= slack;
+        };
+        std::vector<std::pair<int, ItemId>> hits;
         std::set<ItemId> seen;
         for (const Tab& t : tabs)
-            for (ItemId id : *t.items)
-                if (seen.insert(id).second && (named(id, itemName(id)) || named(id, tr(itemName(id))))) creativeSearchItems_.push_back(id);
+            for (ItemId id : *t.items) {
+                if (!seen.insert(id).second) continue;
+                int rank = -1;
+                for (const std::string nm : {lower(itemName(id)), lower(tr(itemName(id)))}) {
+                    if (nm.find(needle) != std::string::npos) {
+                        rank = std::max(rank, 2);  // the whole phrase, as typed
+                        continue;
+                    }
+                    bool all = true, fuzz = !words.empty();
+                    for (const std::string& w : words) {
+                        const bool has = nm.find(w) != std::string::npos;
+                        all = all && has;
+                        fuzz = fuzz && (has || fuzzyHas(nm, w));
+                    }
+                    if (all) rank = std::max(rank, 2);       // every word present, any order
+                    else if (fuzz) rank = std::max(rank, 1); // some word only with a small typo
+                }
+                if (rank > 0) hits.push_back({-rank, id});
+            }
+        std::sort(hits.begin(), hits.end());  // exact matches first
+        for (const auto& h : hits) creativeSearchItems_.push_back(h.second);
     }
     const bool searching = !creativeSearch_.empty();
     // The catalogue: the category (variants folded into their group), or one open group.

@@ -651,6 +651,7 @@ private:
     Vec3 pvLastFc_{};
     float pvLastYaw_ = -999.0f;
     void pvScan(int px, int py, int pz, int x0, int x1, int radius);
+    void pvFloodWindow();  // grow the whole portal window from the one block the sweep found beside the player
     void pvClearFar(Renderer& renderer);
     // Frame time numbers for the debug lines.
     float ftNow_ = 0, ftAvg_ = 16, ftMax_ = 0, ftMaxShown_ = 0, ftWin_ = 0, ftLastStall_ = 0, ftSinceStall_ = -1, ftRenderMs_ = 0, ftUploadMs_ = 0;
