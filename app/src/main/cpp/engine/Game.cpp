@@ -3380,7 +3380,14 @@ void Game::settingsScreen() {
     const char* titles[] = {"Nastavení dotyku", "Nastavení videa", "Zvuk", "Profil", "Globální zdroje", "Grafika a shadery", "Zobrazení a HUD"};
     ui_.text(px + 8, y + 7, titles[settingsTab_], kTitle, 1, false);
 
-    float ry = y + 22;
+    // 3.0.2 test: the rows scroll (drag them) when they do not fit above Back, so none go off a small screen.
+    const float viewTop = y + 22, viewBot = y + h - 30;
+    if (settingsLastTab_ != settingsTab_) settingsScroll_ = 0, settingsLastTab_ = settingsTab_;
+    settingsScroll_ -= ui_.dragY(px, viewTop, pw, viewBot - viewTop);
+    settingsScroll_ = std::clamp(settingsScroll_, 0.0f, std::max(0.0f, settingsContent_ - (viewBot - viewTop)));
+    float ry = viewTop - settingsScroll_;
+    const float rowsStart = ry;
+    ui_.setClipY(viewTop, viewBot);
     // The video tab has the most rows; they are a little tighter there.
     // 1.8.0: the graphics tab's seven rows shrink to fit above the version line and Back.
     const float rowH = settingsTab_ == 1 ? 23 : settingsTab_ == 5 ? std::clamp(std::floor((h - 54) / 6), 21.0f, 26.0f) : 22, cx = px + pw - 8;
@@ -3611,7 +3618,14 @@ void Game::settingsScreen() {
         endRow();
     }
 
-    if (ry <= y + h - 26) {
+    settingsContent_ = ry - rowsStart + 4;
+    ui_.clearClipY();
+    if (settingsContent_ > viewBot - viewTop) {  // a thin bar on the right: there is more
+        const float barH = std::max(12.0f, (viewBot - viewTop) * (viewBot - viewTop) / settingsContent_);
+        const float barY = viewTop + (viewBot - viewTop - barH) * settingsScroll_ / std::max(1.0f, settingsContent_ - (viewBot - viewTop));
+        ui_.fill(px + pw - 3, barY, 2, barH, {0.8f, 0.8f, 0.8f, 0.55f});
+    }
+    {
         // 2.5.0: report a bug: a short title, then the description; it opens as a new GitHub issue.
         const float bw = std::max(90.0f, ui_.textWidth(tr("Nahlásit chybu")) + 12);
         ui_.text(px + 8, y + h - 18, std::string(kVersion), kTextDim, 1, false, pw - 100 - bw);

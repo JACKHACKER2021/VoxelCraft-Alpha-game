@@ -25,6 +25,7 @@ double nowSeconds() {
 }  // namespace
 
 void Ui::begin(float width, float height) {
+    clearClipY();
     w_ = width;
     h_ = height;
     list_.verts.clear();
@@ -79,6 +80,9 @@ void Ui::cancelTouches() {
 }
 
 void Ui::addTri(UiTex tex, const UiVert& a, const UiVert& b, const UiVert& c) {
+    if (clipTop_ > -1e8f || clipBot_ < 1e8f)
+        for (const UiVert* v : {&a, &b, &c})
+            if (v->y < clipTop_ || v->y > clipBot_) return;
     if (list_.runs.empty() || list_.runs.back().first != tex) list_.runs.push_back({tex, 0});
     list_.verts.insert(list_.verts.end(), {a, b, c});
     list_.runs.back().second += 3;

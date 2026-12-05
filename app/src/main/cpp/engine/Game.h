@@ -466,6 +466,8 @@ private:
     int packSelected_ = 0;
     std::string filesPack_;
     float listScroll_ = 0;
+    float settingsScroll_ = 0, settingsContent_ = 0;  // the settings panels scroll when the rows do not fit
+    int settingsLastTab_ = -1;
     std::string editorPack_, editorPath_, editorText_, editorStatus_;
     bool editorValid_ = true, editorSaved_ = true;
     float editorScroll_ = 0;

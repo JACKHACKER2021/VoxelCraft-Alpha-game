@@ -204,6 +204,10 @@ public:
     float dragX(float x, float y, float w, float h) const;  // 1.5.7: the same sideways
     // For a dialog over a screen: hold this frame's taps back while the screen under it is
     // drawn, then give them back for the dialog's own buttons.
+    // 3.0.2 test: widgets whose rectangle is not fully inside [top, bottom] are not drawn and take no touch
+    // (a scrolling list built from ordinary widgets).
+    void setClipY(float top, float bottom) { clipTop_ = top, clipBot_ = bottom; }
+    void clearClipY() { clipTop_ = -1e9f, clipBot_ = 1e9f; }
     void holdTaps(bool hold) {
         if (hold) heldTaps_.swap(taps_);
         else taps_.swap(heldTaps_), heldTaps_.clear();
@@ -223,7 +227,8 @@ private:
     };
     std::vector<std::array<float, 4>> bigRects_;
     void noteRect(float x, float y, float w, float h) { if (w >= 100 && h >= 70) bigRects_.push_back({x, y, w, h}); }
-    static bool inside(float px, float py, float x, float y, float w, float h) {
+    bool inside(float px, float py, float x, float y, float w, float h) const {
+        if (y < clipTop_ || y + h > clipBot_) return false;
         return px >= x && py >= y && px < x + w && py < y + h;
     }
     void addTri(UiTex tex, const UiVert& a, const UiVert& b, const UiVert& c);
@@ -231,6 +236,7 @@ private:
 
     const Font& font_;
     float w_ = 1, h_ = 1;
+    float clipTop_ = -1e9f, clipBot_ = 1e9f;
     UiList list_;
     Pointer pointers_[10];
     std::vector<Tap> taps_, heldTaps_, drops_;
