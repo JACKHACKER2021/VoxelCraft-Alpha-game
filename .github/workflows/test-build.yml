@@ -31,6 +31,7 @@ jobs:
       - name: Build the normal edition (debug key)
         run: |
           chmod +x gradlew
+          export VC_TEST_VERSION=${{ github.run_number }}
           ./gradlew --no-daemon assembleNormalRelease
           VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"

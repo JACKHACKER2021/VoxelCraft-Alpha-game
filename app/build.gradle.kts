@@ -13,6 +13,12 @@ android {
         targetSdk = 36
         versionCode = 43
         versionName = "3.0.2"
+        // Test builds (test-build.yml sets VC_TEST_VERSION): own app id ".test" so they sit beside the real game
+        // with separate worlds, and a rising versionCode so each test APK updates over the one before.
+        System.getenv("VC_TEST_VERSION")?.let { v ->
+            applicationIdSuffix = ".test"
+            versionCode = 9000 + v.toInt()
+        }
     }
 
     externalNativeBuild {
@@ -62,6 +68,15 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             // GitHub Actions signs the normal edition with the project key (secrets), see
             // .github/workflows/release.yml: then every release installs over the one before.
+            // Test builds: the stable throwaway test key (never the production key).
+            if (System.getenv("VC_TEST_VERSION") != null) {
+                signingConfig = signingConfigs.create("vctest") {
+                    storeFile = rootProject.file("test-keys/vc-test.jks")
+                    storePassword = "vctest123"
+                    keyAlias = "vctest"
+                    keyPassword = "vctest123"
+                }
+            }
             System.getenv("VC_KEYSTORE")?.let { path ->
                 signingConfig = signingConfigs.create("project") {
                     storeFile = file(path)
