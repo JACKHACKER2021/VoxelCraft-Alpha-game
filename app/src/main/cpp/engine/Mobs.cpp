@@ -184,10 +184,11 @@ int MobSystem::countType(int dim, MobType type, const Vec3& near, float radius) 
 }
 
 void MobSystem::update(const World& world, int dim, const Vec3& target, bool huntable, float dt,
-                       std::vector<MobEvent>& events) {
+                       std::vector<MobEvent>& events, float simRadius) {
     for (size_t i = 0; i < mobs_.size(); ++i) {
         Mob& m = mobs_[i];
         if (m.dim != dim) continue;
+        if (simRadius > 0 && (m.pos - target).length() > simRadius) continue;
         const MobInfo& info = mobInfo(m.type);
         m.age += dt;
         m.hurtTime = std::max(0.0f, m.hurtTime - dt);

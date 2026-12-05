@@ -92,7 +92,9 @@ public:
     void spawnVillager(int dim, const Vec3& feet, Profession profession, const Vec3& home);
     int countType(int dim, MobType type, const Vec3& near, float radius) const;
     // AI and physics. `target` is the player (hunted when `huntable`, e.g. not in Creative).
-    void update(const World& world, int dim, const Vec3& target, bool huntable, float dt, std::vector<MobEvent>& events);
+    // simRadius > 0: only mobs that near the target move (the rest stay frozen) - the far side of a
+    // portal simulates only the mobs the live view can show (3.0.3).
+    void update(const World& world, int dim, const Vec3& target, bool huntable, float dt, std::vector<MobEvent>& events, float simRadius = 0);
     // The closest living mob hit by the ray, or -1.
     int pick(int dim, const Vec3& origin, const Vec3& dir, float maxDist, float* distance = nullptr) const;
     // Hurts a mob (knocked away from `from`); returns true if it died. `killer`: a guest's id.

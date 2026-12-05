@@ -143,6 +143,7 @@ struct Settings {
     bool portalView = false;       // test: the other world seen live inside a lit portal (default off)
     bool portalAutoCheap = false;  // test: switch the live portal view off by itself when the frame time stays bad
     bool portalDebug = false;      // test builds: a line on screen showing the portal state
+    bool fastLeaves = true;        // 3.0.3: solid tree crowns - much less to draw on weaker devices
     bool immersivePortal = false;  // update 5 (test, default OFF): travel through portals without the loading screen
     int uiTint = 0;             // update 2 (test): menu colour 0 default, 1 blue, 2 purple, 3 red, 4 orange, 5 grey
     int fontVariant = 0;        // update 1 (test): 0 normal, 1 bold, 2 italic, 3 thin

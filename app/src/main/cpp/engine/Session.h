@@ -55,6 +55,9 @@ public:
     void update(float dt, double time, float guiW, float guiH, const Settings& settings);
     // Draws the world and (optionally) the HUD.
     void render(Renderer& renderer, Ui& ui, const Settings& settings, bool hud);
+    void forceRemesh(Renderer& renderer);  // 3.0.3: every loaded chunk meshed again (the leaf style changed)
+    void tickMobPortals(float dt);         // 3.0.3: mobs walk through the tracked portal, both ways
+    int pvFarDimIndex() const { return pvFar_ == &nether_ ? 1 : pvFar_ == &void_ ? 2 : pvFar_ == &celestial_ ? 3 : 0; }
 
     World& currentWorld() { return *world_; }
     const WorldInfo& info() const { return info_; }
@@ -638,6 +641,15 @@ private:
     std::vector<float> pvAcc_;
     int pvAccBest_ = 1 << 30, pvAccNear_[3] = {0, 0, 0};
     ItemId pvNearBlock_ = 0, pvAccBlock_ = 0;  // 3.0.3: which portal block the live view is tracking
+    // 3.0.3: the far pass skips frames - rate by distance, and whole frames with no change at all.
+    int pvFrameNo_ = 0;
+    int pvGoneFrames_ = 0;  // 3.0.3: sweeps in a row with no portal block found (the picture outlives gaps)
+    bool pvFarDrawn_ = false;
+    std::vector<Vertex> pvFarEntVerts_, pvFarDropVerts_;  // 3.0.3: the far side's mobs and drops in the picture
+    float pvFarSimAcc_ = 0;                               // 3.0.3: the far side's mobs tick at a low rate
+    std::unordered_map<uint32_t, float> mobPortalCd_;     // 3.0.3: one crossing every few seconds per mob
+    Vec3 pvLastFc_{};
+    float pvLastYaw_ = -999.0f;
     void pvScan(int px, int py, int pz, int x0, int x1, int radius);
     void pvClearFar(Renderer& renderer);
     // Frame time numbers for the debug lines.

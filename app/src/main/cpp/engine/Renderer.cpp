@@ -583,6 +583,17 @@ void Renderer::drawWorld(const Player& player, Dimension dim, const RayHit& sele
 
     Vec3 eye = player.eye(), fwd = player.forward();
     Mat4 proj = Mat4::perspective(fovDegrees * kPi / 180.0f, (float)width_ / height_, 0.05f, renderDistance + 32);
+    if (farPass_ && farClipOn_) {
+        // The clip plane into eye space, with the same basis lookDir uses below.
+        Vec3 f = fwd.normalized();
+        Vec3 sd = cross(f, {0, 1, 0}).normalized();
+        Vec3 u = cross(sd, f);
+        const float ex = farClip_[0] * sd.x + farClip_[1] * sd.y + farClip_[2] * sd.z;
+        const float ey = farClip_[0] * u.x + farClip_[1] * u.y + farClip_[2] * u.z;
+        const float ez = -(farClip_[0] * f.x + farClip_[1] * f.y + farClip_[2] * f.z);
+        const float ew = farClip_[3] + farClip_[0] * eye.x + farClip_[1] * eye.y + farClip_[2] * eye.z;
+        proj = Mat4::obliqueNear(proj, ex, ey, ez, ew);
+    }
     Mat4 mvp = proj * Mat4::lookDir(eye, fwd, {0, 1, 0});
     lastMvp_ = mvp;
 
@@ -801,6 +812,7 @@ void main() { oColor = vec4(texture(uTex, gl_FragCoord.xy / uScreen).rgb, 1.0); 
 }
 
 void Renderer::uploadFarMesh(int cx, int cz, const ChunkMesh& mesh) {
+    farDirty_ = true;
     GpuMesh& m = meshes2_[((int64_t)cx << 32) | (uint32_t)cz];
     uploadPart(m, 0, mesh.opaque);
     uploadPart(m, 1, mesh.translucent);
@@ -811,6 +823,7 @@ void Renderer::uploadFarMesh(int cx, int cz, const ChunkMesh& mesh) {
 void Renderer::dropFarMesh(int cx, int cz) {
     auto it = meshes2_.find(((int64_t)cx << 32) | (uint32_t)cz);
     if (it == meshes2_.end()) return;
+    farDirty_ = true;
     freeMesh(it->second);
     meshes2_.erase(it);
 }
@@ -818,19 +831,22 @@ void Renderer::dropFarMesh(int cx, int cz) {
 void Renderer::clearFarMeshes() {
     for (auto& [k, m] : meshes2_) freeMesh(m);
     meshes2_.clear();
+    farDirty_ = true;
 }
 
-void Renderer::drawFarView(const Player& camera, Dimension dim, float renderDistance, float fovDegrees) {
+void Renderer::drawFarView(const Player& camera, Dimension dim, float renderDistance, float fovDegrees, const std::vector<Vertex>* extraVerts) {
     if (!portalViewInit()) return;
     glBindFramebuffer(GL_FRAMEBUFFER, pvFbo_);
     glViewport(0, 0, pvW_, pvH_);
     farPass_ = true;
     meshSrc_ = &meshes2_;
     drawWorld(camera, dim, RayHit{}, 0, renderDistance, fovDegrees);
+    if (extraVerts && !extraVerts->empty()) drawParticles(*extraVerts);  // 3.0.3: far mobs and items, still in the far frame
     farPass_ = false;
     meshSrc_ = &meshes_;
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, width_, height_);
+    farDirty_ = false;
 }
 
 void Renderer::drawPortalQuads(const std::vector<float>& xyz) {

@@ -9,6 +9,7 @@
 #include <sstream>
 #include <cmath>
 #include <cctype>
+#include <set>
 #include <ctime>
 #include <random>
 
@@ -734,6 +735,7 @@ Settings Game::playSettings() const {
         s.clouds = false;
         s.shadows = s.waves = false;
         s.fallingLeaves = false;
+        s.fastLeaves = true;
         s.graphics = GraphicsMode::Classic;
     }
     if (kFeatures270 && !saverActive()) {
@@ -1135,6 +1137,11 @@ void Game::frame(double time) {
             if (id == PromptBugText) {
                 if (!bugTitle_.empty()) openBugReport(bugTitle_, text);
                 bugTitle_.clear();
+                continue;
+            }
+            if (id == PromptCreativeSearch) {
+                creativeSearch_ = text.substr(0, 40);
+                creativeScroll_ = 0;
                 continue;
             }
             if (id == PromptWorldName) newWorldName_ = text.substr(0, 40);
@@ -3484,10 +3491,15 @@ void Game::settingsScreen() {
         check("Mapa", "Vpravo nahoře, ťuknutím se zvětší", settings_.showMap);
         check("Skrýt GUI", "Jen svět, třeba na snímky", settings_.hideGui);
         if (!kClassicEdition) check("Živý pohled portálem (zkušební)", "Druhý svět je vidět v portálu a cesta je plynulá", settings_.portalView);
-        if (!kClassicEdition) check("Portál: úsporný režim při zpomalení (zkušební)", "Když hra zpomalí, živý pohled se sám vypne", settings_.portalAutoCheap);
+        if (!kClassicEdition) check("Portál: jednoduchý živý pohled (zkušební)", "Menší a pomalejší obraz v portálu pro slabá zařízení", settings_.portalAutoCheap);
         check("Ladění portálů (zkušební)", "Řádek na obrazovce se stavem portálu", settings_.portalDebug);
         if (!kClassicEdition) check("Plynulé portály (zkušební)", "Cesta bez načítací obrazovky, jinak jako dřív", settings_.immersivePortal);
         check("Padající listí", "Ze stromů se snáší listí", settings_.fallingLeaves);
+        {
+            const bool was = settings_.fastLeaves;
+            check("Rychlé listí", "Plné koruny stromů, plynulejší na slabších zařízeních", settings_.fastLeaves);
+            if (settings_.fastLeaves != was && session_) session_->forceRemesh(renderer_);
+        }
         if (!kClassicEdition) check("Písmo Voxel", "Čitelné pixelové písmo s malými písmeny", settings_.voxelFont);
         if (kFeatures220 && !settings_.voxelFont) check("Písmo Tiny Caps", "Nové písmo z balíčku Specific txt", settings_.tinyCaps);
     } else if (settingsTab_ == 5) {
@@ -6550,6 +6562,23 @@ void Game::creativeInventoryScreen() {
         if (ui_.tapped(ox, oy, kSlot, kSlot)) std::swap(o, inv.slots[selected]);
         ui_.text(figX + 2, oy + 6, "Ruka", kTextDim, 1, false, figW - 2);
     }
+    // 3.0.3: the search looks through every category at once (variants unfolded), by the item's name
+    // in the game's language and in Czech, ignoring ASCII case.
+    if (!creativeSearch_.empty() && creativeSearchBuilt_ != creativeSearch_) {
+        creativeSearchBuilt_ = creativeSearch_;
+        creativeSearchItems_.clear();
+        std::string needle = creativeSearch_;
+        for (char& c : needle) c = (char)std::tolower((unsigned char)c);
+        auto named = [&](ItemId id, std::string name) {
+            for (char& c : name) c = (char)std::tolower((unsigned char)c);
+            return name.find(needle) != std::string::npos;
+        };
+        std::set<ItemId> seen;
+        for (const Tab& t : tabs)
+            for (ItemId id : *t.items)
+                if (seen.insert(id).second && (named(id, itemName(id)) || named(id, tr(itemName(id))))) creativeSearchItems_.push_back(id);
+    }
+    const bool searching = !creativeSearch_.empty();
     // The catalogue: the category (variants folded into their group), or one open group.
     const std::vector<ItemId>& all = *tabs[(size_t)creativeTab_].items;
     std::vector<ItemId> items;
@@ -6571,14 +6600,28 @@ void Game::creativeInventoryScreen() {
             items.push_back(id), folded.push_back(false);
         }
     }
+    if (searching) {
+        items = creativeSearchItems_;
+        folded.assign(items.size(), false);
+    }
     const float gx = px + tabW + 14;
     float gy = py + 20;
-    ui_.text(gx, py + 6, creativeGroup_.empty() ? tabs[(size_t)creativeTab_].name : creativeGroup_.c_str(), kTextBright, 1, false,
-             sideX - gx - 60);
-    if (!creativeGroup_.empty() && ui_.button(sideX - 58, py + 3, 50, 14, "Zpět")) {
+    ui_.text(gx, py + 6, searching ? creativeSearch_.c_str() : creativeGroup_.empty() ? tabs[(size_t)creativeTab_].name : creativeGroup_.c_str(),
+             kTextBright, 1, false, sideX - gx - 60);
+    // 3.0.3: Hledat asks for a name (the on-screen keyboard) and filters; Smazat clears the filter.
+    if (ui_.button(sideX - 58, py + 3, 52, 14, tr(searching ? "Smazat" : "Hledat"))) {
+        if (searching) {
+            creativeSearch_.clear();
+            creativeScroll_ = 0;
+        } else {
+            beginTyping(PromptCreativeSearch, tr("Hledat v kreativu"), "", false);
+        }
+    }
+    if (!searching && !creativeGroup_.empty() && ui_.button(sideX - 116, py + 3, 52, 14, "Zpět")) {
         creativeGroup_.clear();
         creativeScroll_ = 0;
     }
+    if (searching && items.empty()) ui_.text(gx, gy + 8, tr("Nic nenalezeno"), kTextDim, 1, false, sideX - gx);
     const float gridH = visRows * kSlot;
     const int rows = ((int)items.size() + cols - 1) / cols;
     if (creativeDrag_ == AIR) creativeScroll_ -= ui_.dragY(gx, gy, cols * kSlot, gridH);

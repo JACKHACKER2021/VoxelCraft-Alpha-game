@@ -50,7 +50,7 @@ bool Renderer::portalViewInit() { return false; }
 void Renderer::uploadFarMesh(int, int, const ChunkMesh&) {}
 void Renderer::clearFarMeshes() {}
 void Renderer::dropFarMesh(int, int) {}
-void Renderer::drawFarView(const Player&, Dimension, float, float) {}
+void Renderer::drawFarView(const Player&, Dimension, float, float, const std::vector<Vertex>*) {}
 void Renderer::drawPortalQuads(const std::vector<float>&) {}
 void Renderer::setFogColors(const float*, const float*) {}
 void Renderer::setPlayerSkin(const std::vector<uint8_t>& rgba) { capture::playerSkin = rgba; }

@@ -29,6 +29,7 @@ struct ChunkMesh {
 bool canMesh(const World& world, int cx, int cz);
 // Portal view: the far-side meshes leave out portal blocks, so the purple film does not cover the picture.
 extern bool g_meshSkipPortals;
+extern bool g_meshSolidLeaves;
 void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out);
 
 }  // namespace vc

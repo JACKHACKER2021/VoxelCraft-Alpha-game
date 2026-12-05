@@ -109,8 +109,14 @@ public:
     void clearFarMeshes();
     void dropFarMesh(int cx, int cz);
     int farMeshCount() const { return (int)meshes2_.size(); }
+    // 3.0.3: set when far meshes changed since the last drawFarView, so unchanged frames can skip the far pass.
+    bool farDirty() const { return farDirty_; }
+    // 3.0.3: the far pass clips at the far portal's plane (world space, normal toward the camera side).
+    void setFarClipPlane(float nx, float ny, float nz, float w) { farClipOn_ = true; farClip_[0] = nx; farClip_[1] = ny; farClip_[2] = nz; farClip_[3] = w; }
+    void clearFarClipPlane() { farClipOn_ = false; }
     bool farHasMesh(int cx, int cz) const { return meshes2_.count(((int64_t)cx << 32) | (uint32_t)cz) > 0; }
-    void drawFarView(const Player& camera, Dimension dim, float renderDistance, float fovDegrees);
+    // extraVerts: the far side's mobs and dropped items, drawn with the far camera (3.0.3).
+    void drawFarView(const Player& camera, Dimension dim, float renderDistance, float fovDegrees, const std::vector<Vertex>* extraVerts = nullptr);
     // Triangles (3 floats per vertex) of the portal faces, drawn after drawWorld with the far picture on them.
     void drawPortalQuads(const std::vector<float>& xyz);
 
@@ -165,6 +171,9 @@ private:
     std::unordered_map<int64_t, GpuMesh> meshes2_;
     std::unordered_map<int64_t, GpuMesh>* meshSrc_ = &meshes_;
     bool farPass_ = false;
+    bool farDirty_ = true;
+    bool farClipOn_ = false;
+    float farClip_[4] = {};
     float hidePortalDist_ = 0;
     GLuint pvFbo_ = 0, pvTex_ = 0, pvDepth_ = 0, pvProg_ = 0, pvVao_ = 0, pvVbo_ = 0;
     int pvW_ = 0, pvH_ = 0, pvDiv_ = 2;

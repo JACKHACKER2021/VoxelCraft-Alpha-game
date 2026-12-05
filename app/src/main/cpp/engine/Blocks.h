@@ -835,6 +835,9 @@ enum Tile : uint16_t {
     T_TRAIN_TEX2, T_TRAIN_TEX2_LAST = T_TRAIN_TEX2 + 15,  // 2.3.0 preview build 7: more train colours (the subway)
     T_CHEST_FRONT_L, T_CHEST_FRONT_R,  // 3.1.0: the two halves of a large chest's front, the latch at the seam
     T_BLOOD_MOON, T_FIREWORK_ROCKET, T_FIREWORK_LAUNCHER = T_FIREWORK_ROCKET + 4, T_FIREWORK_LAUNCHER_TOP, T_POWERSTONE_APPLE,  // 3.1.0
+    // 3.0.3: the leaf tiles with the see-through pixels filled in, for fast leaves on weaker devices.
+    // The order matches opaqueLeafTile below: oak, spruce, void, netherperk, celestial, red, orange, yellow, crimsonium, glowcap.
+    T_LEAVES_SOLID, T_LEAVES_SOLID_LAST = T_LEAVES_SOLID + 9,
     T_COUNT
 };
 static_assert(T_COUNT <= kAtlasCols * kAtlasCols, "the atlas has room for every tile");
@@ -1457,5 +1460,27 @@ inline int tileFor(ItemId id, Face face) {
     }
 }
 
+// 3.0.3: the filled-in variant of a leaf tile for fast leaves, or the tile itself when it has none.
+inline int solidLeafTile(int tile) {
+    switch (tile) {
+        case T_LEAVES: return T_LEAVES_SOLID;
+        case T_SPRUCE_LEAVES: return T_LEAVES_SOLID + 1;
+        case T_VOID_LEAVES: return T_LEAVES_SOLID + 2;
+        case T_NETHERPERK_CAP: return T_LEAVES_SOLID + 3;
+        case T_CELESTIAL_LEAVES: return T_LEAVES_SOLID + 4;
+        case T_RED_LEAVES: return T_LEAVES_SOLID + 5;
+        case T_ORANGE_LEAVES: return T_LEAVES_SOLID + 6;
+        case T_YELLOW_LEAVES: return T_LEAVES_SOLID + 7;
+        case T_CRIMSONIUM_LEAVES: return T_LEAVES_SOLID + 8;
+        case T_GLOWCAP_LEAVES: return T_LEAVES_SOLID + 9;
+        default: return tile;
+    }
+}
+// The leaf tiles the solid variants are derived from, in T_LEAVES_SOLID order.
+inline const int* solidLeafSources() {
+    static const int kSrc[10] = {T_LEAVES, T_SPRUCE_LEAVES, T_VOID_LEAVES, T_NETHERPERK_CAP, T_CELESTIAL_LEAVES,
+                                 T_RED_LEAVES, T_ORANGE_LEAVES, T_YELLOW_LEAVES, T_CRIMSONIUM_LEAVES, T_GLOWCAP_LEAVES};
+    return kSrc;
+}
 
 }  // namespace vc

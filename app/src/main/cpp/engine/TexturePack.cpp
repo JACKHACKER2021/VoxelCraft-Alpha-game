@@ -738,6 +738,18 @@ const TileSource kSources[] = {
     /* fw_launcher      */ {-1, "blocks", {"vc_firework_launcher"}, 0},
     /* fw_launcher_top  */ {-1, "blocks", {"vc_firework_launcher_top"}, 0},
     /* powerstone_apple */ {-1, "items", {"vc_powerstone_apple"}, 0},
+    // 3.0.3: the solid leaf variants are derived from the finished leaf tiles (fillOpaqueLeaves
+    // below overwrites them); the names only matter when a pack ships them directly.
+    /* leaves_solid    */ {-1, "blocks", {"leaves_oak_solid", "leaves_oak_fast"}, 0x48B518},
+    /* spruce_solid    */ {-1, "blocks", {"leaves_spruce_solid", "leaves_spruce_fast"}, 0x619961},
+    /* void_solid      */ {-1, "blocks", {"vc_void_leaves_solid"}, 0},
+    /* netherperk_solid*/ {-1, "blocks", {"vc_netherperk_cap_solid"}, 0},
+    /* celestial_solid */ {-1, "blocks", {"vc_celestial_leaves_solid"}, 0},
+    /* red_solid       */ {-1, "blocks", {"vc_red_leaves_solid"}, 0},
+    /* orange_solid    */ {-1, "blocks", {"vc_orange_leaves_solid"}, 0},
+    /* yellow_solid    */ {-1, "blocks", {"vc_yellow_leaves_solid"}, 0},
+    /* crimsonium_solid*/ {-1, "blocks", {"vc_crimsonium_leaves_solid"}, 0},
+    /* glowcap_solid   */ {-1, "blocks", {"vc_glowcap_leaves_solid"}, 0},
 };
 static_assert(sizeof(kSources) / sizeof(kSources[0]) == T_COUNT, "a texture source for every tile");
 
@@ -825,6 +837,35 @@ std::string tileFilePath(int tile) {
     return std::string(src.folder) + "/" + *src.names.begin() + ".png";
 }
 
+// 3.0.3: fast leaves. Each leaf tile gets a solid variant with the see-through pixels filled
+// with the tile's average visible colour, so the mesher can draw only the surface of a crown.
+// Runs after the pack overlay, so packed leaf textures get solid variants too.
+void fillOpaqueLeaves(Atlas& atlas) {
+    const int res = atlas.size / kAtlasCols;
+    for (int i = 0; i < 10; ++i) {
+        const int st = solidLeafSources()[i], dt = T_LEAVES_SOLID + i;
+        const int sx = (st % kAtlasCols) * res, sy = (st / kAtlasCols) * res;
+        const int dx = (dt % kAtlasCols) * res, dy = (dt / kAtlasCols) * res;
+        long r = 0, g = 0, b = 0, n = 0;
+        for (int y = 0; y < res; ++y)
+            for (int x = 0; x < res; ++x) {
+                const uint8_t* p = &atlas.rgba[((size_t)(sy + y) * atlas.size + sx + x) * 4];
+                if (p[3] >= 128) { r += p[0]; g += p[1]; b += p[2]; ++n; }
+            }
+        const uint8_t ar = n ? (uint8_t)(r / n) : 0, ag = n ? (uint8_t)(g / n) : 0, ab = n ? (uint8_t)(b / n) : 0;
+        for (int y = 0; y < res; ++y)
+            for (int x = 0; x < res; ++x) {
+                const uint8_t* sp = &atlas.rgba[((size_t)(sy + y) * atlas.size + sx + x) * 4];
+                uint8_t* dp = &atlas.rgba[((size_t)(dy + y) * atlas.size + dx + x) * 4];
+                if (sp[3] >= 128) {
+                    dp[0] = sp[0]; dp[1] = sp[1]; dp[2] = sp[2]; dp[3] = 255;
+                } else {
+                    dp[0] = ar; dp[1] = ag; dp[2] = ab; dp[3] = 255;
+                }
+            }
+    }
+}
+
 Atlas loadTexturePack(const std::string& dir, const std::vector<uint8_t>& fallback, int fallbackSize) {
     Image terrain = loadImage(dir + "/terrain.png");
     if (terrain.valid() && (terrain.w != terrain.h || terrain.w % 16)) terrain = {};
@@ -863,6 +904,7 @@ Atlas loadTexturePack(const std::string& dir, const std::vector<uint8_t>& fallba
             ++atlas.tilesFromPack;
         }
     }
+    fillOpaqueLeaves(atlas);
     return atlas;
 }
 

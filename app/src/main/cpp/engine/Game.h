@@ -171,7 +171,8 @@ private:
                     PromptStructureImported = 9, PromptDevName = 10, PromptDevPassword = 11, PromptMusicEnded = 12,
                     PromptJoinAddress = 13, PromptChat = 14, PromptCode = 15, PromptPublicIp = 16, PromptWorldImported = 17,
                     PromptShaderPackName = 18, PromptWaypoint = 19, PromptBookPage = 20, PromptBookTitle = 21,
-                    PromptBlockText = 22, PromptBugTitle = 23, PromptBugText = 24, PromptCreatorName = 25, PromptAddonName = 26, PromptAddonText = 27, PromptShaderName = 28, PromptTesterCode = 29 };  // 2.5.0: the bug report  // 1.9.5 build 3: command and structure blocks
+                    PromptBlockText = 22, PromptBugTitle = 23, PromptBugText = 24, PromptCreatorName = 25, PromptAddonName = 26, PromptAddonText = 27, PromptShaderName = 28, PromptTesterCode = 29,
+                    PromptCreativeSearch = 30 };  // 3.0.3  // 2.5.0: the bug report  // 1.9.5 build 3: command and structure blocks
 
     void setScreen(Screen s);
     Settings playSettings() const;  // settings_ without developer options for normal players
@@ -544,6 +545,9 @@ private:
     Screen devReturn_ = Screen::Settings;
     uint32_t splashSeed_ = 12345;
     float creativeScroll_ = 0;
+    // 3.0.3: the search: a query, the matching items (all categories), and the query the list is built for.
+    std::string creativeSearch_, creativeSearchBuilt_;
+    std::vector<ItemId> creativeSearchItems_;
     std::string creativeGroup_;  // 1.5.9: the open group of variants (empty: the whole category)
     std::string creativeHint_;
 

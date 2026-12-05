@@ -100,13 +100,15 @@ const FaceDef kFaces[6] = {
     /* west   */ {-1, 0, 0, 0.6f, {{0, 0, 0}, {0, 0, 1}, {0, 1, 1}, {0, 1, 0}}},
 };
 
-bool faceVisible(ItemId self, ItemId neighbour) {
+bool faceVisible(ItemId self, ItemId neighbour, bool solidLeaves) {
     if (neighbour == AIR) return true;
     if (isLiquid(self)) return false;  // liquids only show against air
     if (isOpaque(neighbour)) return false;
     // Leaves have see-through pixels, so the faces between two leaf blocks must be drawn
     // ("fancy leaves"); hiding them left tree crowns as hollow shells with holes.
-    if (isLeaves(self)) return true;
+    // 3.0.3: fast leaves fill the holes in the tiles instead and draw only the crown's
+    // surface - the inside faces between two leaves are most of the leaf fill cost.
+    if (isLeaves(self)) return !solidLeaves || !isLeaves(neighbour);
     return neighbour != self;          // glass next to glass: hidden
 }
 
@@ -242,6 +244,7 @@ bool canMesh(const World& world, int cx, int cz) {
 }
 
 bool g_meshSkipPortals = false;
+bool g_meshSolidLeaves = false;  // 3.0.3: fast leaves - only the surface of a tree crown is drawn, with the filled-in tiles
 
 void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out) {
     out.opaque.clear();
@@ -483,12 +486,13 @@ void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out) {
                     continue;
                 }
 
+                const bool solidLeaf = g_meshSolidLeaves && isLeaves(id);
                 for (int f = 0; f < 6; ++f) {
                     const FaceDef& fd = kFaces[f];
                     const int lx = x + fd.dx, ly = y + fd.dy, lz = z + fd.dz;
                     if (ly < 0) continue;
                     ItemId nb = n.get(lx, ly, lz);
-                    if (!faceVisible(id, nb)) continue;
+                    if (!faceVisible(id, nb, solidLeaf)) continue;
                     // Liquid surfaces sit slightly lower, like in the original.
                     float topCut = (isLiquid(id) && f != 1 && n.get(x, y + 1, z) != id) ? 0.1f : 0.0f;
                     // 1.9.0 build 3: flowing water and lava get lower with every block away from the
@@ -519,6 +523,7 @@ void buildChunkMesh(const World& world, const Chunk& chunk, ChunkMesh& out) {
                     // 1.5.5: leaves sway; the open surface of water and lava ripples.
                     const int wave = isLeaves(id) ? 1 : isLiquid(id) && f == F_TOP && n.get(x, y + 1, z) != id ? 2 : 0;
                     int tile = id == GRASS ? grassTile(x, z, tileFor(id, (Face)f)) : tileFor(id, (Face)f);
+                    if (solidLeaf) tile = solidLeafTile(tile);
                     if (kFeatures310 && turnsToPlayer(id) && f >= F_NORTH) {
                         // 3.1.0: the front on the side the block looks to (south when it never turned), sides elsewhere.
                         const int front = world.facingAt(wx, y, wz);

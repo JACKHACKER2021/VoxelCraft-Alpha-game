@@ -67,6 +67,23 @@ struct Mat4 {
         return r;
     }
 
+    // 3.0.3: oblique near-plane clipping (Lengyel): the near plane becomes the given camera-space
+    // plane, so the portal's live view can clip everything between the far camera and the portal
+    // plane, wherever the camera stands. The plane faces the camera (w > 0 at the origin).
+    static Mat4 obliqueNear(Mat4 p, float nx, float ny, float nz, float w) {
+        const float sx = nx > 0 ? 1.0f : -1.0f, sy = ny > 0 ? 1.0f : -1.0f;
+        const float qx = (sx + p.m[8]) / p.m[0];
+        const float qy = (sy + p.m[9]) / p.m[5];
+        const float qz = -1.0f;
+        const float qw = (1.0f + p.m[10]) / p.m[14];
+        const float k = 2.0f / (nx * qx + ny * qy + nz * qz + w * qw);
+        p.m[2] = nx * k;
+        p.m[6] = ny * k;
+        p.m[10] = nz * k + 1.0f;
+        p.m[14] = w * k;
+        return p;
+    }
+
     Mat4 operator*(const Mat4& b) const {
         Mat4 r;
         for (int c = 0; c < 4; ++c)
