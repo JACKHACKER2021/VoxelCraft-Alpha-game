@@ -1,12 +1,12 @@
-# Test build of the branch ismail/test-updates-1-5. Builds the normal edition signed with the temporary debug key
-# (no project secrets are used) and puts the APK into test-builds/ on this branch. Never touches master or release/.
+# Test build of the branch imgmine/updates-1-5. Builds the normal edition signed with the temporary debug key
+# (no project secrets are used) and puts the APK into imgmine-builds/ on this branch. Never touches master or release/.
 name: Test APK
 
 on:
   workflow_dispatch:
   push:
-    branches: ["ismail/test-updates-1-5"]
-    paths-ignore: ["test-builds/**"]
+    branches: ["imgmine/updates-1-5"]
+    paths-ignore: ["imgmine-builds/**"]
 
 permissions:
   contents: write
@@ -35,19 +35,19 @@ jobs:
           ./gradlew --no-daemon assembleNormalRelease
           VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          mkdir -p test-builds
-          cp app/build/outputs/apk/normal/release/app-normal-release.apk "test-builds/VoxelCraft-$VERSION-test-${GITHUB_SHA::7}.apk"
+          mkdir -p imgmine-builds
+          cp app/build/outputs/apk/normal/release/app-normal-release.apk "imgmine-builds/VoxelCraft-$VERSION-test-${GITHUB_SHA::7}.apk"
 
       - name: Keep the APK as a build artifact
         uses: actions/upload-artifact@v4
         with:
           name: VoxelCraft-test-${{ github.sha }}
-          path: test-builds/*.apk
+          path: imgmine-builds/*.apk
 
-      - name: Commit it to test-builds/ on this branch
+      - name: Commit it to imgmine-builds/ on this branch
         run: |
           git config user.name "VoxelCraft test build bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -f test-builds/*.apk
+          git add -f imgmine-builds/*.apk
           git commit -m "Test APK $VERSION ${GITHUB_SHA::7} [skip ci]" || echo "Nothing new to commit"
           git push origin HEAD:${GITHUB_REF_NAME}
