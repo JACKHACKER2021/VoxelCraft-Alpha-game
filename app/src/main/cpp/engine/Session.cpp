@@ -4066,6 +4066,21 @@ void Session::updatePortal(float dt) {
                     if (world_->getBlock(x, y, z) == PORTAL || world_->getBlock(x, y, z) == VOID_PORTAL) ++dbgNear_;
     }
     if (dbgLastTravel_ >= 0) dbgLastTravel_ += dt;
+    // 3.0.2 test: with the live view on, the trip happens the moment the body crosses the portal's plane (no 2 s wait,
+    // no cut): the player lands on the far side exactly where the picture showed, with the same direction and speed.
+    if (settings_.portalView && !portalVoid_ && pvDraw_ && pvAnchor_ && pvFar_ && !portalCooldown_ &&
+        (world_ == &overworld_ || world_ == &nether_) && pvFar_ != world_ && player_.touchesBlock(*world_, PORTAL)) {
+        const Vec3 r = player_.pos - pvNearRef_;
+        const float s = r.x * pvAn_[0] + r.z * pvAn_[1];
+        if (pvPrevOk_ && ((pvPrevS_ > 0 && s <= 0) || (pvPrevS_ < 0 && s >= 0))) {
+            pvPrevOk_ = false;
+            crossPortalLive(pvPrevS_ > 0 ? -1 : 1);
+            return;
+        }
+        pvPrevS_ = s, pvPrevOk_ = true;
+    } else {
+        pvPrevOk_ = false;
+    }
     if (!portalVoid_ && !player_.touchesBlock(*world_, PORTAL)) {
         portalTime_ = 0;
         portalCooldown_ = false;
@@ -4151,6 +4166,34 @@ void Session::travelCelestial() {
     breakProgress_ = 0;
     portalTime_ = 0;
     portalCooldown_ = true;
+    travelled = true;
+}
+
+void Session::crossPortalLive(int side) {
+    ++dbgTravels_;
+    dbgLastTravel_ = 0;
+    exitBoat();
+    World* target = pvFar_;
+    // The same window transform the picture used (portalView), so the first frame after the jump equals the last one.
+    const float bx = side * pvBn_[0], bz = side * pvBn_[1];
+    const float C = pvAn_[0] * bx + pvAn_[1] * bz, S = pvAn_[0] * bz - pvAn_[1] * bx;
+    const Vec3 r = player_.pos - pvNearRef_;
+    const Vec3 np(pvFarBase_.x + r.x * C - r.z * S, pvFarBase_.y + r.y, pvFarBase_.z + r.x * S + r.z * C);
+    const Vec3 v = player_.vel;
+    const float hx = std::sin(player_.yaw), hz = -std::cos(player_.yaw);
+    const float rx = hx * C - hz * S, rz = hx * S + hz * C;
+    target->ensureChunksAround(floorDiv((int)std::floor(np.x), kChunkSize), floorDiv((int)std::floor(np.z), kChunkSize), 3, 64);
+    player_.pos = np;
+    player_.vel = Vec3(v.x * C - v.z * S, v.y, v.x * S + v.z * C);
+    player_.yaw = std::atan2(rx, -rz);
+    player_.fallDistance = 0;
+    world_ = target;
+    target_ = {};
+    breakProgress_ = 0;
+    portalTime_ = 0;
+    portalCooldown_ = true;
+    if (world_ == &nether_) achieve("nether");
+    travelSeamless = true;
     travelled = true;
 }
 

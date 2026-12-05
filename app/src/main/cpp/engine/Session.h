@@ -317,6 +317,7 @@ public:
 private:
     void addExhaustion(float amount) { exhaustion_ += amount; }
     void updatePortal(float dt);
+    void crossPortalLive(int side);  // 3.0.2 test: step through the live view with no timer and no cut
     void travelThroughPortal();
     void findSpawn();
     void drawHud(Ui& ui) const;
@@ -598,6 +599,8 @@ private:
     Vec3 pvFarBase_, pvNearRef_;
     float pvRotC_ = 1, pvRotS_ = 0, pvAn_[2] = {0, 1}, pvBn_[2] = {0, 1};
     int pvTick_ = 0, pvNear_[3] = {0, 0, 0};
+    float pvPrevS_ = 0;
+    bool pvPrevOk_ = false;
     bool pvHave_ = false;
     int dbgTier_ = 0, dbgSet_ = 0;
     int dbgPv_ = 0;  // debug line: 0 off, 1 no portal near, 2 waiting for chunks, 3 meshing, 4 showing
