@@ -46,6 +46,12 @@ int Renderer::updateMeshes(World& world, int budget) {
 }
 void Renderer::dropUnloadedMeshes(const World&) {}
 void Renderer::clearMeshes() {}
+bool Renderer::portalViewInit() { return false; }
+void Renderer::uploadFarMesh(int, int, const ChunkMesh&) {}
+void Renderer::clearFarMeshes() {}
+void Renderer::dropFarMesh(int, int) {}
+void Renderer::drawFarView(const Player&, Dimension, float, float) {}
+void Renderer::drawPortalQuads(const std::vector<float>&) {}
 void Renderer::setFogColors(const float*, const float*) {}
 void Renderer::setPlayerSkin(const std::vector<uint8_t>& rgba) { capture::playerSkin = rgba; }
 void Renderer::setSkinAtlas(const std::vector<uint8_t>& rgba, int w, int h) {

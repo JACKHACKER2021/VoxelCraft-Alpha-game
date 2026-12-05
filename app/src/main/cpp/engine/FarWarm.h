@@ -169,8 +169,9 @@ public:
             for (int dx = -1; dx <= 1 && ok; ++dx)
                 for (int dz = -1; dz <= 1 && ok; ++dz) {
                     const int64_t nk = key(cx + dx, cz + dz);
-                    // The four neighbours must be in the worker's copy and already made (not just asked for).
-                    if ((dx == 0 || dz == 0) && (!synced_.count(nk) || pendingGen_.count(nk))) ok = false;
+                    // All eight neighbours must be in the worker's copy and already made (not just asked for):
+                    // the mesher reads corner light from the diagonals too.
+                    if (!synced_.count(nk) || pendingGen_.count(nk)) ok = false;
                 }
             if (!ok) continue;
             Job j;
