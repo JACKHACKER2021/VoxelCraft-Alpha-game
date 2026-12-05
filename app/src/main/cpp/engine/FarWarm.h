@@ -86,21 +86,23 @@ public:
     // Finds the portal that the trip would arrive at (or builds one) in the worker's copy, then brings the chunks the
     // build changed over into the far world. The land around (tx, tz) must have been asked for already (request()).
     // Returns true once the answer is in `pos`; ask again each frame until then.
-    bool portal(int tx, int tz, Vec3& pos) {
+    bool portal(int tx, int tz, Vec3& pos, bool voidPortal = false) {
         std::lock_guard<std::mutex> lock(mu_);
-        if (portalHave_ && portalTx_ == tx && portalTz_ == tz) {
+        if (portalHave_ && portalVoidFlag_ == voidPortal && portalTx_ == tx && portalTz_ == tz) {
             pos = portalPos_;
             return true;
         }
-        if (portalPending_ && portalTx_ == tx && portalTz_ == tz) return false;
+        if (portalPending_ && portalVoidFlag_ == voidPortal && portalTx_ == tx && portalTz_ == tz) return false;
         for (int dx = -2; dx <= 2; ++dx)
             for (int dz = -2; dz <= 2; ++dz)
                 if (!synced_.count(key((tx >> 4) + dx, (tz >> 4) + dz))) return false;  // floor shift: tx >> 4 is the chunk
         Job j;
         j.kind = Job::Portal;
         j.cx = tx, j.cz = tz;
+        j.voidPortal = voidPortal;
         j.epoch = epoch_;
         portalTx_ = tx, portalTz_ = tz;
+        portalVoidFlag_ = voidPortal;
         portalPending_ = true, portalHave_ = false;
         jobs_.push_back(std::move(j));
         cv_.notify_one();
@@ -229,6 +231,7 @@ private:
     struct Job {
         enum Kind { Reset, Gen, Put, Mesh, Portal } kind = Gen;
         int cx = 0, cz = 0;
+        bool voidPortal = false;
         uint64_t epoch = 0;
         std::unique_ptr<World> world;
         std::unique_ptr<Chunk> chunk;
@@ -295,7 +298,7 @@ private:
             } else if (j.kind == Job::Portal) {
                 PortalOut out;
                 out.tx = j.cx, out.tz = j.cz;
-                out.pos = findOrBuildPortal(*priv, j.cx, j.cz, false);
+                out.pos = findOrBuildPortal(*priv, j.cx, j.cz, j.voidPortal);
                 for (const auto& kv : priv->chunks())
                     if (kv.second->modified && std::abs(kv.second->cx - (j.cx >> 4)) <= 3 && std::abs(kv.second->cz - (j.cz >> 4)) <= 3) {
                         auto copy = std::make_unique<Chunk>(*kv.second);
@@ -332,6 +335,7 @@ private:
     std::vector<PortalOut> portalOuts_;
     std::vector<std::pair<int, int>> changed_;
     bool portalPending_ = false, portalHave_ = false;
+    bool portalVoidFlag_ = false;  // 3.0.3: which portal block the pending/ready answer belongs to
     int portalTx_ = 0, portalTz_ = 0;
     Vec3 portalPos_;
     // Frame thread only (the lock is only for the sake of reset/drain calling in any order):

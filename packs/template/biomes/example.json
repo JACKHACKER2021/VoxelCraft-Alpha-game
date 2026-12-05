@@ -1,0 +1,5 @@
+{
+  "//": "One biome per file, merged by id; enabled=false removes a biome from earlier packs. Copy biomes/plains.json out of the default pack for every field.",
+  "id": "example",
+  "enabled": false
+}

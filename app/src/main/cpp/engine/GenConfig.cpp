@@ -907,12 +907,21 @@ BiomeDef parseBiome(const Json& b, std::vector<std::string>* w) {
 const char* const kCornerBiomeIds[NetherDef::kCornerBiomes] = {"cornerstone", "gilded_quarry", "prismatide_coast", "overgrown_monolith",
                                                                "powerstone_wasteland", "cornerstone_meadow"};
 
+const char* kPortals = R"({
+  "//": "Which portal block leads between which dimensions, and the coordinate scale (one block in b is scale blocks in a). Links merge across packs by id; a link with enabled=false is switched off. Mod blocks work as namespace:id.",
+  "links": [
+    {"id": "nether", "portal_block": "portal", "frame": "obsidian", "a": "overworld", "b": "nether", "scale": 8},
+    {"id": "crimson_void", "portal_block": "void_portal", "frame": "void_stone", "a": "nether", "b": "void", "scale": 1}
+  ]
+})";
+
 const std::vector<std::pair<std::string, std::string>>& defaultPackFiles() {
     static const std::vector<std::pair<std::string, std::string>> files = [] {
     std::vector<std::pair<std::string, std::string>> f = {
         {"manifest.json", kManifest},
         {"dimensions/overworld.json", kOverworld},
         {"dimensions/nether.json", kNether},
+        {"portals.json", kPortals},
         {"biomes/plains.json", kPlains},
         {"biomes/forest.json", kForest},
         {"biomes/desert.json", kDesert},

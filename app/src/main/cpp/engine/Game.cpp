@@ -3041,6 +3041,7 @@ void Game::openDevMap(int map) {
     devMapSpawn(map, sx, sz);
     config.spawnX = sx, config.spawnZ = sz;
     saveGenerator(wi.folder, config);
+    savePortalLinks(wi.folder, packs_.buildPortalLinks(&packWarnings_));
     startSession(wi, PlayerState{});
 }
 
@@ -3232,6 +3233,7 @@ void Game::createWorldScreen() {
             else toast_ = tr("Pro tuto předvolbu se v tomto seedu nic nenašlo"), toastUntil_ = now_ + 4;
         }
         saveGenerator(wi.folder, config);
+        savePortalLinks(wi.folder, packs_.buildPortalLinks(&packWarnings_));
         startSession(wi, PlayerState{});
         return;
     }

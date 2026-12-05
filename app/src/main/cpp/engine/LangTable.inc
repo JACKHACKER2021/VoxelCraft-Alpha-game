@@ -2563,3 +2563,13 @@
 {"Live portal view (test)", "Živý pohled portálem (zkušební)", "Vista en vivo del portal (prueba)", "Живой вид портала (тест)", "Live-Portalblick (Test)"},
 {"The other world shows inside the portal and the trip is smooth", "Druhý svět je vidět v portálu a cesta je plynulá", "El otro mundo se ve dentro del portal y el viaje es fluido", "Другой мир виден в портале, переход плавный", "Die andere Welt ist im Portal zu sehen, die Reise ist flüssig"},
 {"Tap a control to change its size", "Ťukni na prvek a změň jeho velikost", "Toca un control para cambiar su tamaño", "Нажми на элемент, чтобы изменить размер", "Tippe ein Element an, um die Größe zu ändern"},
+
+// ---- 3.0.3: portal links and pack validation
+{"{0}: \"links\" is missing or is not a list", "{0}: \"links\" chybí nebo to není seznam", "a {0} le falta \"links\" o no es una lista", "{0}: \"links\" отсутствует или не является списком", "{0}: \"links\" fehlt oder ist keine Liste"},
+{"{0}: portal without an \"id\"", "{0}: portál bez \"id\"", "{0}: portal sin \"id\"", "{0}: портал без \"id\"", "{0}: Portal ohne \"id\""},
+{"{0}: portal \"{1}\" has an unknown block \"{2}\"", "{0}: portál \"{1}\" má neznámý blok \"{2}\"", "{0}: el portal \"{1}\" tiene un bloque desconocido \"{2}\"", "{0}: у портала \"{1}\" неизвестный блок \"{2}\"", "{0}: Portal \"{1}\" hat unbekannten Block \"{2}\""},
+{"{0}: portal \"{1}\" needs both \"a\" and \"b\"", "{0}: portál \"{1}\" musí mít \"a\" i \"b\"", "{0}: el portal \"{1}\" necesita \"a\" y \"b\"", "{0}: порталу \"{1}\" нужны \"a\" и \"b\"", "{0}: Portal \"{1}\" braucht \"a\" und \"b\""},
+{"{0}: portal \"{1}\" has an odd \"scale\" {2}", "{0}: portál \"{1}\" má divné \"scale\" {2}", "{0}: el portal \"{1}\" tiene un \"scale\" raro {2}", "{0}: у портала \"{1}\" странный \"scale\" {2}", "{0}: Portal \"{1}\" hat seltsames \"scale\" {2}"},
+{"Portal \"{0}\" leads to the unknown dimension \"{1}\" - it will not work yet", "Portál \"{0}\" vede do neznámé dimenze \"{1}\" — zatím nebude fungovat", "El portal \"{0}\" lleva a la dimensión desconocida \"{1}\": aún no funcionará", "Портал \"{0}\" ведёт в неизвестное измерение \"{1}\" — пока работать не будет", "Portal \"{0}\" führt in die unbekannte Dimension \"{1}\" - es wird noch nicht funktionieren"},
+{"{0}: unknown key \"{1}\" in the dimension file", "{0}: neznámý klíč \"{1}\" v souboru dimenze", "{0}: clave desconocida \"{1}\" en el archivo de dimensión", "{0}: неизвестный ключ \"{1}\" в файле измерения", "{0}: unbekannter Schlüssel \"{1}\" in der Dimensionsdatei"},
+{"{0}: \"add_ores\" must be a list", "{0}: \"add_ores\" musí být seznam", "{0}: \"add_ores\" debe ser una lista", "{0}: \"add_ores\" должен быть списком", "{0}: \"add_ores\" muss eine Liste sein"},

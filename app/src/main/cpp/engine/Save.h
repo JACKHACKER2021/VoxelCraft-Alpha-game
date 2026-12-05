@@ -171,6 +171,11 @@ struct FurnaceKey {
 bool saveGenerator(const std::string& folder, const GenConfig& config);
 GenConfig loadGenerator(const std::string& folder);  // defaults for worlds made before 0.5
 
+// The portal links a world was created with (portals.json, 3.0.3).
+class PortalLinks;
+bool savePortalLinks(const std::string& folder, const PortalLinks& links);
+PortalLinks loadPortalLinks(const std::string& folder);  // built-in links for worlds made before 3.0.3
+
 bool saveFurnaces(const std::string& folder, const std::map<FurnaceKey, Furnace>& furnaces);
 // Chests use the same key (dimension and position) and 27 slots each.
 bool saveChests(const std::string& folder, const std::map<FurnaceKey, std::array<ItemStack, 27>>& chests);

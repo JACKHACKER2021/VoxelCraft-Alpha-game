@@ -4,6 +4,7 @@
 
 #include "Crafting.h"
 #include "GenConfig.h"
+#include "PortalLinks.h"
 
 namespace vc {
 
@@ -22,6 +23,7 @@ struct PackInfo {
 //   dimensions/overworld.json keys override earlier packs
 //   dimensions/nether.json    keys override earlier packs
 //   recipes/*.json            recipes, smelting and fuels ("replace": true starts from scratch)
+//   portals.json              3.0.3: portal links ("links": portal block, dimensions a/b, scale), merged by id
 //   textures/                 terrain.png, blocks/, items/ like a texture pack
 //   shaders/                  shader.json and world.fsh, a shader pack (see Shaders.h)
 //   theme/theme.json          2.8.0: the colours of the menus (see theme::applyTheme)
@@ -48,6 +50,8 @@ public:
 
     // Merges all enabled packs. Problems in files are reported as warnings.
     GenConfig buildConfig(std::vector<std::string>* warnings = nullptr) const;
+    // 3.0.3: the built-in Nether and Crimson Void links, changed by every enabled pack's portals.json.
+    PortalLinks buildPortalLinks(std::vector<std::string>* warnings = nullptr) const;
     RecipeBook buildRecipes(std::vector<std::string>* warnings = nullptr) const;
     std::vector<std::string> textureDirs() const;  // enabled packs that ship textures, in order
     // 1.5.5: the folder of the last enabled pack with a shaders/ folder, empty = none.

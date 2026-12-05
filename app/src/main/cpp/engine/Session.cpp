@@ -109,6 +109,7 @@ Session::Session(const WorldInfo& info, const PlayerState& player)
     : info_(info),
       state_(player),
       config_(loadGenerator(info.folder)),
+      portalLinks_(loadPortalLinks(info.folder)),
       overworld_(info.seed, Dimension::Overworld, config_),
       nether_(info.seed, Dimension::Nether, config_),
       void_(info.seed, Dimension::Void, config_),
@@ -4068,8 +4069,8 @@ void Session::updatePortal(float dt) {
     if (dbgLastTravel_ >= 0) dbgLastTravel_ += dt;
     // 3.0.2 test: with the live view on, the trip happens the moment the body crosses the portal's plane (no 2 s wait,
     // no cut): the player lands on the far side exactly where the picture showed, with the same direction and speed.
-    if (settings_.portalView && !portalVoid_ && pvDraw_ && pvAnchor_ && pvGenReady_ && pvFar_ && !portalCooldown_ &&
-        (world_ == &overworld_ || world_ == &nether_) && pvFar_ != world_ && player_.touchesBlock(*world_, PORTAL)) {
+    if (settings_.portalView && pvDraw_ && pvAnchor_ && pvGenReady_ && pvFar_ && !portalCooldown_ &&
+        pvNearBlock_ && pvFar_ != world_ && player_.touchesBlock(*world_, pvNearBlock_)) {
         const Vec3 r = player_.pos - pvNearRef_;
         const float s = r.x * pvAn_[0] + r.z * pvAn_[1];
         // The jump comes a hand's width BEFORE the eye reaches the plane: right at the plane the camera's near clip cuts the
@@ -4096,15 +4097,18 @@ void Session::updatePortal(float dt) {
         // Update 5 (test, setting off by default): get the far side's land ready while the swirl builds up,
         // so the trip needs no loading screen. Only chunks are made here; the portal itself is built on arrival.
         // If the land is not ready 3 seconds after the usual delay, the trip goes the old way (loading screen).
-        World* target = portalVoid_ ? (world_ == &void_ ? &nether_ : &void_) : (world_ == &overworld_ ? &nether_ : &overworld_);
-        const float factor = portalVoid_ ? 1.0f : target == &nether_ ? 1.0f / 8 : 8.0f;
-        const int tcx = floorDiv((int)std::floor(player_.pos.x * factor), kChunkSize), tcz = floorDiv((int)std::floor(player_.pos.z * factor), kChunkSize);
-        target->ensureChunksAround(tcx, tcz, 3, 2);
-        bool ready = true;
-        for (int dx = -2; dx <= 2 && ready; ++dx)
-            for (int dz = -2; dz <= 2 && ready; ++dz)
-                if (!target->getChunk(tcx + dx, tcz + dz)) ready = false;
-        if (portalTime_ >= kPortalDelay && !ready && portalTime_ < kPortalDelay + 3.0f) return;  // still getting ready
+        float factor = 1.0f;
+        World* target = portalTarget(portalVoid_ ? VOID_PORTAL : PORTAL, factor);
+        bool ready = false;
+        if (target) {
+            const int tcx = floorDiv((int)std::floor(player_.pos.x * factor), kChunkSize), tcz = floorDiv((int)std::floor(player_.pos.z * factor), kChunkSize);
+            target->ensureChunksAround(tcx, tcz, 3, 2);
+            ready = true;
+            for (int dx = -2; dx <= 2 && ready; ++dx)
+                for (int dz = -2; dz <= 2 && ready; ++dz)
+                    if (!target->getChunk(tcx + dx, tcz + dz)) ready = false;
+            if (portalTime_ >= kPortalDelay && !ready && portalTime_ < kPortalDelay + 3.0f) return;  // still getting ready
+        }
         travelSeamless = ready;
         dbgReady_ = ready;
     }
@@ -4204,10 +4208,15 @@ void Session::travelThroughPortal() {
     ++dbgTravels_;
     dbgLastTravel_ = 0;
     exitBoat();
-    // One block in the Nether equals eight in the Overworld.
-    // Void portals join the Nether and the Crimson Void block for block.
-    World* target = portalVoid_ ? (world_ == &void_ ? &nether_ : &void_) : (world_ == &overworld_ ? &nether_ : &overworld_);
-    float factor = portalVoid_ ? 1.0f : target == &nether_ ? 1.0f / 8 : 8.0f;
+    // Portal links are data since 3.0.3 (PortalLinks; the world keeps its own portals.json): a pack can
+    // re-point, re-scale or switch one off. The built-in links reproduce the classic trips exactly:
+    // one block in the Nether equals eight in the Overworld, the Crimson Void joins block for block.
+    float factor = 1.0f;
+    World* target = portalTarget(portalVoid_ ? VOID_PORTAL : PORTAL, factor);
+    if (!target) {  // a pack pointed this portal at a dimension the engine does not know
+        portalCooldown_ = true;
+        return;
+    }
     int tx = (int)std::floor(player_.pos.x * factor), tz = (int)std::floor(player_.pos.z * factor);
     target->ensureChunksAround(floorDiv(tx, kChunkSize), floorDiv(tz, kChunkSize), 3, 64);
     player_.pos = findOrBuildPortal(*target, tx, tz, portalVoid_);
@@ -4776,24 +4785,24 @@ void Session::updateCamera(float dt, bool walking) {
 
 namespace {
 // A lit portal near a spot: its direction (along x, or along z), the middle of its width and its lowest row.
-bool portalCluster(const World& w, float sx, float sy, float sz, bool& alongX, Vec3& centre) {
+bool portalCluster(const World& w, float sx, float sy, float sz, ItemId portalBlock, bool& alongX, Vec3& centre) {
     const int px = (int)std::floor(sx), py = (int)std::floor(sy), pz = (int)std::floor(sz);
     int bx = 0, by = 0, bz = 0, bestD = 1 << 30;
     for (int x = px - 4; x <= px + 4; ++x)
         for (int y = py - 3; y <= py + 4; ++y)
             for (int z = pz - 4; z <= pz + 4; ++z)
-                if (w.getBlock(x, y, z) == PORTAL) {
+                if (w.getBlock(x, y, z) == portalBlock) {
                     const int d = (x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz);
                     if (d < bestD) bestD = d, bx = x, by = y, bz = z;
                 }
     if (bestD == (1 << 30)) return false;
-    alongX = w.getBlock(bx + 1, by, bz) == PORTAL || w.getBlock(bx - 1, by, bz) == PORTAL;
+    alongX = w.getBlock(bx + 1, by, bz) == portalBlock || w.getBlock(bx - 1, by, bz) == portalBlock;
     float sum = 0;
     int n = 0, minY = by;
     for (int x = bx - 3; x <= bx + 3; ++x)
         for (int y = by - 4; y <= by + 4; ++y)
             for (int z = bz - 3; z <= bz + 3; ++z) {
-                if (w.getBlock(x, y, z) != PORTAL) continue;
+                if (w.getBlock(x, y, z) != portalBlock) continue;
                 if (alongX ? z != bz : x != bx) continue;
                 sum += alongX ? x + 0.5f : z + 0.5f;
                 ++n;
@@ -4812,8 +4821,9 @@ void Session::pvScan(int px, int py, int pz, int x0, int x1, int radius) {
     for (int x = x0; x <= x1; ++x)
         for (int y = py - 6; y <= py + 8; ++y)
             for (int z = pz - radius; z <= pz + radius; ++z) {
-                if (world_->getBlock(x, y, z) != PORTAL) continue;
-                const bool alongX = world_->getBlock(x + 1, y, z) == PORTAL || world_->getBlock(x - 1, y, z) == PORTAL;
+                const ItemId pb = world_->getBlock(x, y, z);
+                if (!portalLinks_.isPortalBlock(pb)) continue;  // 3.0.3: any block a pack made a portal
+                const bool alongX = world_->getBlock(x + 1, y, z) == pb || world_->getBlock(x - 1, y, z) == pb;
                 const float fx = (float)x, fy = (float)y, fz = (float)z;
                 float q[4][3];
                 if (alongX) {
@@ -4828,6 +4838,7 @@ void Session::pvScan(int px, int py, int pz, int x0, int x1, int radius) {
                 if (d < pvAccBest_) {
                     pvAccBest_ = d;
                     pvAccNear_[0] = x, pvAccNear_[1] = y, pvAccNear_[2] = z;
+                    pvAccBlock_ = pb;
                 }
             }
 }
@@ -4837,7 +4848,9 @@ void Session::pvClearFar(Renderer& renderer) { renderer.clearFarMeshes(); }
 void Session::afterMeshSwap() {
     // The renderer just swapped its mesh sets: what was the far side is now the world the player is in, and the world he
     // left is the far side, with all its meshes ready. Look for the portal he stands in at once (a small box, in one go).
-    World* old = world_ == &overworld_ ? &nether_ : &overworld_;
+    float backFactor = 1.0f;
+    World* old = pvNearBlock_ ? portalTarget(pvNearBlock_, backFactor) : nullptr;
+    if (!old) return;  // no link back: nothing to keep warm (a pack can arrange that)
     pvFar_ = old;
     pvAnchor_ = false, pvHave_ = false, pvPrevOk_ = false;
     pvQuads_.clear();
@@ -4849,6 +4862,7 @@ void Session::afterMeshSwap() {
     pvQuads_.swap(pvAcc_);
     if (pvAccBest_ != (1 << 30)) {
         pvNear_[0] = pvAccNear_[0], pvNear_[1] = pvAccNear_[1], pvNear_[2] = pvAccNear_[2];
+        pvNearBlock_ = pvAccBlock_;
         pvHave_ = true;
     }
     pvAcc_.clear();
@@ -4878,7 +4892,7 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
     const bool weak = settings.perfTier == 1;
     renderer.setPortalViewDiv(weak ? 3 : 2);
     renderer.setHidePortals(0);
-    const bool want = settings.portalView && !pvCheap_ && !portalCelestial_ && (world_ == &overworld_ || world_ == &nether_);
+    const bool want = settings.portalView && !pvCheap_ && !portalCelestial_ && portalLinks_.anyFrom(dimKey(world_));
     dbgTier_ = settings.perfTier;
     dbgSet_ = settings.portalView;
     if (!want) {
@@ -4889,9 +4903,12 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
         pvScanX_ = -1;
         return;
     }
-    World* far = world_ == &overworld_ ? &nether_ : &overworld_;
+    // The far world is the one the tracked portal block leads to (registry-driven since 3.0.3). Unknown
+    // until the scan has seen a portal block: no warming and no picture before that.
+    float pvFactor = 1.0f;
+    World* far = pvNearBlock_ ? portalTarget(pvNearBlock_, pvFactor) : nullptr;
     if (!warm_) warm_ = std::make_unique<FarWarm>();
-    if (pvFar_ != far) {
+    if (far && pvFar_ != far) {
         pvClearFar(renderer);
         pvFar_ = far, pvAnchor_ = false, pvHave_ = false, pvGenReady_ = false;
         pvQuads_.clear();
@@ -4899,9 +4916,9 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
         pvTick_ = 0;
         warm_->reset(*far);
     }
-    if (warm_->world() != far) warm_->reset(*far);
+    if (far && warm_->world() != far) warm_->reset(*far);
     // Finished work from the worker: made chunks join the far world, finished meshes go to the GPU (one or two a frame).
-    {
+    if (far) {
         std::vector<FarWarm::MeshOut> outs;
         warm_->drain(*far, outs, weak ? 1 : 2);
         for (const auto& cc : warm_->changedChunks()) renderer.dropFarMesh(cc.first, cc.second);
@@ -4931,14 +4948,16 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
             pvAcc_.clear();
             if (pvAccBest_ != (1 << 30)) {
                 if (!pvHave_ || pvAccNear_[0] != pvNear_[0] || pvAccNear_[1] != pvNear_[1] || pvAccNear_[2] != pvNear_[2]) pvAnchor_ = false;
+                if (pvAccBlock_ != pvNearBlock_) pvAnchor_ = false, pvFar_ = nullptr;  // a different portal: resolve its far side again
                 pvNear_[0] = pvAccNear_[0], pvNear_[1] = pvAccNear_[1], pvNear_[2] = pvAccNear_[2];
+                pvNearBlock_ = pvAccBlock_;
                 pvHave_ = true;
             } else {
                 pvHave_ = false;
             }
         }
     }
-    if (!pvHave_ || pvQuads_.empty()) {
+    if (!far || !pvHave_ || pvQuads_.empty()) {
         dbgPv_ = 1;
         pvGenReady_ = false;
         return;
@@ -4951,7 +4970,7 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
         return;
     }
     // From here on the far side is made ready in the background (the worker), while the player is still walking up.
-    const float factor = far == &nether_ ? 1.0f / 8 : 8.0f;
+    const float factor = pvFactor;
     const int tx = (int)std::floor((pvNear_[0] + 0.5f) * factor), tz = (int)std::floor((pvNear_[2] + 0.5f) * factor);
     const int tcx = floorDiv(tx, kChunkSize), tcz = floorDiv(tz, kChunkSize);
     auto hasMesh = [&](int cx, int cz) { return renderer.farHasMesh(cx, cz); };
@@ -4960,7 +4979,7 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
         // corners out and the warm-up would wait for them forever).
         warm_->request(*far, tcx, tcz, 3, -1, hasMesh);
         Vec3 base;
-        if (!warm_->portal(tx, tz, base)) {
+        if (!warm_->portal(tx, tz, base, pvNearBlock_ == VOID_PORTAL)) {
             dbgPv_ = 2;
             pvGenReady_ = false;
             return;
@@ -4972,11 +4991,11 @@ void Session::portalView(Renderer& renderer, const Settings& settings) {
         // difference of the two portals' directions).
         bool nearX = true, farX = true;
         Vec3 nc, fcen;
-        if (!portalCluster(*world_, pvNear_[0] + 0.5f, (float)pvNear_[1], pvNear_[2] + 0.5f, nearX, nc)) {
+        if (!portalCluster(*world_, pvNear_[0] + 0.5f, (float)pvNear_[1], pvNear_[2] + 0.5f, pvNearBlock_, nearX, nc)) {
             dbgPv_ = 5;
             return;
         }
-        if (!portalCluster(*far, pvFarBase_.x, pvFarBase_.y + 0.5f, pvFarBase_.z, farX, fcen)) {
+        if (!portalCluster(*far, pvFarBase_.x, pvFarBase_.y + 0.5f, pvFarBase_.z, pvNearBlock_, farX, fcen)) {
             dbgPv_ = 6;
             return;
         }

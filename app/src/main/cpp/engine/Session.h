@@ -20,6 +20,7 @@
 #include "Particles.h"
 #include "Player.h"
 #include "Renderer.h"
+#include "PortalLinks.h"
 #include "Save.h"
 #include "Sky.h"
 #include "Structure.h"
@@ -176,6 +177,23 @@ public:
     void setFurnace(const FurnaceKey& key, const Furnace& f) { furnaces_[key] = f; }
     Vec3 spawnPoint() const { return state_.spawn; }
     int dimIndex() const { return world_ == &nether_ ? 1 : world_ == &void_ ? 2 : world_ == &celestial_ ? 3 : 0; }
+    // 3.0.3: dimension keys used by portal links ("overworld" is anything not recognised).
+    std::string dimKey(const World* w) const {
+        return w == &nether_ ? "nether" : w == &void_ ? "void" : w == &celestial_ ? "celestial" : "overworld";
+    }
+    World* worldForKey(const std::string& k) {
+        if (k == "nether") return &nether_;
+        if (k == "void") return &void_;
+        if (k == "celestial") return &celestial_;
+        return k == "overworld" ? &overworld_ : nullptr;  // a mod dimension the engine does not know yet
+    }
+    // Where a portal block leads from the current dimension (registry-driven since 3.0.3); nullptr = no
+    // link. factor: multiply x,z by this to get the coordinates on the far side.
+    World* portalTarget(ItemId portalBlock, float& factor) {
+        factor = 1.0f;
+        const PortalLink* l = portalLinks_.find(portalBlock, dimKey(world_), factor);
+        return l ? worldForKey(PortalLinks::otherEnd(*l, dimKey(world_))) : nullptr;
+    }
     World& worldAt(int dim) { return dim == 1 ? nether_ : dim == 2 ? void_ : dim == 3 ? celestial_ : overworld_; }
     // Opens the chest at the key; a structure chest is filled with its loot the first time.
     void openChestAt(const FurnaceKey& key);
@@ -341,6 +359,7 @@ private:
     PlayerState state_;
     std::vector<BlockEdit> edits_[4];
     GenConfig config_;  // must come before the worlds that copy it
+    PortalLinks portalLinks_;  // 3.0.3: the world's own copy (portals.json), built-in links for old saves
     World overworld_, nether_, void_, celestial_;  // 1.7.0: the Celestial Reach is dimension 3
     World* world_;
     Player player_;
@@ -618,6 +637,7 @@ private:
     int pvScanX_ = -1, pvScanC_[3] = {0, 0, 0};  // the search for portal blocks goes a slab per frame
     std::vector<float> pvAcc_;
     int pvAccBest_ = 1 << 30, pvAccNear_[3] = {0, 0, 0};
+    ItemId pvNearBlock_ = 0, pvAccBlock_ = 0;  // 3.0.3: which portal block the live view is tracking
     void pvScan(int px, int py, int pz, int x0, int x1, int radius);
     void pvClearFar(Renderer& renderer);
     // Frame time numbers for the debug lines.

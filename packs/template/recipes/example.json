@@ -1,0 +1,4 @@
+{
+  "//": "Recipes merge by output; \"replace\": true in a file starts the book from scratch. Copy recipes/crafting.json out of the default pack for the shape format.",
+  "recipes": []
+}

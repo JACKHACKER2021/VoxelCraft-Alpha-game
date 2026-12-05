@@ -1,0 +1,7 @@
+{
+  "//": "Portal links: which portal block leads between which dimensions, and the coordinate scale (one block in b is scale blocks in a). Links merge across packs by id - a link with the same id replaces, enabled=false switches it off. Dimensions the engine knows: overworld, nether, void, celestial. A mod block works as namespace:id. A world keeps the links it was created with (portals.json in its folder), so changing a pack never breaks an old save.",
+  "links": [
+    {"id": "nether", "portal_block": "portal", "frame": "obsidian", "a": "overworld", "b": "nether", "scale": 8},
+    {"id": "crimson_void", "portal_block": "void_portal", "frame": "void_stone", "a": "nether", "b": "void", "scale": 1}
+  ]
+}

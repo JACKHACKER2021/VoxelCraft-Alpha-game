@@ -1,5 +1,6 @@
 #include "Packs.h"
 #include "Blocks.h"
+#include "Lang.h"
 #include "Ui.h"
 #include "Shaders.h"
 #include "Png.h"
@@ -10,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <sstream>
 
 namespace vc {
@@ -288,8 +290,38 @@ void PackManager::markEdited(const std::string& id, const std::string& path) {
         if (path.rfind(std::string(folder) + "/", 0) == 0) writeText(fs::path(root_) / id / folder / ".edited", "1\n");
 }
 
+PortalLinks PackManager::buildPortalLinks(std::vector<std::string>* w) const {
+    PortalLinks r = PortalLinks::builtins();  // the game always travels, even with the default pack off
+    for (const std::string& id : enabledOrder()) {
+        fs::path f = fs::path(root_) / id / "portals.json";
+        if (!fs::exists(f)) continue;
+        Json doc;
+        std::string err;
+        if (!Json::parse(readText(f), doc, err)) {
+            if (w) w->push_back(f.generic_string() + ": " + err);
+            continue;
+        }
+        r.merge(doc, f.generic_string(), w);
+    }
+    r.validate({"overworld", "nether", "void", "celestial"}, w);
+    return r;
+}
+
 GenConfig PackManager::buildConfig(std::vector<std::string>* w) const {
     Json overworld = Json::object(), nether = Json::object();
+    Json addOres = Json::array();  // 3.0.3: "add_ores" appends to the merged "ores" instead of replacing it
+    // The known dimension-file keys come from the default pack's own files, so they grow with the game.
+    std::set<std::string> knownOver, knownNether;
+    for (const auto& [path, text] : defaultPackFiles()) {
+        Json d;
+        std::string err;
+        if (path == "dimensions/overworld.json" && Json::parse(text, d, err))
+            for (const std::string& k : d.keys()) knownOver.insert(k);
+        if (path == "dimensions/nether.json" && Json::parse(text, d, err))
+            for (const std::string& k : d.keys()) knownNether.insert(k);
+    }
+    knownOver.insert("//"), knownNether.insert("//");
+    knownOver.insert("add_ores");
     std::vector<std::string> biomeOrder;
     std::map<std::string, Json> biomes;
     for (const std::string& id : enabledOrder()) {
@@ -300,8 +332,22 @@ GenConfig PackManager::buildConfig(std::vector<std::string>* w) const {
             fs::path f = dir / "dimensions" / (std::string(dim) + ".json");
             Json j;
             if (!fs::exists(f) || !parseFile(f, j, w, id + "/dimensions/" + dim + ".json")) continue;
-            Json& target = std::string(dim) == "overworld" ? overworld : nether;
-            for (const std::string& k : j.keys()) target.set(k, j[k]);
+            const bool isOver = std::string(dim) == "overworld";
+            const std::string label = id + "/dimensions/" + dim + ".json";
+            Json& target = isOver ? overworld : nether;
+            const std::set<std::string>& known = isOver ? knownOver : knownNether;
+            for (const std::string& k : j.keys()) {
+                if (k == "add_ores") {
+                    if (!isOver) {
+                        if (w) w->push_back(trf("{0}: neznámý klíč \"{1}\" v souboru dimenze", {label, k}));
+                    } else if (j[k].type() == Json::Type::Array) {
+                        for (size_t i = 0; i < j[k].size(); ++i) addOres.push(j[k][i]);
+                    } else if (w) w->push_back(trf("{0}: \"add_ores\" musí být seznam", {label}));
+                    continue;
+                }
+                if (!known.count(k) && w) w->push_back(trf("{0}: neznámý klíč \"{1}\" v souboru dimenze", {label, k}));
+                target.set(k, j[k]);
+            }
         }
         for (const fs::path& f : jsonFiles(dir / "biomes")) {
             Json b;
@@ -316,6 +362,12 @@ GenConfig PackManager::buildConfig(std::vector<std::string>* w) const {
             if (!biomes.count(bid)) biomeOrder.push_back(bid);
             biomes[bid] = b;
         }
+    }
+    // add_ores from every pack (in pack order) join the merged list; the "ores" key itself still replaces.
+    if (addOres.size()) {
+        Json ores = overworld["ores"].type() == Json::Type::Array ? overworld["ores"] : Json::array();
+        for (size_t i = 0; i < addOres.size(); ++i) ores.push(addOres[i]);
+        overworld.set("ores", ores);
     }
     Json doc = Json::object(), list = Json::array();
     for (const std::string& id : biomeOrder) list.push(biomes[id]);

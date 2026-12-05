@@ -1,4 +1,5 @@
 #include "Save.h"
+#include "PortalLinks.h"
 
 #include <algorithm>
 #include <chrono>
@@ -253,6 +254,20 @@ bool readStack(std::istream& in, ItemStack& s) {
 
 bool saveGenerator(const std::string& folder, const GenConfig& config) {
     return writeFileAtomic(folder + "/generator.json", config.toJson().dump() + "\n");
+}
+
+bool savePortalLinks(const std::string& folder, const PortalLinks& links) {
+    return writeFileAtomic(folder + "/portals.json", links.dump());
+}
+
+PortalLinks loadPortalLinks(const std::string& folder) {
+    std::ifstream in(folder + "/portals.json");
+    if (!in) return PortalLinks::builtins();
+    std::stringstream ss;
+    ss << in.rdbuf();
+    PortalLinks r;
+    if (!r.parse(ss.str(), nullptr)) return PortalLinks::builtins();  // a broken file can never lock a world
+    return r;
 }
 
 GenConfig loadGenerator(const std::string& folder) {

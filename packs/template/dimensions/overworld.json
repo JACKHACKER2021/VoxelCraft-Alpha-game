@@ -1,0 +1,6 @@
+{
+  "//": "Keys here replace the same keys of packs loaded before this one. add_ores instead APPENDS ores to the merged list, so a pack can add an ore without copying the whole list. Mod blocks work as namespace:id.",
+  "add_ores": [
+    {"block": "mymod:copper_ore", "veins": 8, "size": 6, "min_y": 0, "max_y": 64}
+  ]
+}

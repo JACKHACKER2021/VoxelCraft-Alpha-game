@@ -66,6 +66,7 @@ add_library(voxelcraft SHARED
     engine/Json.cpp
     engine/GenConfig.cpp
     engine/Packs.cpp
+    engine/PortalLinks.cpp
     engine/Shaders.cpp
     engine/Skin.cpp
     engine/Profile.cpp
